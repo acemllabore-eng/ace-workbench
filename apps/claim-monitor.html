@@ -341,7 +341,9 @@ async function sync(quiet) {
         state.outbox = state.outbox.filter(x => x !== o);
         if (r.result === "saved" || r.result === "same") {
           if (o.change.type === "claim") toast("Claim " + r.record.claim_id + " logged in " + (state.sources.find(s => s.key === o.change.src) || {}).name);
-          else toast(o.change.claim_id + " voided");
+          else toast(o.change.claim_id + (o.change.redo ? ": " + (r.cleared || 0) + " LHs cleared" : " voided"));
+          // Void: LHs the tracker still shows claimed (moved, claimed again, area changed) are named, never passed over.
+          if (o.change.type === "void" && r.skipped && r.skipped.length) state.problems.push({ what: "Void " + o.change.claim_id, error: r.skipped.length + " LH" + (r.skipped.length === 1 ? "" : "s") + " left claimed: " + r.skipped.join("; ") });
           // Sheet checks: the Sheet did not keep part of it; stays on the problem list until dismissed.
           if (r.check_error) state.problems.push({ what: o.change.type === "claim" ? "Claim " + r.record.claim_id : "Void " + o.change.claim_id, error: r.check_error });
         } else {
@@ -527,6 +529,14 @@ function diffPill(f) {
   const a = Math.abs(f.diff), tone = a < 0.0001 ? "ok" : a <= 1 ? "warn" : "bad";
   return `<span class="pill ${tone}" title="${(f.diffPeso >= 0 ? "+" : "−") + peso(Math.abs(f.diffPeso))}">${a < 0.0001 ? "exact" : (f.diff > 0 ? "+" : "−") + ha(a) + " ha"}</span>`;
 }
+// A voided claim's LHs that the tracker still shows claimed for its type and no other claim (not voided) holds.
+function leftClaimed(c, rows, list) {
+  if (c.status !== "Voided" || !rows) return [];
+  const held = new Set();
+  list.forEach(o => { if (o.claim_id !== c.claim_id && o.status !== "Voided" && o.type === c.type) (o.lhs || []).forEach(w => held.add(w.title)); });
+  const byTitle = new Map(rows.map(x => [x.title, x]));
+  return (c.lhs || []).filter(w => { const x = byTitle.get(w.title); return x && !held.has(w.title) && taken(x, c.type); }).map(w => w.title);
+}
 function renderHist() {
   const d = data();
   const list = (d ? d.claims : []).filter(c => !F().darmo || c.darmo === F().darmo);
@@ -545,7 +555,7 @@ function renderHist() {
       <td class="r num">${amount ? peso(amount).slice(1) : "—"}</td><td class="r hs num">${amount ? ha(f.askHa) : "—"}</td><td class="r num">${ha(lhHa)}</td><td>${diffPill(f)}</td><td class="r hs num">${c.lhs.length}</td><td></td></tr>`;
   }).join("");
   const rows = list.map(c => {
-    const f = claimFigures(c), open = openClaim === c.claim_id, voided = c.status === "Voided";
+    const f = claimFigures(c), open = openClaim === c.claim_id, voided = c.status === "Voided", left = voided ? leftClaimed(c, d.rows, d.claims) : [];
     const detail = open ? `<tr class="lhs"><td colspan="11"><div class="combo"><b>LHs logged for ${esc(c.claim_id)}</b> · ${esc(c.claimant)} · rate ₱${f.rate}/ha${f.typedHa ? " · claim typed in hectares" : ""}
       <table class="tbl"><thead><tr><th>Title No.</th><th class="hs">SeqNo</th><th>Barangay</th><th class="r">Area (ha)</th><th class="r">× ₱${f.rate}</th></tr></thead><tbody>
       ${(c.lhs || []).map(x => `<tr><td>${esc(x.title)}</td><td class="hs num">${esc(x.seq)}</td><td>${esc(x.brgy)}</td><td class="r num">${ha(x.area)}</td><td class="r num">${peso(x.area * f.rate).slice(1)}</td></tr>`).join("")}
@@ -553,9 +563,9 @@ function renderHist() {
       <tr class="sum"><td colspan="3">Amount claimed</td><td class="r num">${f.amount ? ha(f.askHa) : "—"}</td><td class="r num">${f.amount ? peso(f.amount).slice(1) : "—"}</td></tr>
       <tr class="sum"><td colspan="3">Difference (LHs − claim)</td><td class="r num">${f.amount ? (f.diff >= 0 ? "+" : "−") + ha(Math.abs(f.diff)) : "—"}</td><td class="r num">${f.amount ? (f.diffPeso >= 0 ? "+" : "−") + peso(Math.abs(f.diffPeso)).slice(1) : "—"}</td></tr>
       </tbody></table></div></td></tr>` : "";
-    return `<tr class="pick${voided ? " taken" : ""}${open ? " sel" : ""}" data-claim="${esc(c.claim_id)}" title="Show the LHs of this claim"><td class="num">${esc(c.claim_id)}${voided ? ` <span class="pill bad">voided</span>` : ""}</td><td>${esc(c.claim_date)}</td><td class="hs">${esc(c.darmo)}</td><td>${esc(c.type)}</td><td class="hs">${esc(c.claimant)}</td>
+    return `<tr class="pick${voided ? " taken" : ""}${open ? " sel" : ""}" data-claim="${esc(c.claim_id)}" title="Show the LHs of this claim"><td class="num">${esc(c.claim_id)}${voided ? ` <span class="pill bad">voided</span>` : ""}${left.length ? ` <span class="pill warn" title="${esc(left.join(", "))}">${left.length} LH${left.length === 1 ? "" : "s"} still claimed</span>` : ""}</td><td>${esc(c.claim_date)}</td><td class="hs">${esc(c.darmo)}</td><td>${esc(c.type)}</td><td class="hs">${esc(c.claimant)}</td>
       <td class="r num">${f.amount ? peso(f.amount).slice(1) : "—"}</td><td class="r hs num">${f.amount ? ha(f.askHa) : "—"}</td><td class="r num">${ha(f.lhHa)}</td><td>${diffPill(f)}</td><td class="r hs num">${esc(c.lh_count)}</td>
-      <td style="text-align:right;white-space:nowrap"><button class="btn sm" data-reprint="${esc(c.claim_id)}">Print</button>${boss() && !voided ? ` <button class="btn sm ghost" data-void="${esc(c.claim_id)}">Void</button>` : ""}</td></tr>${detail}`;
+      <td style="text-align:right;white-space:nowrap"><button class="btn sm" data-reprint="${esc(c.claim_id)}">Print</button>${boss() && !voided ? ` <button class="btn sm ghost" data-void="${esc(c.claim_id)}">Void</button>` : ""}${boss() && left.length ? ` <button class="btn sm ghost" data-redo="${esc(c.claim_id)}">Clear LHs</button>` : ""}</td></tr>${detail}`;
   }).join("");
   const foot = live.length ? `<tfoot><tr class="sum"><td colspan="5">Total, ${live.length} claim${live.length === 1 ? "" : "s"} not voided</td><td class="r num">${peso(tot.amount).slice(1)}</td><td class="r hs num">${ha(tot.askHa)}</td><td class="r num">${ha(tot.lhHa)}</td><td>${diffPill(tot.amount ? tot : { amount: 0 })}</td><td class="hs"></td><td></td></tr></tfoot>` : "";
   $("hist").innerHTML = `<div class="tblwrap" style="max-height:420px"><table class="tbl">${head}<tbody>${wait}${rows}</tbody>${foot}</table></div>`;
@@ -673,6 +683,11 @@ function voidClaim(id) {
   if (!confirm("Void " + id + "?\n\nIts LHs are un-ticked and their claimed areas cleared in the tracker, so they can be claimed again. The claim stays in the log, marked voided.")) return;
   state.outbox.push({ change: { type: "void", claim_id: id } }); save(); sync(false);
 }
+// A void that left LHs claimed (rows moved in the tracker before the fix of 2026-11-29): clear them now.
+function redoVoid(id) {
+  if (!confirm("Clear the LHs " + id + " left claimed?\n\nThey are un-ticked and their claimed areas cleared in the tracker, so they can be claimed again. LHs another claim holds are left as they are.")) return;
+  state.outbox.push({ change: { type: "void", claim_id: id, redo: true } }); save(); sync(false);
+}
 
 document.addEventListener("click", e => {
   const t = e.target;
@@ -692,6 +707,7 @@ document.addEventListener("click", e => {
   }
   const rp = t.closest("[data-reprint]"); if (rp) return reprint(rp.dataset.reprint);
   const vd = t.closest("[data-void]"); if (vd) return voidClaim(vd.dataset.void);
+  const rd = t.closest("[data-redo]"); if (rd) return redoVoid(rd.dataset.redo);
   const cr = t.closest("tr[data-claim]"); if (cr) { openClaim = openClaim === cr.dataset.claim ? "" : cr.dataset.claim; renderHist(); return; }
 });
 $("src").addEventListener("change", e => { setForm("src", e.target.value); setForm("darmo", ""); changed(true); sync(true); });
