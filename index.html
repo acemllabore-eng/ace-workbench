@@ -489,6 +489,7 @@ const ICON = {
   chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14.5h4.5"/></svg>',
   claim:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v2h6V3"/><path d="M8.5 10h7M8.5 13.5h4"/><path d="M13.5 17.5l1.5 1.5 3-3"/></svg>',
   scan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 9h8M8 12h8M8 15h5"/></svg>',
+  nl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v6"/><path d="M14 20l5.5-5.5 1.5 1.5L15.5 21.5H14z"/></svg>',
   desk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 7l2-3h12l2 3"/><path d="M9 12l3 3 3-3"/><path d="M12 15V9"/></svg>',
 };
 // Add an app here to put it on the panel (and an icon in ICON under its id). url: where its server serves the page; start: how to run that server.
@@ -534,6 +535,10 @@ const ALL_APPS = [
   { id:"rss", group:"verify", local:true, name:"RSS Verification Desk", tab:"RSS Desk", short:"Check RSS documents against the checklist",
     blurb:"Register of every LH in LAD BAL (MOD), marked Inside balance when listed in SUMMARY. Tick each documentary requirement (present, lacking, N/A) with remarks, return for compliance, mark complete, print the checklist. Saves on this device first, syncs to the Google Sheet.",
     url:"apps/rss-desk.html" },
+  // apps/nl-desk.html talks to the Survey Unit web app (?app=nl, backend/nl_desk.gs): every column of LAD BAL (MOD), edited both ways.
+  { id:"nl", group:"survey", local:true, name:"New Lands Desk", tab:"New Lands", short:"LAD BAL (MOD), linked both ways",
+    blurb:"Every landholding and every column of LAD BAL (MOD): search, filter by municipality, DARMO, fund year or survey status, and open an LH to update it. Changes go straight into the Google Sheet (never over someone's newer edit), and edits made in the Sheet show here within a minute. Works offline from the last copy.",
+    url:"apps/nl-desk.html" },
   { id:"td", group:"survey", local:true, name:"Title to Shapefile", tab:"Shapefile", short:"Title TD to PRS92 shapefile",
     blurb:"Type or paste a title's technical description, check closure and area, see the lot on satellite imagery (or a plain grid offline), export a PRS92 shapefile. Runs in the browser; title OCR stays in the Python app.",
     url:"apps/title-to-shapefile.html" },
@@ -618,7 +623,7 @@ const DG = document.documentElement.classList.contains("dg");   // diagram look:
 // hidden for this person (Claim Monitor) leaves a gap instead of moving the others.
 function renderMap(){
   const el = $("hubmap"); if(!DG || !el) return;
-  const SLOT = { unit:["time","scan","desk","dash","chat","db","claim","cal"], verify:["sr","srdash","rss"], survey:["td"] };
+  const SLOT = { unit:["time","scan","desk","dash","chat","db","claim","cal"], verify:["sr","srdash","rss"], survey:["nl","td"] };
   const BOX = { unit:{ x:16, w:500, cols:4, label:"SURVEY UNIT" }, verify:{ x:536, w:232, cols:1, label:"VERIFICATION" }, survey:{ x:788, w:156, cols:1, label:"SURVEY" } };
   const NH = 56, H = 300, last = store("aw.last"), pos = {};
   let svg = Object.values(BOX).map(b => `<g class="cont"><rect x="${b.x}" y="16" width="${b.w}" height="${H - 32}" rx="8"/><text class="clabel" x="${b.x + 12}" y="36">${b.label}</text></g>`).join("");
@@ -698,6 +703,7 @@ const WAITS = [
   ["Databases",  () => (JSON.parse(localStorage.getItem("db.outbox") || "[]")).length],
   ["SR Desk",    () => Object.keys(JSON.parse(localStorage.getItem("srdesk-v1") || "{}").queue || {}).length],
   ["RSS Desk",   () => (JSON.parse(localStorage.getItem("rss.v1") || "{}").outbox || []).length],
+  ["New Lands",  () => (JSON.parse(localStorage.getItem("nl.v1") || "{}").outbox || []).length],
   ["Dashboard",  () => (JSON.parse(localStorage.getItem("dash.v1") || "{}").outbox || []).length],
   ["Calendar",   () => (JSON.parse(localStorage.getItem("cal.v1") || "{}").outbox || []).length],
   ["Chat",       () => (JSON.parse(localStorage.getItem("chat.v1") || "{}").outbox || []).length],

@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New Lands Desk</title>
+<style>
+/* New Lands Desk: every column of LAD BAL (MOD) in the LAD Balance workbook, on phones and PCs, linked both ways.
+   Edits here go into the Sheet (cell by cell, only where the Sheet still holds what this page showed, read back after);
+   edits made in the Sheet show here at the next load (every minute while open). Talks to backend/nl_desk.gs (?app=nl)
+   of the Survey Unit web app. The last copy and unsent edits stay on this device, so it opens offline. */
+:root{
+  --bg:#f6f5f2; --panel:#ffffff; --ink:#17181a; --muted:#6b6e73; --line:#e3e1dc; --hover:#f0eee9; --field:#ffffff;
+  --accent:#b8860b; --accent-ink:#ffffff; --accent-soft:#f7efd9;
+  --ok:#1d7a43; --ok-bg:#e3f2e8; --bad:#b3261e; --bad-bg:#fbe7e4; --warn:#8f5b00; --warn-bg:#fbf0d9; --info:#1f5fa8; --info-bg:#e5eef9;
+  --track:#ebe8e1; --shadow:0 1px 2px rgba(0,0,0,.05); --shadow-lg:0 16px 40px rgba(0,0,0,.2);
+  --font:"Inter","IBM Plex Sans","Segoe UI",system-ui,sans-serif; --mono:"IBM Plex Mono",Consolas,monospace;
+  --r:10px; --gap-l:20px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0e0f10; --panel:#17181a; --ink:#ececea; --muted:#9a9c9f; --line:#2a2c2f; --hover:#1f2023; --field:#121315;
+  --accent:#e0b03c; --accent-ink:#17130a; --accent-soft:#2a230f;
+  --ok:#5fcf8c; --ok-bg:#14271b; --bad:#f2877d; --bad-bg:#331714; --warn:#e3b24f; --warn-bg:#2e2310; --info:#7fb3ee; --info-bg:#14212f;
+  --track:#25272a; --shadow:0 1px 2px rgba(0,0,0,.4); --shadow-lg:0 16px 40px rgba(0,0,0,.6); color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --bg:#0e0f10; --panel:#17181a; --ink:#ececea; --muted:#9a9c9f; --line:#2a2c2f; --hover:#1f2023; --field:#121315;
+  --accent:#e0b03c; --accent-ink:#17130a; --accent-soft:#2a230f;
+  --ok:#5fcf8c; --ok-bg:#14271b; --bad:#f2877d; --bad-bg:#331714; --warn:#e3b24f; --warn-bg:#2e2310; --info:#7fb3ee; --info-bg:#14212f;
+  --track:#25272a; --shadow:0 1px 2px rgba(0,0,0,.4); --shadow-lg:0 16px 40px rgba(0,0,0,.6); color-scheme:dark; }
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--font);min-height:100vh}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none !important}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+header.top{position:sticky;top:0;z-index:6;background:var(--bg);border-bottom:1px solid var(--line)}
+.hrow{display:flex;align-items:center;gap:12px;padding:14px var(--gap-l) 12px;flex-wrap:wrap}
+.hrow h1{font-size:18px;margin:0;letter-spacing:-.01em}
+.hrow .sub{font-size:12.5px;color:var(--muted)}
+.sync{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-left:auto}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--line);flex:none}
+.dot.on{background:var(--ok)} .dot.off{background:var(--warn)} .dot.err{background:var(--bad)}
+.dot.busy{background:var(--accent);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.dot.busy{animation:none}}
+main{padding:var(--gap-l);max-width:1400px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.sm{height:28px;padding:0 9px;font-size:12.5px}
+.btn.ghost{border-color:transparent;background:none}
+.btn:disabled{opacity:.5;cursor:default}
+.banner{padding:12px 14px;border-radius:var(--r);margin-bottom:12px;border:1px solid var(--bad);background:var(--bad-bg);display:flex;gap:12px;align-items:flex-start}
+.banner.warn{border-color:var(--warn);background:var(--warn-bg)}
+.banner.info{border-color:var(--info);background:var(--info-bg)}
+.banner .grow{flex:1;min-width:0}
+.banner b{display:block}
+.banner ul{margin:6px 0 0;padding-left:18px}
+.banner li{margin:2px 0}
+.empty{padding:32px 20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--r)}
+.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--hover);color:var(--muted);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.warn{background:var(--warn-bg);color:var(--warn)} .pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.info{background:var(--info-bg);color:var(--info)} .pill.acc{background:var(--accent-soft);color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:500;min-width:0}
+label.f input,label.f select{border:1px solid var(--line);border-radius:8px;background:var(--field);padding:8px 10px;font-size:14px;font-weight:400;width:100%;min-width:0}
+.hint{font-weight:400;color:var(--muted);font-size:12px}
+/* Tiles */
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:11px 13px;box-shadow:var(--shadow);min-width:0}
+.tile .k{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .v{font-size:20px;font-weight:600;font-family:var(--mono);font-variant-numeric:tabular-nums;margin-top:2px;line-height:1.25;white-space:nowrap}
+.tile .s{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.acc .v{color:var(--accent)}
+/* Filters */
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.search{position:relative;flex:1 1 260px;min-width:200px}
+.search input{width:100%;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:0 12px 0 34px;font-size:14px}
+.search svg{position:absolute;left:10px;top:9px;width:18px;height:18px;color:var(--muted)}
+.filters select{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:0 8px;max-width:190px;min-width:0}
+.filters select.on{border-color:var(--accent);background:var(--accent-soft)}
+#fMore{display:none}
+@media (max-width:640px){ #fMore{display:inline-flex} }
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:12.5px;max-width:100%}
+.chip span.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip b{font-family:var(--mono);font-weight:600;font-size:12px}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip:hover{border-color:var(--accent)}
+/* Feed of Sheet changes */
+details.feed{margin-bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+details.feed summary{cursor:pointer;padding:10px 14px;font-size:13px;font-weight:600;display:flex;gap:8px;align-items:center;list-style:none}
+details.feed summary::-webkit-details-marker{display:none}
+details.feed summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+details.feed[open] summary::before{transform:rotate(90deg)}
+.feed ol{list-style:none;margin:0;padding:0 14px 10px;max-height:240px;overflow:auto}
+.feed li{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:13px;cursor:pointer}
+.feed li:hover{color:var(--accent)}
+.feed li .when{color:var(--muted);font-size:12px;flex:none;width:70px}
+.feed li .what{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Table */
+.listhead{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.listhead .grow{flex:1}
+.tblwrap{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:auto;max-height:calc(100vh - 210px);min-height:240px}
+table.tbl{width:100%;border-collapse:separate;border-spacing:0}
+.tbl th{position:sticky;top:0;z-index:1;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--bg);white-space:nowrap;cursor:pointer;user-select:none}
+.tbl th:hover{color:var(--ink)}
+.tbl th .ar{color:var(--accent);margin-left:3px}
+.tbl td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbl tbody tr{cursor:pointer}
+.tbl tbody tr:hover td{background:var(--hover)}
+.tbl tr.cur td{background:var(--accent-soft)}
+.tbl tr.fresh td:first-child{box-shadow:inset 3px 0 0 var(--info)}
+.tbl tr.mine td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.tbl tr.clash td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
+.tbl td.r{text-align:right}
+.tbl td .pend{color:var(--accent);font-weight:600}
+.more{display:flex;justify-content:center;padding:12px}
+/* Drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20}
+aside.drawer{position:fixed;top:0;right:0;bottom:0;width:min(620px,100%);background:var(--bg);z-index:21;display:flex;flex-direction:column;box-shadow:var(--shadow-lg);border-left:1px solid var(--line)}
+.dh{padding:16px 18px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+.dh .row1{display:flex;gap:10px;align-items:flex-start}
+.dh h2{font-size:17px;margin:0;line-height:1.3;flex:1;min-width:0}
+.dh .meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:12.5px;color:var(--muted);align-items:center}
+.dh .meta .num{color:var(--ink)}
+.dnav{display:flex;gap:6px;overflow-x:auto;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel);scrollbar-width:thin}
+.dnav button{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:999px;height:28px;padding:0 10px;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.dnav button:hover{border-color:var(--accent)}
+.dnav button .n{color:var(--accent);font-weight:600;margin-left:4px}
+.dbody{flex:1;overflow:auto;padding:6px 18px 24px}
+.grp h3{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px;display:flex;align-items:center;gap:8px}
+.grp h3 .grow{flex:1;height:1px;background:var(--line)}
+.fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}
+.fld{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fld.wide{grid-column:1/-1}
+.fld .lbl{font-size:12px;font-weight:500;color:var(--muted);display:flex;gap:6px;align-items:center;min-width:0}
+.fld .lbl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fld .lbl .lock{font-size:10.5px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 4px;flex:none}
+.fld .box{display:flex;gap:4px;min-width:0}
+.fld input,.fld textarea{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:7px 9px;font-size:14px;width:100%}
+.fld textarea{resize:vertical;min-height:62px}
+.fld input[readonly],.fld textarea[readonly]{background:transparent;border-style:dashed;color:var(--muted)}
+.fld.chg input,.fld.chg textarea{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--accent-soft)}
+.fld.pend input,.fld.pend textarea{border-color:var(--accent);border-style:dashed}
+.fld.clash input,.fld.clash textarea{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
+.fld .ib{flex:none;width:34px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;display:grid;place-items:center;padding:0;position:relative;overflow:hidden}
+.fld .ib:hover{border-color:var(--accent)}
+.fld .ib svg{width:16px;height:16px;color:var(--muted)}
+.fld .ib input[type=date]{position:absolute;inset:0;opacity:0;cursor:pointer;border:0;padding:0}
+.fld .note{font-size:11.5px;color:var(--muted)}
+.fld .note.bad{color:var(--bad)}
+.fld .note.acc{color:var(--accent)}
+.fld .note button{border:0;background:none;color:var(--accent);cursor:pointer;padding:0;font-size:11.5px;font-weight:600;text-decoration:underline}
+.df{padding:12px 18px;border-top:1px solid var(--line);background:var(--panel);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.df .grow{flex:1;font-size:12.5px;color:var(--muted);min-width:140px}
+.hist{margin-top:6px;font-size:12.5px}
+.hist li{padding:5px 0;border-top:1px solid var(--line);list-style:none}
+.hist ol{margin:0;padding:0}
+/* Dialog */
+dialog{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--ink);padding:0;width:min(560px,calc(100% - 24px));max-height:calc(100vh - 40px)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+.dlg-h{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.dlg-h b{flex:1}
+.dlg-b{padding:8px 16px 14px;overflow:auto;max-height:calc(100vh - 170px)}
+.dlg-b h4{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.dlg-b label{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:13px;cursor:pointer}
+.dlg-b .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.dlg-f{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:40;font-weight:500;box-shadow:var(--shadow-lg);max-width:calc(100% - 32px)}
+.setup{max-width:560px;margin:24px auto}
+.setup .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:12px}
+.setup label.f{flex:1;min-width:200px}
+.skel{height:14px;border-radius:6px;background:var(--track);margin:10px 0}
+@media (max-width:1020px){ .tiles{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (max-width:640px){
+  .hrow,main{padding-left:12px;padding-right:12px}
+  .sync{margin-left:0;width:100%}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tiles .tile:nth-child(5){display:none}
+  .filters select{flex:1 1 45%;max-width:none;display:none}
+  .filters.open select{display:block}
+  .tiles .tile:nth-child(3),.tiles .tile:nth-child(4){display:none}
+  .fields{grid-template-columns:minmax(0,1fr)}
+  .tbl td,.tbl th{padding:7px 6px}
+  .tbl .xs{display:none}
+  .tbl td{max-width:150px}
+  .tblwrap{max-height:none}
+  .dlg-b .cols{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="hrow">
+    <div>
+      <h1>New Lands Desk</h1>
+      <div class="sub">LAD BAL (MOD) · linked both ways with the Google Sheet</div>
+    </div>
+    <div class="sync">
+      <span class="dot" id="dot"></span><span id="syncText">Not signed in</span>
+      <button class="btn sm" id="btnSync" title="Read the Sheet again and send waiting edits (R)">Refresh</button>
+      <button class="btn sm" id="btnCols" title="Choose the columns of the list">Columns</button>
+      <button class="btn sm ghost" id="btnSetup" title="Web app address and key">Sign-in</button>
+    </div>
+  </div>
+</header>
+<main>
+  <section class="card setup" id="setup" hidden>
+    <b>Sign in to the Survey Unit web app</b>
+    <div class="hint" style="margin-top:4px">Signed in once in the panel, every app uses it. Ask the Admin for your key; the address ends with <span class="num">/exec</span>.</div>
+    <div class="row">
+      <label class="f">Web app address<input id="cUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+      <label class="f">Your key<input id="cKey" type="password" autocomplete="off"></label>
+      <button class="btn primary" id="cGo">Sign in</button>
+    </div>
+  </section>
+
+  <div id="banners"></div>
+
+  <div id="desk" hidden>
+    <div class="tiles" id="tiles"></div>
+    <div class="filters">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Search LHID, landowner, title, lot, survey no., module…  ( / )" autocomplete="off">
+      </div>
+      <select id="fMun" data-head="MUNICIPALITY" aria-label="Municipality"></select>
+      <select id="fDarmo" data-head="DARMO" aria-label="DARMO"></select>
+      <select id="fYear" data-head="FUND YEAR" aria-label="Fund year"></select>
+      <select id="fWork" data-head="WORKABILITY" aria-label="Workability"></select>
+      <select id="fShow" aria-label="Show">
+        <option value="">All LHs</option>
+        <option value="fresh">Changed in the Sheet lately</option>
+        <option value="mine">With my edits waiting</option>
+        <option value="clash">With a conflict</option>
+        <option value="nomod">Not in a module yet</option>
+        <option value="asp">With ASP no.</option>
+      </select>
+      <button class="btn sm" id="fMore" aria-expanded="false">Filters</button>
+      <button class="btn sm ghost" id="fClear" hidden>Clear filters</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <details class="feed" id="feed" hidden>
+      <summary><span id="feedTitle">Changes from the Sheet</span></summary>
+      <ol id="feedList"></ol>
+    </details>
+    <div class="listhead"><span id="count"></span><span class="grow"></span><span class="hint">Click a row to open it · blue edge: changed in the Sheet · gold: your edit waiting · red: conflict</span></div>
+    <div class="tblwrap" id="tblwrap" data-tt="off"><table class="tbl" data-tt="off"><thead id="thead"></thead><tbody id="tbody"></tbody></table><div class="more" id="more" hidden><button class="btn" id="btnMore">Show more</button></div></div>
+  </div>
+
+  <div id="loading" hidden><div class="card"><b>Reading LAD BAL (MOD)…</b><div class="hint">The first read brings every row (about 1 MB); later reads bring only the rows that changed.</div><div class="skel" style="width:90%"></div><div class="skel" style="width:70%"></div><div class="skel" style="width:80%"></div></div></div>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="Landholding">
+  <div class="dh">
+    <div class="row1"><h2 id="dTitle"></h2><button class="btn sm" id="dPrev" title="Previous in the list (↑)">↑</button><button class="btn sm" id="dNext" title="Next in the list (↓)">↓</button><button class="btn sm" id="dClose" title="Close (Esc)">✕</button></div>
+    <div class="meta" id="dMeta"></div>
+  </div>
+  <nav class="dnav" id="dNav"></nav>
+  <div class="dbody" id="dBody"></div>
+  <div class="df">
+    <span class="grow" id="dState"></span>
+    <button class="btn" id="dDiscard" hidden>Undo changes</button>
+    <button class="btn primary" id="dSave" hidden>Save to Sheet</button>
+  </div>
+</aside>
+
+<dialog id="colDlg">
+  <div class="dlg-h"><b>Columns of the list</b><button class="btn sm ghost" id="colReset">Default</button></div>
+  <div class="dlg-b" id="colBody"></div>
+  <div class="dlg-f"><button class="btn primary" id="colDone">Done</button></div>
+</dialog>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+"use strict";
+const APP = "nl", LS = "nl.v1", LS_DATA = "nl.data.v1";
+const POLL_MS = 60000, STALE_MS = 5 * 60000, PAGE = 100;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const U = s => String(s == null ? "" : s).replace(/\s+/g, " ").trim().toUpperCase();
+const keyOf = s => String(s == null ? "" : s).replace(/\D/g, "").replace(/^0+/, "");
+const lotKey = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const fmtTime = iso => iso ? new Date(iso).toLocaleString("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+const clock = iso => iso ? new Date(iso).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" }) : "";
+const haFmt = n => (+n || 0).toLocaleString("en-PH", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+
+/* ---------- What the columns mean (by header, upper case) ---------- */
+// Labels for headers that say little in the Sheet.
+const LABEL = { "COLUMN 1": "LHID (10 digits)", "E": "Landowner", "LHID V2": "LHID" };
+const label = h => LABEL[U(h)] || h;
+// Sections of the drawer. A header that fits none goes to "Other columns".
+const GROUPS = [
+  ["Landholding", h => ["COLUMN 1", "LHID V2", "LHID", "DARMO", "MARPO", "E", "LANDOWNER", "MUNICIPALITY", "BARANGAY", "TITLE NO.", "MOA", "PHASE", "AREA", "LOT NO.", "SURVEY NO.", "CROPS"].includes(h)],
+  ["Status & remarks", h => ["SURVEY STATUS CODE", "SURVEY STATUS", "WORKABILITY", "CF LEVEL", "OPTOOL CODE (CUR.)", "LH_TYPE (CUR)", "TARGET YEAR", "PREVIOUS TARGET YEAR", "REMARKS", "SURVEY REMARKS"].includes(h)],
+  ["RSS & land class", h => ["SUBMITTED RSS DOC.", "LC MAP PROJECTION DATE", "LAND CLASS", "RSS NO.", "RSS DATE"].includes(h)],
+  ["Module & contract", h => ["MODULE DATE", "MODULE NO.", "FUND YEAR", "GE/CONTRACTOR", "NOTICE OF AWARD", "NOTICE TO PROCEED", "DATE SURVEY CONDUCTED"].includes(h)],
+  ["Survey return", h => /^SR\b|^AT SR|^FIELDWORKS/.test(h)],
+  ["ASP & TTD", h => /^ASP|^TTD|^DATE OF ASP|^CLAIM$|^TO LTID/.test(h)],
+  ["Sketch plan & relocation", h => /SKETCH|RELOCAT/.test(h)],
+  ["Areas", h => ["CARPABLE", "NON-CARPABLE", "RETENTION", "TOTAL"].includes(h)]
+];
+const DEFAULT_COLS = ["LHID V2", "E", "MUNICIPALITY", "BARANGAY", "TITLE NO.", "LOT NO.", "AREA", "MODULE NO.", "SURVEY STATUS", "WORKABILITY"];
+const SEARCH_COLS = ["COLUMN 1", "LHID V2", "E", "LANDOWNER", "TITLE NO.", "LOT NO.", "SURVEY NO.", "MODULE NO.", "ASP NO.", "RSS NO.", "BARANGAY", "MUNICIPALITY", "DARMO", "MARPO"];
+const LONG = ["SURVEY REMARKS", "REMARKS"];
+
+/* ---------- State ---------- */
+function awSignin(url, key) {
+  try {
+    if (url !== undefined) localStorage.setItem("aw.signin", JSON.stringify({ url: url, key: key }));
+    return JSON.parse(localStorage.getItem("aw.signin") || "null");
+  } catch (e) { return null; }
+}
+function blank() {
+  return { cfg: { url: "", key: "", device: "" }, me: null, canEdit: false, outbox: [], conflicts: [], problems: [], feed: [], fresh: {},
+    cols: null, filt: { q: "", MUNICIPALITY: "", DARMO: "", "FUND YEAR": "", WORKABILITY: "", status: "", show: "" }, sort: { h: "", dir: 1 }, lastSync: "", seq: 0 };
+}
+function load() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(LS) || "null"); } catch (e) { s = null; }
+  s = Object.assign(blank(), s || {});
+  s.filt = Object.assign(blank().filt, s.filt || {});
+  if (!s.cfg.device) s.cfg.device = (/Mobi|Android/i.test(navigator.userAgent) ? "PHONE-" : "PC-") + Math.random().toString(36).slice(2, 7).toUpperCase();
+  const si = awSignin();
+  if (si) { if (si.url) s.cfg.url = si.url; s.cfg.key = si.key || ""; }
+  return s;
+}
+let state = load();
+// The Sheet copy: { heads, ro, key, lot, tab, order:[hash], rows:{hash:[sheetRow, ...cells]} }.
+let D = null;
+try { D = JSON.parse(localStorage.getItem(LS_DATA) || "null"); } catch (e) { D = null; }
+function save() { try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {} }
+let dataKept = true;
+function saveData() { try { localStorage.setItem(LS_DATA, JSON.stringify(D)); dataKept = true; } catch (e) { dataKept = false; } }
+
+/* ---------- Rows ---------- */
+let H = {}, ROWS = [];   // H: upper header -> column index; ROWS: [{hash, row, c:[cells], id, lot}]
+function build() {
+  H = {}; ROWS = [];
+  if (!D) return;
+  D.heads.forEach((h, i) => { const u = U(h); if (!(u in H)) H[u] = i; });
+  ROWS = D.order.filter(h => D.rows[h]).map(h => {
+    const r = D.rows[h], c = r.slice(1);
+    return { hash: h, row: r[0], c, id: keyOf(c[D.key]), lot: D.lot >= 0 ? c[D.lot] : "" };
+  });
+  computeDomains();
+}
+const col = h => (h in H ? H[h] : -1);
+const val = (x, h) => { const i = col(h); return i < 0 ? "" : x.c[i]; };
+const ident = x => x.id + "|" + lotKey(x.lot);
+// The value shown: the Sheet's, or this device's edit waiting to be sent.
+function pendingFor(x, head) { const k = ident(x); return state.outbox.find(o => o.k === k && U(o.head) === U(head)); }
+function shown(x, i) { const p = pendingFor(x, D.heads[i]); return p ? p.val : x.c[i]; }
+const owner = x => val(x, "E") || val(x, "LANDOWNER");
+
+/* ---------- Domains: values offered while typing, date-like columns, status <-> code ---------- */
+let DOM = {}, DATEISH = {}, CODE_OF = {}, STATUS_OF = {};
+function computeDomains() {
+  DOM = {}; DATEISH = {}; CODE_OF = {}; STATUS_OF = {};
+  D.heads.forEach((h, i) => {
+    const cnt = {}; let n = 0, d = 0;
+    ROWS.forEach(x => { const v = x.c[i]; if (!v) return; n++; cnt[v] = (cnt[v] || 0) + 1; if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v) || /^\d{5}$/.test(v)) d++; });
+    const vals = Object.keys(cnt);
+    if (n && d / n >= 0.6) DATEISH[i] = true;
+    if (vals.length && vals.length <= 60 && !DATEISH[i]) DOM[i] = vals.sort((a, b) => cnt[b] - cnt[a]);
+  });
+  const ci = col("SURVEY STATUS CODE"), si = col("SURVEY STATUS");
+  if (ci >= 0 && si >= 0) {
+    const pairs = {};
+    ROWS.forEach(x => { const c = x.c[ci], s = x.c[si]; if (c && s) { const k = c + "\u0001" + s; pairs[k] = (pairs[k] || 0) + 1; } });
+    Object.keys(pairs).sort((a, b) => pairs[b] - pairs[a]).forEach(k => { const [c, s] = k.split("\u0001"); if (!(s in CODE_OF)) CODE_OF[s] = c; if (!(c in STATUS_OF)) STATUS_OF[c] = s; });
+  }
+}
+// A 5-digit number in a date column is a date the Sheet keeps as a serial (44746 = 6/4/2022).
+function serialDate(v) {
+  if (!/^\d{5}$/.test(v)) return "";
+  const d = new Date(Date.UTC(1899, 11, 30) + (+v) * 864e5);
+  return (d.getUTCMonth() + 1) + "/" + d.getUTCDate() + "/" + d.getUTCFullYear();
+}
+const toMDY = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); return m ? (+m[2]) + "/" + (+m[3]) + "/" + m[1] : ""; };
+const toISO = v => {
+  let m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v || "");
+  if (!m && serialDate(v)) m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(serialDate(v));
+  return m ? m[3] + "-" + ("0" + m[1]).slice(-2) + "-" + ("0" + m[2]).slice(-2) : "";
+};
+
+/* ---------- Talking to the web app ---------- */
+const okAddr = u => /^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/(exec|dev)$/.test(String(u || "")) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(String(u || ""));
+let syncing = false, again = false, online = navigator.onLine, lastError = "", readError = false;
+async function call(method, payload) {
+  const u = state.cfg.url;
+  if (!okAddr(u)) throw new Error("The web app address is not a Google Apps Script address");
+  let r;
+  if (method === "GET") r = await fetch(u + (u.includes("?") ? "&" : "?") + new URLSearchParams(Object.assign({ key: state.cfg.key, app: APP }, payload)), { redirect: "follow" });
+  else r = await fetch(u, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ key: state.cfg.key, device: state.cfg.device, app: APP }, payload)) });
+  const j = await r.json();
+  if (!j.ok) throw Object.assign(new Error(j.error || "The web app refused the request"), { server: true, read: !!j.read_error });
+  return j;
+}
+// Replaces one row of the copy with the Sheet's current cells (after a save).
+function putRow(sheetRow, hash, cells) {
+  const old = D.order.findIndex(h => D.rows[h] && D.rows[h][0] === sheetRow);
+  if (old >= 0) { delete D.rows[D.order[old]]; D.order[old] = hash; } else D.order.push(hash);
+  D.rows[hash] = [sheetRow].concat(cells);
+}
+async function sendOutbox() {
+  if (!state.outbox.length) return;
+  const sent = state.outbox.slice(0, 50);
+  const res = await call("POST", { changes: sent.map(o => ({ tmp: o.tmp, lhid: o.lhid, lot: o.lot, row: o.row, head: o.head, old: o.old, val: o.val })) });
+  let saved = 0;
+  res.results.forEach(r => {
+    const o = sent.find(x => x.tmp === r.tmp);
+    if (!o) return;
+    state.outbox = state.outbox.filter(x => x !== o);
+    const what = "LHID " + o.lhid + (o.lot ? " lot " + o.lot : "") + " · " + label(o.head);
+    if (r.result === "saved" || r.result === "same") {
+      saved++;
+      if (r.check_error) state.problems.push({ what, error: r.check_error, at: res.server_time });
+    } else if (r.result === "conflict") {
+      state.conflicts = state.conflicts.filter(c => !(c.k === o.k && U(c.head) === U(o.head)));
+      state.conflicts.push(Object.assign({}, o, { sheet: r.value, at: res.server_time }));
+    } else state.problems.push({ what, error: r.error || r.result, at: res.server_time });
+  });
+  if (D && res.rows) Object.keys(res.rows).forEach(k => { const x = res.rows[k]; putRow(+k, x.hash, x.cells); });
+  if (saved) toast(saved + " change" + (saved === 1 ? "" : "s") + " saved in the Google Sheet");
+  if (saved && cur) { const x = rowByK(cur.k); if (x) { delete histCache[cur.k]; loadHistory(x); } }
+  save();
+}
+async function sync(quiet) {
+  if (!state.cfg.url || !state.cfg.key) { render(); return; }
+  if (syncing) { again = true; return; }
+  syncing = true; again = false; renderSync();
+  if (!D) render();
+  try {
+    await sendOutbox();
+    const have = D ? D.order.join(",") : "";
+    const p = await call("POST", { action: "load", have });
+    state.me = p.me; state.canEdit = !!p.can_edit;
+    const before = D;
+    const next = { tab: p.tab, heads: p.heads, ro: p.ro, key: p.key, lot: p.lot, order: p.order, rows: {} };
+    const sameHeads = before && before.heads.join("\u0001") === p.heads.join("\u0001");
+    p.order.forEach(h => { next.rows[h] = p.rows[h] || (sameHeads && before.rows[h]) || null; });
+    if (p.order.some(h => !next.rows[h])) {   // headers changed or the copy lost rows: read everything again
+      const all = await call("POST", { action: "load", have: "" });
+      next.heads = all.heads; next.ro = all.ro; next.key = all.key; next.lot = all.lot; next.order = all.order; next.rows = all.rows;
+    }
+    if (before && sameHeads) noteChanges(before, next, p.server_time);
+    D = next; build(); saveData();
+    state.lastSync = p.server_time; lastError = ""; readError = false; online = true;
+    save();
+  } catch (e) {
+    lastError = e.server ? e.message : ""; readError = !!e.read;
+    if (!e.server) online = false;
+    if (!quiet && e.server) toast(e.message);
+  } finally {
+    syncing = false; render();
+    if (again) setTimeout(() => sync(true), 0);
+  }
+}
+// Rows that changed in the Sheet since the last read: which cells, from what to what. Kept for the feed.
+function noteChanges(a, b, at) {
+  const idx = d => { const m = {}; d.order.forEach(h => { const r = d.rows[h]; if (r) { const k = keyOf(r[1 + d.key]) + "|" + lotKey(d.lot >= 0 ? r[1 + d.lot] : ""); m[k] = r; } }); return m; };
+  const A = idx(a), B = idx(b), mine = new Set(), feed = [];
+  Object.keys(B).forEach(k => {
+    const o = A[k], n = B[k];
+    if (!o) { const ei = b.heads.findIndex(h => U(h) === "E"); feed.push({ k, at, head: "", from: "", to: "New row in the Sheet", who: ei >= 0 ? n[1 + ei] : "" }); return; }
+    for (let i = 1; i < n.length; i++) if (o[i] !== n[i]) {
+      const head = b.heads[i - 1];
+      if (state.recentSaves && state.recentSaves[k + "|" + U(head)] === n[i]) { mine.add(k); continue; }
+      feed.push({ k, at, head, from: o[i], to: n[i] });
+    }
+  });
+  if (feed.length > 200) feed.length = 200;
+  feed.forEach(f => { state.fresh[f.k] = at; });
+  state.feed = feed.concat(state.feed).slice(0, 60);
+  const cut = Date.now() - 24 * 3600e3;
+  Object.keys(state.fresh).forEach(k => { if (new Date(state.fresh[k]).getTime() < cut) delete state.fresh[k]; });
+  state.recentSaves = {};
+}
+
+/* ---------- Editing ---------- */
+// Queues edits of one LH (only cells whose value differs from the Sheet's), then sends at once when online.
+function queue(x, edits) {
+  const k = ident(x);
+  state.recentSaves = state.recentSaves || {};
+  edits.forEach(e => {
+    state.outbox = state.outbox.filter(o => !(o.k === k && U(o.head) === U(e.head)));
+    state.conflicts = state.conflicts.filter(c => !(c.k === k && U(c.head) === U(e.head)));
+    if (e.val === e.old && !e.force) return;
+    state.outbox.push({ tmp: ++state.seq, k, lhid: x.c[D.key], lot: x.lot, row: x.row, head: e.head, old: e.old, val: e.val });
+    state.recentSaves[k + "|" + U(e.head)] = e.val;
+  });
+  save(); render(); sync(true);
+}
+
+/* ---------- Filtering ---------- */
+function filtered(ignoreStatus) {
+  const f = state.filt, q = U(f.q), qk = keyOf(f.q);
+  const si = SEARCH_COLS.map(col).filter(i => i >= 0);
+  const conflictK = new Set(state.conflicts.map(c => c.k)), mineK = new Set(state.outbox.map(o => o.k));
+  return ROWS.filter(x => {
+    for (const h of ["MUNICIPALITY", "DARMO", "FUND YEAR", "WORKABILITY"]) if (f[h] && val(x, h) !== f[h]) return false;
+    if (!ignoreStatus && f.status && (val(x, "SURVEY STATUS") || "(blank)") !== f.status) return false;
+    if (f.show === "fresh" && !state.fresh[ident(x)]) return false;
+    if (f.show === "mine" && !mineK.has(ident(x))) return false;
+    if (f.show === "clash" && !conflictK.has(ident(x))) return false;
+    if (f.show === "nomod" && val(x, "MODULE NO.")) return false;
+    if (f.show === "asp" && !val(x, "ASP NO.")) return false;
+    if (q) {
+      const hit = si.some(i => U(x.c[i]).includes(q)) || (qk.length >= 5 && x.id.includes(qk));
+      if (!hit) return false;
+    }
+    return true;
+  });
+}
+function sorted(list) {
+  const s = state.sort, i = col(s.h);
+  if (i < 0) return list;
+  const num = v => { const n = Number(String(v).replace(/,/g, "")); return v !== "" && isFinite(n) ? n : null; };
+  const dk = v => { const d = toISO(v); return d || null; };
+  return list.slice().sort((a, b) => {
+    const x = shown(a, i), y = shown(b, i);
+    if (!x && y) return 1; if (x && !y) return -1;
+    const dx = DATEISH[i] ? dk(x) : null, dy = DATEISH[i] ? dk(y) : null;
+    if (dx && dy) return dx < dy ? -s.dir : dx > dy ? s.dir : 0;
+    const nx = num(x), ny = num(y);
+    if (nx !== null && ny !== null) return (nx - ny) * s.dir;
+    return String(x).localeCompare(String(y)) * s.dir;
+  });
+}
+
+/* ---------- Rendering ---------- */
+let shownN = PAGE, LIST = [], cur = null;
+function render() {
+  const signed = !!(state.cfg.url && state.cfg.key);
+  $("setup").hidden = signed && !showSetup;
+  if (!signed || showSetup) { $("cUrl").value = state.cfg.url; $("cKey").value = state.cfg.key; }
+  $("loading").hidden = !(signed && !D && syncing);
+  $("desk").hidden = !D;
+  $("btnCols").hidden = !D;
+  renderSync(); renderBanners();
+  if (!D) return;
+  renderFilters(); renderTiles(); renderChips(); renderFeed(); renderTable();
+  if (cur) renderDrawer();
+}
+let showSetup = false;
+function renderSync() {
+  const dot = $("dot"), t = $("syncText"), n = state.outbox.length;
+  dot.className = "dot " + (syncing ? "busy" : lastError ? "err" : online && state.lastSync ? "on" : state.cfg.key ? "off" : "");
+  if (!state.cfg.url || !state.cfg.key) t.textContent = "Not signed in";
+  else if (syncing) t.textContent = n ? "Sending " + n + " edit" + (n === 1 ? "" : "s") + "…" : "Reading the Sheet…";
+  else if (lastError) t.textContent = "Problem: " + lastError.slice(0, 80);
+  else if (!online) t.textContent = "Offline" + (n ? " · " + n + " edit" + (n === 1 ? "" : "s") + " waiting" : "") + (state.lastSync ? " · copy of " + fmtTime(state.lastSync) : "");
+  else t.textContent = (n ? n + " edit" + (n === 1 ? "" : "s") + " waiting · " : "") + (state.lastSync ? "In step with the Sheet · " + clock(state.lastSync) : "");
+  $("btnSync").disabled = syncing;
+}
+function renderBanners() {
+  const out = [];
+  if (state.problems.length) out.push(`<div class="banner"><div class="grow"><b>${state.problems.length} change${state.problems.length === 1 ? "" : "s"} did not go into the Google Sheet</b><ul>${state.problems.slice(-8).map(p => `<li><b style="display:inline">${esc(p.what)}</b>: ${esc(p.error)}</li>`).join("")}</ul></div><button class="btn sm" data-act="dismissProblems">Dismiss</button></div>`);
+  if (state.conflicts.length) out.push(`<div class="banner warn"><div class="grow"><b>${state.conflicts.length} edit${state.conflicts.length === 1 ? "" : "s"} not saved: someone changed ${state.conflicts.length === 1 ? "that cell" : "those cells"} in the Sheet first</b>Open the LH to keep the Sheet's value or put yours over it.<ul>${state.conflicts.slice(0, 6).map(c => `<li><a href="#" data-open="${esc(c.k)}">LHID ${esc(c.lhid)}</a> · ${esc(label(c.head))}: Sheet has “${esc(c.sheet)}”, you typed “${esc(c.val)}”</li>`).join("")}</ul></div></div>`);
+  if (readError && lastError) out.push(`<div class="banner"><div class="grow"><b>The Sheet could not be read</b>${esc(lastError)}. The list below is the copy from ${esc(fmtTime(state.lastSync) || "before")}. The Admin has been alerted (runSheetChecks).</div></div>`);
+  else if (D && state.lastSync && Date.now() - new Date(state.lastSync).getTime() > STALE_MS) out.push(`<div class="banner warn"><div class="grow"><b>This is a copy from ${esc(fmtTime(state.lastSync))}</b>It has not been refreshed for ${Math.round((Date.now() - new Date(state.lastSync).getTime()) / 60000)} minutes${online ? "" : " (no connection)"}; the Sheet may have newer values.</div><button class="btn sm" data-act="sync">Refresh now</button></div>`);
+  if (D && state.me && !state.canEdit) out.push(`<div class="banner info"><div class="grow"><b>View only</b>You can read the desk. Changes to the Sheet are made by the Admin and the people the Admin named.</div></div>`);
+  if (!dataKept) out.push(`<div class="banner warn"><div class="grow"><b>This device could not keep a copy of the list</b>It works while open but will read the whole Sheet again next time.</div></div>`);
+  $("banners").innerHTML = out.join("");
+}
+function opts(h) {
+  const i = col(h); if (i < 0) return [];
+  const cnt = {}; ROWS.forEach(x => { const v = x.c[i]; if (v) cnt[v] = (cnt[v] || 0) + 1; });
+  return Object.keys(cnt).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map(v => [v, cnt[v]]);
+}
+function renderFilters() {
+  const f = state.filt;
+  [["fMun", "MUNICIPALITY", "All municipalities"], ["fDarmo", "DARMO", "All DARMOs"], ["fYear", "FUND YEAR", "Any fund year"], ["fWork", "WORKABILITY", "Any workability"]].forEach(([id, h, all]) => {
+    const el = $(id), o = opts(h);
+    el.hidden = col(h) < 0;
+    el.innerHTML = `<option value="">${all}</option>` + o.map(([v, n]) => `<option value="${esc(v)}"${f[h] === v ? " selected" : ""}>${esc(v)} (${n})</option>`).join("");
+    el.classList.toggle("on", !!f[h]);
+  });
+  $("fShow").value = f.show; $("fShow").classList.toggle("on", !!f.show);
+  if (document.activeElement !== $("q")) $("q").value = f.q;
+  const nf = ["MUNICIPALITY", "DARMO", "FUND YEAR", "WORKABILITY"].filter(h => f[h]).length + (f.show ? 1 : 0);
+  $("fMore").textContent = nf ? "Filters (" + nf + ")" : "Filters";
+  $("fClear").hidden = !(f.q || f.MUNICIPALITY || f.DARMO || f["FUND YEAR"] || f.WORKABILITY || f.status || f.show);
+}
+function sumArea(list) { const i = col("AREA"); let t = 0; if (i >= 0) list.forEach(x => { const n = parseFloat(String(x.c[i]).replace(/,/g, "")); if (isFinite(n)) t += n; }); return t; }
+function renderTiles() {
+  LIST = sorted(filtered(false));
+  const asp = LIST.filter(x => val(x, "ASP NO.")).length, mod = LIST.filter(x => val(x, "MODULE NO.")).length, pct = n => LIST.length ? Math.round(n / LIST.length * 100) + "%" : "–";
+  const t = [
+    ["Landholdings", LIST.length.toLocaleString(), LIST.length === ROWS.length ? "all rows of " + esc(D.tab) : "of " + ROWS.length.toLocaleString() + " rows"],
+    ["Area (ha)", haFmt(sumArea(LIST)), "sum of Area"],
+    ["In a module", mod.toLocaleString(), pct(mod) + " have a module no."],
+    ["With ASP", asp.toLocaleString(), pct(asp) + " have an ASP no."],
+    ["Waiting / conflicts", state.outbox.length + " / " + state.conflicts.length, state.outbox.length ? "edits not in the Sheet yet" : "nothing waiting", state.outbox.length || state.conflicts.length ? "acc" : ""]
+  ];
+  $("tiles").innerHTML = t.map(([k, v, s, c]) => `<div class="tile ${c || ""}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+}
+function renderChips() {
+  const i = col("SURVEY STATUS");
+  if (i < 0) { $("chips").innerHTML = ""; return; }
+  const base = filtered(true), cnt = {};
+  base.forEach(x => { const v = x.c[i] || "(blank)"; cnt[v] = (cnt[v] || 0) + 1; });
+  const f = state.filt;
+  $("chips").innerHTML = `<button class="chip" data-status="" aria-pressed="${!f.status}"><span class="t">Every survey status</span><b>${base.length}</b></button>` +
+    Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).map(v => `<button class="chip" data-status="${esc(v)}" aria-pressed="${f.status === v}" title="${esc(v)}"><span class="t">${esc(v)}</span><b>${cnt[v]}</b></button>`).join("");
+}
+function renderFeed() {
+  const fd = state.feed;
+  $("feed").hidden = !fd.length;
+  if (!fd.length) return;
+  const byK = {}; ROWS.forEach(x => { byK[ident(x)] = x; });
+  $("feedTitle").textContent = fd.length + " change" + (fd.length === 1 ? "" : "s") + " made in the Google Sheet since this device last looked";
+  $("feedList").innerHTML = fd.slice(0, 40).map(f => {
+    const x = byK[f.k], who = x ? owner(x) : f.who || "";
+    const lh = "LHID " + f.k.split("|")[0];
+    const what = f.head ? `<b>${esc(label(f.head))}</b>: ${esc(f.from || "(blank)")} → ${esc(f.to || "(blank)")}` : esc(f.to);
+    return `<li data-open="${esc(f.k)}"><span class="when">${esc(clock(f.at))}</span><span class="what">${what} · ${esc(lh)}${who ? " · " + esc(who) : ""}</span></li>`;
+  }).join("") + `<li style="cursor:default"><button class="btn sm" data-act="clearFeed">Clear this list</button></li>`;
+}
+function listCols() {
+  const want = (state.cols && state.cols.length ? state.cols : DEFAULT_COLS).map(U);
+  return want.map(col).filter(i => i >= 0);
+}
+function cellText(x, i) {
+  let v = shown(x, i);
+  if (DATEISH[i] && serialDate(v)) v = serialDate(v);
+  return v;
+}
+function renderTable() {
+  const cols = listCols(), s = state.sort;
+  const big = new Set(["LHID V2", "E", "LANDOWNER", "SURVEY STATUS"]);
+  $("thead").innerHTML = "<tr>" + cols.map((i, n) => `<th data-sort="${esc(U(D.heads[i]))}" class="${n >= 2 && !big.has(U(D.heads[i])) ? "xs" : ""}">${esc(label(D.heads[i]))}${U(s.h) === U(D.heads[i]) ? `<span class="ar">${s.dir > 0 ? "▲" : "▼"}</span>` : ""}</th>`).join("") + "</tr>";
+  const conflictK = new Set(state.conflicts.map(c => c.k)), mineK = new Set(state.outbox.map(o => o.k));
+  const page = LIST.slice(0, shownN);
+  const ai = col("AREA");
+  $("tbody").innerHTML = page.map((x, n) => {
+    const k = ident(x), cls = [conflictK.has(k) ? "clash" : mineK.has(k) ? "mine" : state.fresh[k] ? "fresh" : "", cur && cur.k === k ? "cur" : ""].join(" ");
+    return `<tr data-i="${n}" class="${cls}">` + cols.map((i, m) => {
+      const v = cellText(x, i), p = pendingFor(x, D.heads[i]);
+      const hd = U(D.heads[i]), xs = m >= 2 && !big.has(hd) ? "xs" : "";
+      if (hd === "SURVEY STATUS" && v) return `<td class="${xs}"><span class="pill ${statusTone(v)}">${esc(v)}</span></td>`;
+      return `<td class="${xs}${i === ai ? " r num" : ""}" title="${esc(v)}">${p ? `<span class="pend">${esc(v) || "(blank)"}</span>` : esc(v)}</td>`;
+    }).join("") + "</tr>";
+  }).join("") || `<tr><td colspan="${cols.length}" style="cursor:default"><div class="empty"><b>No landholding matches</b>Change the search or clear the filters.</div></td></tr>`;
+  $("more").hidden = LIST.length <= shownN;
+  $("btnMore").textContent = "Show " + Math.min(PAGE, LIST.length - shownN) + " more (" + (LIST.length - shownN).toLocaleString() + " left)";
+  $("count").textContent = LIST.length.toLocaleString() + " landholding" + (LIST.length === 1 ? "" : "s") + (LIST.length > shownN ? " · showing " + shownN : "");
+}
+function statusTone(v) {
+  v = U(v);
+  if (/ASP|APPROVED|COMPLETED/.test(v)) return "ok";
+  if (/NOT NEEDED|DELETED|CANCEL/.test(v)) return "";
+  if (/NO REQUISITION/.test(v)) return "warn";
+  if (/ONGOING|BIDDED|AWARDED|MODULED|VALIDATED|RSS/.test(v)) return "info";
+  return "acc";
+}
+
+/* ---------- Drawer ---------- */
+let draft = {};   // column index -> typed value (not yet queued)
+function rowByK(k) { return ROWS.find(x => ident(x) === k) || null; }
+function openLH(k) {
+  const x = rowByK(k);
+  if (!x) return toast("That LH is no longer in the Sheet");
+  if (cur && cur.k !== k && Object.keys(draft).length && !confirm("Leave this LH without saving your changes?")) return;
+  if (!cur || cur.k !== k) draft = {};
+  cur = { k };
+  $("drawer").hidden = false; $("scrim").hidden = false;
+  renderDrawer(); renderTable();
+  $("dBody").scrollTop = 0;
+  loadHistory(x);
+}
+function closeLH() {
+  if (Object.keys(draft).length && !confirm("Close without saving your changes?")) return;
+  cur = null; draft = {};
+  $("drawer").hidden = true; $("scrim").hidden = true; renderTable();
+}
+function groupsFor() {
+  const seen = new Set(), out = GROUPS.map(([name, test]) => {
+    const idx = D.heads.map((h, i) => i).filter(i => !seen.has(i) && test(U(D.heads[i])));
+    idx.forEach(i => seen.add(i));
+    return [name, idx];
+  });
+  const rest = D.heads.map((h, i) => i).filter(i => !seen.has(i));
+  if (rest.length) out.push(["Other columns", rest]);
+  return out.filter(g => g[1].length);
+}
+const ICON_CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+function renderDrawer() {
+  const x = rowByK(cur.k);
+  if (!x) { $("dTitle").textContent = "This LH is no longer in the Sheet"; $("dBody").innerHTML = ""; return; }
+  const k = cur.k, conf = state.conflicts.filter(c => c.k === k);
+  $("dTitle").textContent = owner(x) || "(no landowner)";
+  const st = val(x, "SURVEY STATUS");
+  $("dMeta").innerHTML = [`LHID <span class="num">${esc(val(x, "LHID V2") || x.c[D.key])}</span>`, val(x, "LOT NO.") && `Lot <span class="num">${esc(val(x, "LOT NO."))}</span>`,
+    [val(x, "BARANGAY"), val(x, "MUNICIPALITY")].filter(Boolean).map(esc).join(", "), val(x, "AREA") && `<span class="num">${esc(val(x, "AREA"))}</span> ha`,
+    st && `<span class="pill ${statusTone(st)}">${esc(st)}</span>`, `<span class="muted">Sheet row ${x.row}</span>`].filter(Boolean).join(" · ");
+  const groups = groupsFor(), ro = i => !state.canEdit || D.ro[i];
+  $("dNav").innerHTML = groups.map(([name, idx], gi) => {
+    const n = idx.filter(i => i in draft || pendingFor(x, D.heads[i]) || conf.some(c => U(c.head) === U(D.heads[i]))).length;
+    return `<button data-go="g${gi}">${esc(name)}${n ? `<span class="n">${n}</span>` : ""}</button>`;
+  }).join("") + `<button data-go="ghist">History</button>`;
+  // Inputs keep focus and caret across re-renders only when the body is not rebuilt while typing.
+  const sig = [x.hash, state.canEdit, JSON.stringify(state.outbox.filter(o => o.k === k)), JSON.stringify(conf), !!histCache[k]].join("|");
+  if ($("dBody").dataset.k === k && ($("dBody").dataset.sig === sig || $("dBody").contains(document.activeElement))) { renderDrawerState(x); return; }
+  $("dBody").dataset.k = k; $("dBody").dataset.sig = sig;
+  $("dBody").innerHTML = groups.map(([name, idx], gi) => `<section class="grp" id="g${gi}"><h3>${esc(name)}<span class="grow"></span></h3><div class="fields">` + idx.map(i => {
+    const h = D.heads[i], u = U(h), p = pendingFor(x, h), c = conf.find(z => U(z.head) === u);
+    const v = i in draft ? draft[i] : p ? p.val : x.c[i], lock = ro(i), wide = LONG.includes(u) || (v && v.length > 48);
+    const list = DOM[i] ? ` list="dl${i}"` : "";
+    const input = wide ? `<textarea data-c="${i}" rows="3"${lock ? " readonly" : ""}>${esc(v)}</textarea>` : `<input data-c="${i}" value="${esc(v)}"${list}${lock ? " readonly" : ""} autocomplete="off">`;
+    const dateBtn = DATEISH[i] && !lock ? `<label class="ib" title="Pick a date">${ICON_CAL}<input type="date" data-date="${i}" value="${esc(toISO(v))}"></label><button class="ib" data-today="${i}" title="Today" style="width:auto;padding:0 8px;font-size:12px">Today</button>` : "";
+    let note = "";
+    if (c) note = `<div class="note bad">Sheet now has “${esc(c.sheet || "(blank)")}”, you typed “${esc(c.val)}”. <button data-keep="${i}">Keep the Sheet's</button> · <button data-force="${i}">Put mine over it</button></div>`;
+    else if (p) note = `<div class="note acc">Waiting to be sent · Sheet has “${esc(x.c[i] || "(blank)")}” <button data-undo="${i}">undo</button></div>`;
+    else if (DATEISH[i] && serialDate(x.c[i])) note = `<div class="note">The Sheet shows the number ${esc(x.c[i])}, which is ${esc(serialDate(x.c[i]))} as a date.</div>`;
+    else if (D.ro[i] && state.canEdit) note = `<div class="note">${/LHID|^COLUMN 1$/.test(u) ? "The key of the LH; change it in the Sheet." : "Worked out by a formula in the Sheet."}</div>`;
+    return `<div class="fld${wide ? " wide" : ""}${i in draft ? " chg" : ""}${p ? " pend" : ""}${c ? " clash" : ""}" data-f="${i}"><div class="lbl"><span title="${esc(h)}">${esc(label(h))}</span>${D.ro[i] ? '<span class="lock">locked</span>' : ""}</div><div class="box">${input}${dateBtn}</div>${note}</div>`;
+  }).join("") + `</div></section>`).join("") +
+    `<section class="grp" id="ghist"><h3>History from the desk<span class="grow"></span></h3><div class="hist" id="histBody"><span class="muted">${online ? "Loading…" : "Needs a connection."}</span></div></section>` +
+    Object.keys(DOM).map(i => `<datalist id="dl${i}">${DOM[i].map(v => `<option value="${esc(v)}">`).join("")}</datalist>`).join("");
+  if (histCache[k]) showHistory(histCache[k]);
+  renderDrawerState(x);
+}
+function renderDrawerState(x) {
+  const n = Object.keys(draft).length, p = state.outbox.filter(o => o.k === cur.k).length;
+  $("dSave").hidden = !state.canEdit || !n; $("dDiscard").hidden = !n;
+  $("dSave").textContent = n ? "Save " + n + " change" + (n === 1 ? "" : "s") + " to Sheet" : "Save to Sheet";
+  $("dState").textContent = !state.canEdit ? "View only" : n ? n + " change" + (n === 1 ? "" : "s") + " not saved yet" : p ? p + " edit" + (p === 1 ? "" : "s") + " waiting to be sent" + (online ? "" : " (offline)") : "Every field matches the Sheet";
+  document.querySelectorAll("#dBody .fld").forEach(el => { el.classList.toggle("chg", el.dataset.f in draft); });
+}
+function setDraft(i, v) {
+  const x = rowByK(cur.k), p = pendingFor(x, D.heads[i]), base = p ? p.val : x.c[i];
+  if (v === base) delete draft[i]; else draft[i] = v;
+  // Picking a survey status fills its code the way the Sheet pairs them (and the other way round).
+  const u = U(D.heads[i]), ci = col("SURVEY STATUS CODE"), si = col("SURVEY STATUS");
+  const pair = (j, want) => { if (j < 0 || D.ro[j] || !want) return; const el = document.querySelector(`#dBody [data-c="${j}"]`); const pj = pendingFor(x, D.heads[j]), bj = pj ? pj.val : x.c[j]; if ((j in draft ? draft[j] : bj) === want) return; if (want === bj) delete draft[j]; else draft[j] = want; if (el) el.value = want; toast(label(D.heads[j]) + " set to " + want + " to match"); };
+  if (u === "SURVEY STATUS" && v in CODE_OF) pair(ci, CODE_OF[v]);
+  if (u === "SURVEY STATUS CODE" && v in STATUS_OF) pair(si, STATUS_OF[v]);
+  renderDrawerState(x);
+}
+function saveDraft() {
+  const x = rowByK(cur.k); if (!x || !Object.keys(draft).length) return;
+  const edits = Object.keys(draft).map(i => ({ head: D.heads[i], old: x.c[i], val: String(draft[i]).trim() }));
+  draft = {};
+  queue(x, edits);
+  $("dBody").dataset.k = ""; renderDrawer();
+  if (!online) toast("Saved on this device; it goes into the Sheet when the connection is back");
+}
+const histCache = {};
+async function loadHistory(x) {
+  if (!online || !state.cfg.key) return;
+  try { const r = await call("GET", { action: "history", lhid: x.c[D.key] }); histCache[ident(x)] = r.history; if (cur && cur.k === ident(x)) showHistory(r.history); }
+  catch (e) { const el = $("histBody"); if (el) el.innerHTML = `<span class="muted">Could not load the history: ${esc(e.message)}</span>`; }
+}
+function showHistory(h) {
+  const el = $("histBody"); if (!el) return;
+  el.innerHTML = h.length ? "<ol>" + h.map(e => `<li><span class="muted">${esc(fmtTime(e.time))}</span> · <b>${esc(e.by)}</b> · ${esc(label(e.column))}: ${esc(e.old || "(blank)")} → ${esc(e.val || "(blank)")}${e.result === "check_error" ? ' <span class="pill bad">did not stick</span>' : ""}</li>`).join("") + "</ol>"
+    : '<span class="muted">No edits from the desk yet. Edits typed straight into the Sheet show in the Sheet\'s own version history.</span>';
+}
+
+/* ---------- Column picker ---------- */
+function openCols() {
+  const on = new Set((state.cols && state.cols.length ? state.cols : DEFAULT_COLS).map(U));
+  $("colBody").innerHTML = groupsFor().map(([name, idx]) => `<h4>${esc(name)}</h4><div class="cols">` + idx.map(i => `<label><input type="checkbox" data-col="${esc(U(D.heads[i]))}"${on.has(U(D.heads[i])) ? " checked" : ""}>${esc(label(D.heads[i]))}</label>`).join("") + "</div>").join("");
+  $("colDlg").showModal();
+}
+
+/* ---------- Toast ---------- */
+let toastT = 0;
+function toast(m) { const t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 4000); }
+
+/* ---------- Events ---------- */
+const setF = (k, v) => { state.filt[k] = v; shownN = PAGE; save(); render(); };
+let qT = 0;
+$("q").addEventListener("input", e => { clearTimeout(qT); qT = setTimeout(() => setF("q", e.target.value), 150); });
+["fMun", "fDarmo", "fYear", "fWork"].forEach(id => $(id).addEventListener("change", e => setF(e.target.dataset.head, e.target.value)));
+$("fShow").addEventListener("change", e => setF("show", e.target.value));
+$("fMore").addEventListener("click", e => { const f = e.target.closest(".filters"), on = !f.classList.contains("open"); f.classList.toggle("open", on); e.target.setAttribute("aria-expanded", on); });
+$("fClear").addEventListener("click", () => { state.filt = blank().filt; shownN = PAGE; save(); render(); });
+$("chips").addEventListener("click", e => { const b = e.target.closest("[data-status]"); if (b) setF("status", state.filt.status === b.dataset.status ? "" : b.dataset.status); });
+$("thead").addEventListener("click", e => { const th = e.target.closest("[data-sort]"); if (!th) return; const h = th.dataset.sort; state.sort = { h, dir: state.sort.h === h ? -state.sort.dir : 1 }; save(); render(); });
+$("tbody").addEventListener("click", e => { const tr = e.target.closest("tr[data-i]"); if (tr) openLH(ident(LIST[+tr.dataset.i])); });
+$("btnMore").addEventListener("click", () => { shownN += PAGE; renderTable(); });
+$("btnSync").addEventListener("click", () => sync(false));
+$("btnSetup").addEventListener("click", () => { showSetup = !showSetup; render(); });
+$("btnCols").addEventListener("click", openCols);
+$("colDone").addEventListener("click", () => { state.cols = [...document.querySelectorAll("#colBody [data-col]:checked")].map(c => c.dataset.col); if (!state.cols.length) state.cols = null; save(); $("colDlg").close(); render(); });
+$("colReset").addEventListener("click", () => { state.cols = null; save(); $("colDlg").close(); render(); });
+$("cGo").addEventListener("click", () => {
+  const url = $("cUrl").value.trim(), key = $("cKey").value.trim();
+  if (!okAddr(url)) return toast("That is not a Google Apps Script web app address. It looks like https://script.google.com/macros/s/…/exec");
+  if (!key) return toast("Type your key");
+  state.cfg.url = url; state.cfg.key = key; awSignin(url, key); showSetup = false; save(); sync(false);
+});
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-act]");
+  if (a) {
+    if (a.dataset.act === "dismissProblems") { state.problems = []; save(); render(); }
+    if (a.dataset.act === "sync") sync(false);
+    if (a.dataset.act === "clearFeed") { state.feed = []; save(); render(); }
+    return;
+  }
+  const o = e.target.closest("[data-open]");
+  if (o) { e.preventDefault(); openLH(o.dataset.open); }
+});
+$("scrim").addEventListener("click", closeLH);
+$("dClose").addEventListener("click", closeLH);
+const step = d => { if (!cur) return; const i = LIST.findIndex(x => ident(x) === cur.k); const n = LIST[i + d]; if (n) openLH(ident(n)); };
+$("dPrev").addEventListener("click", () => step(-1));
+$("dNext").addEventListener("click", () => step(1));
+$("dSave").addEventListener("click", saveDraft);
+$("dDiscard").addEventListener("click", () => { draft = {}; $("dBody").dataset.k = ""; renderDrawer(); });
+$("dNav").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) $(b.dataset.go).scrollIntoView({ behavior: "smooth", block: "start" }); });
+$("dBody").addEventListener("input", e => {
+  const t = e.target;
+  if (t.dataset.c !== undefined && !t.readOnly) setDraft(+t.dataset.c, t.value);
+  if (t.dataset.date !== undefined) { const i = +t.dataset.date, v = toMDY(t.value), el = document.querySelector(`#dBody [data-c="${i}"]`); if (el && v) { el.value = v; setDraft(i, v); } }
+});
+$("dBody").addEventListener("click", e => {
+  const t = e.target, x = rowByK(cur.k);
+  if (t.dataset.today !== undefined) { const i = +t.dataset.today, d = new Date(), v = (d.getMonth() + 1) + "/" + d.getDate() + "/" + d.getFullYear(), el = document.querySelector(`#dBody [data-c="${i}"]`); el.value = v; setDraft(i, v); }
+  if (t.dataset.undo !== undefined) { const h = D.heads[+t.dataset.undo]; state.outbox = state.outbox.filter(o => !(o.k === cur.k && U(o.head) === U(h))); save(); $("dBody").dataset.k = ""; render(); }
+  if (t.dataset.keep !== undefined) { const h = D.heads[+t.dataset.keep]; state.conflicts = state.conflicts.filter(c => !(c.k === cur.k && U(c.head) === U(h))); save(); $("dBody").dataset.k = ""; render(); }
+  if (t.dataset.force !== undefined) {
+    const i = +t.dataset.force, h = D.heads[i], c = state.conflicts.find(z => z.k === cur.k && U(z.head) === U(h));
+    // Put mine over it: the old value is now what the Sheet showed when the conflict came back.
+    if (c) { queue(x, [{ head: h, old: c.sheet, val: c.val, force: true }]); $("dBody").dataset.k = ""; renderDrawer(); }
+  }
+});
+document.addEventListener("keydown", e => {
+  const typing = /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || "");
+  if (e.key === "Escape" && cur && !$("colDlg").open) { closeLH(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key === "s" && cur) { e.preventDefault(); saveDraft(); return; }
+  if (typing) return;
+  if (e.key === "/") { e.preventDefault(); $("q").focus(); }
+  if (e.key === "r" || e.key === "R") sync(false);
+  if (cur && e.key === "ArrowDown") { e.preventDefault(); step(1); }
+  if (cur && e.key === "ArrowUp") { e.preventDefault(); step(-1); }
+});
+window.addEventListener("online", () => { online = true; sync(true); });
+window.addEventListener("offline", () => { online = false; renderSync(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - new Date(state.lastSync || 0).getTime() > 20000) sync(true); });
+window.addEventListener("message", e => { if (e.data && e.data.type === "aw-theme") { if (e.data.theme) document.documentElement.dataset.theme = e.data.theme; else delete document.documentElement.dataset.theme; } });
+window.addEventListener("storage", e => { if (e.key === "aw.signin") { const s = awSignin(); if (s && (s.key !== state.cfg.key || s.url !== state.cfg.url)) { state.cfg.url = s.url || state.cfg.url; state.cfg.key = s.key || ""; D = null; state.lastSync = ""; save(); sync(true); } } });
+window.addEventListener("beforeunload", e => { if (cur && Object.keys(draft).length) { e.preventDefault(); e.returnValue = ""; } });
+// Sheet changes come in every minute while the page is visible; a stale-copy banner shows after 5 minutes without a read.
+setInterval(() => { if (!document.hidden) sync(true); else renderBanners(); }, POLL_MS);
+setInterval(renderBanners, 30000);
+
+build(); render(); sync(true);
+</script>
+</body>
+</html>
