@@ -708,7 +708,7 @@ function renderDrawer() {
     else if (D.ro[i] && state.canEdit) note = `<div class="note">${/LHID|^COLUMN 1$/.test(u) ? "The key of the LH; change it in the Sheet." : "Worked out by a formula in the Sheet."}</div>`;
     return `<div class="fld${wide ? " wide" : ""}${i in draft ? " chg" : ""}${p ? " pend" : ""}${c ? " clash" : ""}" data-f="${i}"><div class="lbl"><span title="${esc(h)}">${esc(label(h))}</span>${D.ro[i] ? '<span class="lock">locked</span>' : ""}</div><div class="box">${input}${dateBtn}</div>${note}</div>`;
   }).join("") + `</div></section>`).join("") +
-    `<section class="grp" id="ghist"><h3>History from the desk<span class="grow"></span></h3><div class="hist" id="histBody"><span class="muted">${online ? "Loading…" : "Needs a connection."}</span></div></section>` +
+    `<section class="grp" id="ghist"><h3>History (desk and Sheet)<span class="grow"></span></h3><div class="hist" id="histBody"><span class="muted">${online ? "Loading…" : "Needs a connection."}</span></div></section>` +
     Object.keys(DOM).map(i => `<datalist id="dl${i}">${DOM[i].map(v => `<option value="${esc(v)}">`).join("")}</datalist>`).join("");
   if (histCache[k]) showHistory(histCache[k]);
   renderDrawerState(x);
@@ -746,8 +746,8 @@ async function loadHistory(x) {
 }
 function showHistory(h) {
   const el = $("histBody"); if (!el) return;
-  el.innerHTML = h.length ? "<ol>" + h.map(e => `<li><span class="muted">${esc(fmtTime(e.time))}</span> · <b>${esc(e.by)}</b> · ${esc(label(e.column))}: ${esc(e.old || "(blank)")} → ${esc(e.val || "(blank)")}${e.result === "check_error" ? ' <span class="pill bad">did not stick</span>' : ""}</li>`).join("") + "</ol>"
-    : '<span class="muted">No edits from the desk yet. Edits typed straight into the Sheet show in the Sheet\'s own version history.</span>';
+  el.innerHTML = h.length ? "<ol>" + h.map(e => `<li><span class="muted">${esc(fmtTime(e.time))}</span> · <b>${esc(e.by)}</b> · ${e.result === "row added" ? "row added to the Sheet" : e.result === "row removed" ? "row removed from the Sheet" : esc(label(e.column)) + ": " + esc(e.old || "(blank)") + " → " + esc(e.val || "(blank)")}${e.source === "sheet" ? ' <span class="pill info">typed in the Sheet</span>' : ""}${e.result === "check_error" ? ' <span class="pill bad">did not stick</span>' : ""}${e.note && e.source === "sheet" ? `<div class="hint">${esc(e.note)}</div>` : ""}</li>`).join("") + "</ol>"
+    : '<span class="muted">No changes logged for this LH yet. Edits from the desk and edits typed in the Sheet both show here (Sheet edits are checked every 10 minutes).</span>';
 }
 
 /* ---------- Column picker ---------- */

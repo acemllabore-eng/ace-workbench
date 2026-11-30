@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Change Log</title>
+<style>
+/* Change Log: every change made through the Survey Unit apps (New Lands Desk, RSS Desk, Unit Desk, Calendar, Dashboard,
+   Time Log, Databases, Claim Monitor) and every edit typed straight into LAD BAL (MOD), in one searchable list.
+   Search an LHID to see that LH's changes: what changed, from what to what, when, and who. Reads backend/change_log.gs
+   (?app=log) of the Survey Unit web app; the last list read stays on this device for reading offline. */
+:root{
+  --bg:#f6f5f2; --panel:#ffffff; --ink:#17181a; --muted:#6b6e73; --line:#e3e1dc; --hover:#f0eee9; --field:#ffffff;
+  --accent:#b8860b; --accent-ink:#ffffff; --accent-soft:#f7efd9;
+  --ok:#1d7a43; --ok-bg:#e3f2e8; --bad:#b3261e; --bad-bg:#fbe7e4; --warn:#8f5b00; --warn-bg:#fbf0d9; --info:#1f5fa8; --info-bg:#e5eef9;
+  --shadow:0 1px 2px rgba(0,0,0,.05); --shadow-lg:0 16px 40px rgba(0,0,0,.2);
+  --font:"Inter","IBM Plex Sans","Segoe UI",system-ui,sans-serif; --mono:"IBM Plex Mono",Consolas,monospace; --r:10px; --gap-l:20px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0e0f10; --panel:#17181a; --ink:#ececea; --muted:#9a9c9f; --line:#2a2c2f; --hover:#1f2023; --field:#121315;
+  --accent:#e0b03c; --accent-ink:#17130a; --accent-soft:#2a230f;
+  --ok:#5fcf8c; --ok-bg:#14271b; --bad:#f2877d; --bad-bg:#331714; --warn:#e3b24f; --warn-bg:#2e2310; --info:#7fb3ee; --info-bg:#14212f;
+  --shadow:0 1px 2px rgba(0,0,0,.4); --shadow-lg:0 16px 40px rgba(0,0,0,.6); color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --bg:#0e0f10; --panel:#17181a; --ink:#ececea; --muted:#9a9c9f; --line:#2a2c2f; --hover:#1f2023; --field:#121315;
+  --accent:#e0b03c; --accent-ink:#17130a; --accent-soft:#2a230f;
+  --ok:#5fcf8c; --ok-bg:#14271b; --bad:#f2877d; --bad-bg:#331714; --warn:#e3b24f; --warn-bg:#2e2310; --info:#7fb3ee; --info-bg:#14212f;
+  --shadow:0 1px 2px rgba(0,0,0,.4); --shadow-lg:0 16px 40px rgba(0,0,0,.6); color-scheme:dark; }
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--font);min-height:100vh}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none !important}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.hrow{display:flex;align-items:center;gap:12px;padding:14px var(--gap-l) 12px;flex-wrap:wrap}
+.hrow h1{font-size:18px;margin:0;letter-spacing:-.01em}
+.hrow .sub{font-size:12.5px;color:var(--muted)}
+.sync{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-left:auto}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--line);flex:none}
+.dot.on{background:var(--ok)} .dot.off{background:var(--warn)} .dot.err{background:var(--bad)} .dot.busy{background:var(--accent);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.dot.busy{animation:none}}
+main{padding:var(--gap-l);max-width:1100px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.sm{height:28px;padding:0 9px;font-size:12.5px}
+.btn:disabled{opacity:.5;cursor:default}
+.banner{padding:12px 14px;border-radius:var(--r);margin-bottom:12px;border:1px solid var(--bad);background:var(--bad-bg)}
+.banner.warn{border-color:var(--warn);background:var(--warn-bg)} .banner.info{border-color:var(--info);background:var(--info-bg)}
+.banner b{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+.search{position:relative}
+.search input{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--field);padding:0 14px 0 40px;font-size:15px}
+.search svg{position:absolute;left:12px;top:12px;width:20px;height:20px;color:var(--muted)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 14px}
+.filters select,.filters input[type=date]{height:34px;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:0 8px;min-width:0}
+.filters .on{border-color:var(--accent);background:var(--accent-soft)}
+.filters label{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+.lh{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.lh .k{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.lh .v{font-size:16px;font-weight:600;margin-top:2px;overflow:hidden;text-overflow:ellipsis}
+.count{font-size:12.5px;color:var(--muted);margin:0 0 8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.count .grow{flex:1}
+.day{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:18px 0 6px;display:flex;align-items:center;gap:8px}
+.day::after{content:"";flex:1;height:1px;background:var(--line)}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.item{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:10px 14px;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item .tm{font-size:12.5px;color:var(--muted);padding-top:2px}
+.item .hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.item .rec{font-weight:600;cursor:pointer}
+.item .rec:hover{color:var(--accent);text-decoration:underline}
+.item .who{color:var(--muted)}
+.item .chg{margin-top:3px;font-size:13.5px;overflow-wrap:anywhere}
+.item .chg .f{font-weight:600}
+.item .old{color:var(--muted);text-decoration:line-through}
+.item .new{color:var(--ink);background:var(--accent-soft);border-radius:4px;padding:0 4px}
+.item .arrow{color:var(--muted);margin:0 4px}
+.item .note{font-size:12px;color:var(--muted);margin-top:2px}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--hover);color:var(--muted);white-space:nowrap}
+.pill.nl{background:var(--accent-soft);color:var(--accent)} .pill.sheet{background:var(--info-bg);color:var(--info)} .pill.rss{background:var(--ok-bg);color:var(--ok)} .pill.claim{background:var(--warn-bg);color:var(--warn)}
+.empty{padding:32px 20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--r)}
+.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+.more{display:flex;justify-content:center;padding:14px}
+.setup{max-width:560px;margin:24px auto}
+.setup .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:12px}
+.setup label{flex:1;min-width:200px;display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:500}
+.setup input{border:1px solid var(--line);border-radius:8px;background:var(--field);padding:8px 10px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:40;font-weight:500;box-shadow:var(--shadow-lg);max-width:calc(100% - 32px)}
+@media (max-width:640px){
+  .hrow,main{padding-left:12px;padding-right:12px}
+  .sync{margin-left:0;width:100%}
+  .lh{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .item{grid-template-columns:52px minmax(0,1fr);padding:10px}
+  .filters select{flex:1 1 45%}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="hrow">
+    <div><h1>Change Log</h1><div class="sub">Every change in the Survey Unit apps, and edits typed in LAD BAL (MOD)</div></div>
+    <div class="sync"><span class="dot" id="dot"></span><span id="syncText">Not signed in</span>
+      <button class="btn sm" id="btnRefresh">Refresh</button><button class="btn sm" id="btnCsv" title="Download the lines shown as a CSV file">Export</button></div>
+  </div>
+</header>
+<main>
+  <section class="card setup" id="setup" hidden>
+    <b>Sign in to the Survey Unit web app</b>
+    <div class="muted" style="margin-top:4px;font-size:12.5px">Signed in once in the panel, every app uses it.</div>
+    <div class="row"><label>Web app address<input id="cUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+      <label>Your key<input id="cKey" type="password" autocomplete="off"></label><button class="btn primary" id="cGo">Sign in</button></div>
+  </section>
+  <div id="banners"></div>
+  <div id="body" hidden>
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search an LHID, landowner, title, column, transaction, person…  ( / )" autocomplete="off">
+    </div>
+    <div class="filters">
+      <select id="fApp" aria-label="App"></select>
+      <select id="fBy" aria-label="Person"></select>
+      <label>From <input type="date" id="fFrom"></label>
+      <label>To <input type="date" id="fTo"></label>
+      <button class="btn sm" id="fClear" hidden>Clear</button>
+    </div>
+    <div id="lhCard"></div>
+    <div class="count"><span id="count"></span><span class="grow"></span><span id="track"></span></div>
+    <div id="list"></div>
+    <div class="more" id="more" hidden><button class="btn" id="btnMore">Show more</button></div>
+  </div>
+</main>
+<div class="toast" id="toast" hidden></div>
+<script>
+"use strict";
+const APP = "log", LS = "log.v1", PAGE = 200, STALE_MS = 45 * 60000;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const APPS0 = { nl: "New Lands Desk", sheet: "LAD BAL (MOD) sheet", rss: "RSS Desk", desk: "Unit Desk", cal: "Calendar", dash: "Dashboard", time: "Time Log", db: "Databases", claim: "Claim Monitor" };
+const LABEL = { E: "Landowner", "LHID V2": "LHID", "COLUMN 1": "LHID (10 digits)", lh_status: "Status", lh_module: "Module", fund_year: "Fund year", date_received: "Date received", date_returned: "Date returned", date_complete: "Date complete", prev_modules: "Previous modules", tax_dec: "Tax Dec.", assigned_to: "Assigned to", done_date: "Done date", ref_no: "Ref. no.", time_in: "Time in", time_out: "Time out", break_min: "Break (min)" };
+const lbl = f => LABEL[f] || LABEL[String(f).toUpperCase()] || String(f).replace(/_/g, " ");
+const dayName = iso => new Date(iso).toLocaleDateString("en-PH", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+const clock = iso => new Date(iso).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" });
+const stamp = iso => iso ? new Date(iso).toLocaleString("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+const dayKey = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
+
+function awSignin(url, key) {
+  try { if (url !== undefined) localStorage.setItem("aw.signin", JSON.stringify({ url, key })); return JSON.parse(localStorage.getItem("aw.signin") || "null"); } catch (e) { return null; }
+}
+function load() {
+  let s = null; try { s = JSON.parse(localStorage.getItem(LS) || "null"); } catch (e) {}
+  s = Object.assign({ cfg: { url: "", key: "" }, f: { q: "", appf: "", by: "", from: "", to: "" }, last: null }, s || {});
+  const si = awSignin(); if (si) { if (si.url) s.cfg.url = si.url; s.cfg.key = si.key || ""; }
+  return s;
+}
+let state = load(), busy = false, online = navigator.onLine, err = "", locked = "", res = state.last, shownAt = state.last ? state.last.server_time : "";
+function save() { try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) { state.last = null; try { localStorage.setItem(LS, JSON.stringify(state)); } catch (x) {} } }
+const okAddr = u => /^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/(exec|dev)$/.test(String(u || "")) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(String(u || ""));
+
+let seq = 0;
+async function fetchLog(offset, limit) {
+  const u = state.cfg.url, f = state.f;
+  const params = new URLSearchParams({ key: state.cfg.key, app: APP, q: f.q, appf: f.appf, by: f.by, from: f.from, to: f.to, offset: offset || 0, limit: limit || PAGE });
+  const r = await fetch(u + (u.includes("?") ? "&" : "?") + params, { redirect: "follow" });
+  return r.json();
+}
+async function search(more) {
+  if (!state.cfg.url || !state.cfg.key) { render(); return; }
+  const my = ++seq; busy = true; renderSync();
+  try {
+    const j = await fetchLog(more ? res.entries.length : 0);
+    if (my !== seq) return;
+    if (!j.ok) { locked = j.locked ? j.error : ""; err = j.locked ? "" : j.error; res = j.locked ? null : res; }
+    else {
+      locked = ""; err = ""; online = true;
+      res = more ? Object.assign(j, { entries: res.entries.concat(j.entries) }) : j;
+      shownAt = j.server_time;
+      if (!more && !state.f.q && !state.f.appf && !state.f.by && !state.f.from && !state.f.to) { state.last = j; save(); }
+    }
+  } catch (e) { if (my === seq) { online = false; err = ""; } }
+  finally { if (my === seq) { busy = false; render(); } }
+}
+
+function render() {
+  const signed = !!(state.cfg.url && state.cfg.key);
+  $("setup").hidden = signed; $("body").hidden = !signed || !!locked;
+  if (!signed) { $("cUrl").value = state.cfg.url; }
+  renderSync(); renderBanners();
+  if (!signed || locked) return;
+  renderFilters(); renderLh(); renderList();
+}
+function renderSync() {
+  const d = $("dot"), t = $("syncText");
+  d.className = "dot " + (busy ? "busy" : err ? "err" : online && res ? "on" : state.cfg.key ? "off" : "");
+  t.textContent = !state.cfg.key ? "Not signed in" : busy ? "Searching…" : err ? "Problem: " + err.slice(0, 70) : !online ? "Offline · list from " + stamp(shownAt) : shownAt ? "Read " + clock(shownAt) : "";
+}
+function renderBanners() {
+  const b = [];
+  if (locked) b.push(`<div class="banner info"><b>Not for your role</b>${esc(locked)}</div>`);
+  if (res && res.problems && res.problems.length) b.push(`<div class="banner"><b>Some histories could not be read</b>${esc(res.problems.join("; "))}. Their changes are missing from this list.</div>`);
+  if (res && res.track && res.track.at && Date.now() - new Date(res.track.at).getTime() > STALE_MS) b.push(`<div class="banner warn"><b>Edits typed in LAD BAL (MOD) were last checked ${esc(stamp(res.track.at))}</b>The check runs every 10 minutes; newer Sheet edits are not in this list yet. Ask the Admin to run runSheetChecks.</div>`);
+  if (!online && shownAt) b.push(`<div class="banner warn"><b>No connection</b>This is the list read ${esc(stamp(shownAt))}. Searching needs a connection.</div>`);
+  $("banners").innerHTML = b.join("");
+}
+function renderFilters() {
+  const f = state.f, apps = (res && res.apps) || APPS0, counts = (res && res.counts) || {};
+  if (document.activeElement !== $("q")) $("q").value = f.q;
+  $("fApp").innerHTML = `<option value="">Every app</option>` + Object.keys(apps).filter(k => counts[k] || f.appf === k).map(k => `<option value="${k}"${f.appf === k ? " selected" : ""}>${esc(apps[k])} (${counts[k] || 0})</option>`).join("");
+  $("fBy").innerHTML = `<option value="">Everyone</option>` + ((res && res.people) || []).map(p => `<option value="${esc(p)}"${f.by === p ? " selected" : ""}>${esc(p)}</option>`).join("");
+  $("fFrom").value = f.from; $("fTo").value = f.to;
+  [["fApp", f.appf], ["fBy", f.by], ["fFrom", f.from], ["fTo", f.to]].forEach(([id, v]) => $(id).classList.toggle("on", !!v));
+  $("fClear").hidden = !(f.q || f.appf || f.by || f.from || f.to);
+  const tr = res && res.track;
+  $("track").textContent = tr && tr.at ? "Sheet edits checked every 10 min · last " + clock(tr.at) + (tr.since ? " · tracked since " + stamp(tr.since) : "") : "";
+}
+// An LHID search: the LH at a glance above its timeline.
+function renderLh() {
+  const el = $("lhCard");
+  if (!res || !res.is_lhid || !res.entries.length) { el.innerHTML = ""; return; }
+  const e = res.entries, owner = (e.find(x => x.owner) || {}).owner || "", apps = [...new Set(e.map(x => (res.apps || APPS0)[x.app]))];
+  el.innerHTML = `<div class="lh card"><div><div class="k">LHID</div><div class="v num">${esc(state.f.q.replace(/\D/g, "").replace(/^0+/, ""))}</div></div>
+    <div><div class="k">Landowner</div><div class="v">${esc(owner || "—")}</div></div>
+    <div><div class="k">Changes</div><div class="v num">${res.total}</div></div>
+    <div><div class="k">Last change</div><div class="v">${esc(stamp(e[0].t))}</div></div></div>
+    <div class="count" style="margin-top:-6px">In: ${esc(apps.join(", "))}</div>`;
+}
+function renderList() {
+  const el = $("list");
+  if (!res) { el.innerHTML = busy ? "" : `<div class="empty"><b>Nothing read yet</b>Connect to the internet and press Refresh.</div>`; $("count").textContent = ""; $("more").hidden = true; return; }
+  const e = res.entries;
+  $("count").textContent = res.total.toLocaleString() + " change" + (res.total === 1 ? "" : "s") + (res.total > e.length ? " · showing " + e.length : "");
+  if (!e.length) { el.innerHTML = `<div class="empty"><b>No change matches</b>${state.f.q ? "Nothing logged for “" + esc(state.f.q) + "” with these filters." : "Change the filters."}</div>`; $("more").hidden = true; return; }
+  let html = "", day = "";
+  e.forEach((x, i) => {
+    const d = dayKey(x.t);
+    if (d !== day) { if (day) html += "</div>"; day = d; html += `<div class="day">${esc(dayName(x.t))}</div><div class="list">`; }
+    const app = (res.apps || APPS0)[x.app] || x.app;
+    const special = /^\(/.test(x.field), f = special ? x.field.replace(/[()]/g, "") : lbl(x.field);
+    const change = special ? `<span class="f">${esc(f)}</span>${x.new || x.old ? ": " + esc(x.new || x.old) : ""}`
+      : `<span class="f">${esc(f)}</span>: ${x.old !== "" ? `<span class="old">${esc(x.old)}</span><span class="arrow">→</span>` : `<span class="muted">(blank) → </span>`}${x.new !== "" ? `<span class="new">${esc(x.new)}</span>` : `<span class="muted">(blank)</span>`}`;
+    html += `<div class="item"><div class="tm">${esc(clock(x.t))}</div><div>
+      <div class="hd"><span class="pill ${esc(x.app)}">${esc(app)}</span><span class="rec" data-q="${esc(x.lhid || "")}" title="${x.lhid ? "Show every change of this LH" : ""}">${esc(x.rec)}</span>${x.owner ? `<span class="who">${esc(x.owner)}</span>` : ""}<span class="who">· ${esc(x.by || "")}</span></div>
+      <div class="chg">${change}</div>${x.note ? `<div class="note">${esc(x.note)}</div>` : ""}</div></div>`;
+  });
+  el.innerHTML = html + "</div>";
+  $("more").hidden = res.total <= e.length;
+  $("btnMore").textContent = "Show " + Math.min(PAGE, res.total - e.length) + " more";
+}
+function csv() {
+  if (!res || !res.entries.length) return toast("Nothing to export");
+  const q = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+  const head = ["When", "App", "Record", "LHID", "Landowner", "What", "Old", "New", "By", "Note"];
+  const lines = [head.map(q).join(",")].concat(res.entries.map(x => [new Date(x.t).toLocaleString("en-PH"), (res.apps || APPS0)[x.app], x.rec, x.lhid, x.owner, lbl(x.field), x.old, x.new, x.by, x.note].map(q).join(",")));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv" }));
+  a.download = "change-log" + (state.f.q ? "-" + state.f.q.replace(/[^\w-]+/g, "_") : "") + ".csv";
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  if (res.total > res.entries.length) toast("Exported the " + res.entries.length + " lines shown; press Show more first for the rest");
+}
+let toastT = 0;
+function toast(m) { const t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 4000); }
+
+const setF = (k, v) => { state.f[k] = v; save(); search(false); };
+let qT = 0;
+$("q").addEventListener("input", e => { clearTimeout(qT); qT = setTimeout(() => setF("q", e.target.value.trim()), 350); });
+$("fApp").addEventListener("change", e => setF("appf", e.target.value));
+$("fBy").addEventListener("change", e => setF("by", e.target.value));
+$("fFrom").addEventListener("change", e => setF("from", e.target.value));
+$("fTo").addEventListener("change", e => setF("to", e.target.value));
+$("fClear").addEventListener("click", () => { state.f = { q: "", appf: "", by: "", from: "", to: "" }; save(); search(false); });
+$("list").addEventListener("click", e => { const r = e.target.closest(".rec[data-q]"); if (r && r.dataset.q) { state.f.q = r.dataset.q; save(); search(false); window.scrollTo(0, 0); } });
+$("btnMore").addEventListener("click", () => search(true));
+$("btnRefresh").addEventListener("click", () => search(false));
+$("btnCsv").addEventListener("click", csv);
+$("cGo").addEventListener("click", () => {
+  const url = $("cUrl").value.trim(), key = $("cKey").value.trim();
+  if (!okAddr(url)) return toast("That is not a Google Apps Script web app address. It looks like https://script.google.com/macros/s/…/exec");
+  if (!key) return toast("Type your key");
+  state.cfg = { url, key }; awSignin(url, key); save(); search(false);
+});
+document.addEventListener("keydown", e => { if (e.key === "/" && !/INPUT|SELECT/.test((document.activeElement || {}).tagName || "")) { e.preventDefault(); $("q").focus(); } });
+window.addEventListener("online", () => { online = true; search(false); });
+window.addEventListener("offline", () => { online = false; render(); });
+window.addEventListener("message", e => { if (e.data && e.data.type === "aw-theme") { if (e.data.theme) document.documentElement.dataset.theme = e.data.theme; else delete document.documentElement.dataset.theme; } });
+window.addEventListener("storage", e => { if (e.key === "aw.signin") { const s = awSignin(); if (s) { state.cfg = { url: s.url || state.cfg.url, key: s.key || "" }; save(); search(false); } } });
+// Open with #q=<LHID> (e.g. from New Lands Desk) to start on that LH.
+const hq = /[#&]q=([^&]+)/.exec(location.hash);
+if (hq) { state.f = { q: decodeURIComponent(hq[1]), appf: "", by: "", from: "", to: "" }; }
+render(); search(false);
+</script>
+</body>
+</html>
