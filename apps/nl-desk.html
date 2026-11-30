@@ -79,16 +79,6 @@ label.f input,label.f select{border:1px solid var(--line);border-radius:8px;back
 .search{position:relative;flex:1 1 260px;min-width:200px}
 .search input{width:100%;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:0 12px 0 34px;font-size:14px}
 .search svg{position:absolute;left:10px;top:9px;width:18px;height:18px;color:var(--muted)}
-.filters select{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:0 8px;max-width:190px;min-width:0}
-.filters select.on{border-color:var(--accent);background:var(--accent-soft)}
-#fMore{display:none}
-@media (max-width:640px){ #fMore{display:inline-flex} }
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:12.5px;max-width:100%}
-.chip span.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chip b{font-family:var(--mono);font-weight:600;font-size:12px}
-.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.chip:hover{border-color:var(--accent)}
 /* Feed of Sheet changes */
 details.feed{margin-bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
 details.feed summary{cursor:pointer;padding:10px 14px;font-size:13px;font-weight:600;display:flex;gap:8px;align-items:center;list-style:none}
@@ -108,6 +98,11 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0}
 .tbl th{position:sticky;top:0;z-index:1;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--bg);white-space:nowrap;cursor:pointer;user-select:none}
 .tbl th:hover{color:var(--ink)}
 .tbl th .ar{color:var(--accent);margin-left:3px}
+.tbl th .ar.off{color:var(--line)}
+.tbl th:hover .ar.off{color:var(--muted)}
+.tbl tr.frow th{top:33px;padding:4px 6px 6px;cursor:default;text-transform:none;letter-spacing:0;font-weight:400}
+.tbl tr.frow select,.tbl tr.frow input{width:100%;min-width:70px;height:28px;border:1px solid var(--line);border-radius:6px;background:var(--field);padding:0 6px;font-size:12.5px;color:var(--ink)}
+.tbl tr.frow .on{border-color:var(--accent);background:var(--accent-soft)}
 .tbl td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tbl tbody tr{cursor:pointer}
 .tbl tbody tr:hover td{background:var(--hover)}
@@ -180,8 +175,6 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
   .sync{margin-left:0;width:100%}
   .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   .tiles .tile:nth-child(5){display:none}
-  .filters select{flex:1 1 45%;max-width:none;display:none}
-  .filters.open select{display:block}
   .tiles .tile:nth-child(3),.tiles .tile:nth-child(4){display:none}
   .fields{grid-template-columns:minmax(0,1fr)}
   .tbl td,.tbl th{padding:7px 6px}
@@ -227,27 +220,13 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         <input id="q" type="search" placeholder="Search LHID, landowner, title, lot, survey no., module…  ( / )" autocomplete="off">
       </div>
-      <select id="fMun" data-head="MUNICIPALITY" aria-label="Municipality"></select>
-      <select id="fDarmo" data-head="DARMO" aria-label="DARMO"></select>
-      <select id="fYear" data-head="FUND YEAR" aria-label="Fund year"></select>
-      <select id="fWork" data-head="WORKABILITY" aria-label="Workability"></select>
-      <select id="fShow" aria-label="Show">
-        <option value="">All LHs</option>
-        <option value="fresh">Changed in the Sheet lately</option>
-        <option value="mine">With my edits waiting</option>
-        <option value="clash">With a conflict</option>
-        <option value="nomod">Not in a module yet</option>
-        <option value="asp">With ASP no.</option>
-      </select>
-      <button class="btn sm" id="fMore" aria-expanded="false">Filters</button>
-      <button class="btn sm ghost" id="fClear" hidden>Clear filters</button>
+      <button class="btn sm" id="fClear" hidden>Clear filters</button>
     </div>
-    <div class="chips" id="chips"></div>
     <details class="feed" id="feed" hidden>
       <summary><span id="feedTitle">Changes from the Sheet</span></summary>
       <ol id="feedList"></ol>
     </details>
-    <div class="listhead"><span id="count"></span><span class="grow"></span><span class="hint">Click a row to open it · blue edge: changed in the Sheet · gold: your edit waiting · red: conflict</span></div>
+    <div class="listhead"><span id="count"></span><span class="grow"></span><span class="hint">Click a column name to sort · pick or type under it to filter · click a row to open it · blue edge: changed in the Sheet · gold: your edit waiting · red: conflict</span></div>
     <div class="tblwrap" id="tblwrap" data-tt="off"><table class="tbl" data-tt="off"><thead id="thead"></thead><tbody id="tbody"></tbody></table><div class="more" id="more" hidden><button class="btn" id="btnMore">Show more</button></div></div>
   </div>
 
@@ -317,13 +296,13 @@ function awSignin(url, key) {
 }
 function blank() {
   return { cfg: { url: "", key: "", device: "" }, me: null, canEdit: false, outbox: [], conflicts: [], problems: [], feed: [], fresh: {},
-    cols: null, filt: { q: "", MUNICIPALITY: "", DARMO: "", "FUND YEAR": "", WORKABILITY: "", status: "", show: "" }, sort: { h: "", dir: 1 }, lastSync: "", seq: 0 };
+    cols: null, filt: { q: "", cols: {} }, sort: { h: "", dir: 1 }, lastSync: "", seq: 0 };
 }
 function load() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(LS) || "null"); } catch (e) { s = null; }
   s = Object.assign(blank(), s || {});
-  s.filt = Object.assign(blank().filt, s.filt || {});
+  s.filt = { q: (s.filt && s.filt.q) || "", cols: (s.filt && s.filt.cols && typeof s.filt.cols === "object") ? s.filt.cols : {} };
   if (!s.cfg.device) s.cfg.device = (/Mobi|Android/i.test(navigator.userAgent) ? "PHONE-" : "PC-") + Math.random().toString(36).slice(2, 7).toUpperCase();
   const si = awSignin();
   if (si) { if (si.url) s.cfg.url = si.url; s.cfg.key = si.key || ""; }
@@ -498,18 +477,17 @@ function queue(x, edits) {
 }
 
 /* ---------- Filtering ---------- */
-function filtered(ignoreStatus) {
+const BLANK = "\u0000blank";
+// Column filters (header row): a picked value must match exactly ((blank) = empty cell); typed text must appear in the cell.
+function filtered() {
   const f = state.filt, q = U(f.q), qk = keyOf(f.q);
   const si = SEARCH_COLS.map(col).filter(i => i >= 0);
-  const conflictK = new Set(state.conflicts.map(c => c.k)), mineK = new Set(state.outbox.map(o => o.k));
+  const cf = Object.keys(f.cols).filter(h => f.cols[h] && col(h) >= 0).map(h => {
+    const i = col(h), v = f.cols[h];
+    return DOM[i] ? (x => (v === BLANK ? !cellText(x, i) : cellText(x, i) === v)) : (x => U(cellText(x, i)).includes(U(v)));
+  });
   return ROWS.filter(x => {
-    for (const h of ["MUNICIPALITY", "DARMO", "FUND YEAR", "WORKABILITY"]) if (f[h] && val(x, h) !== f[h]) return false;
-    if (!ignoreStatus && f.status && (val(x, "SURVEY STATUS") || "(blank)") !== f.status) return false;
-    if (f.show === "fresh" && !state.fresh[ident(x)]) return false;
-    if (f.show === "mine" && !mineK.has(ident(x))) return false;
-    if (f.show === "clash" && !conflictK.has(ident(x))) return false;
-    if (f.show === "nomod" && val(x, "MODULE NO.")) return false;
-    if (f.show === "asp" && !val(x, "ASP NO.")) return false;
+    for (const fn of cf) if (!fn(x)) return false;
     if (q) {
       const hit = si.some(i => U(x.c[i]).includes(q)) || (qk.length >= 5 && x.id.includes(qk));
       if (!hit) return false;
@@ -544,7 +522,7 @@ function render() {
   $("btnCols").hidden = !D;
   renderSync(); renderBanners();
   if (!D) return;
-  renderFilters(); renderTiles(); renderChips(); renderFeed(); renderTable();
+  renderFilters(); renderTiles(); renderFeed(); renderTable();
   if (cur) renderDrawer();
 }
 let showSetup = false;
@@ -575,21 +553,12 @@ function opts(h) {
 }
 function renderFilters() {
   const f = state.filt;
-  [["fMun", "MUNICIPALITY", "All municipalities"], ["fDarmo", "DARMO", "All DARMOs"], ["fYear", "FUND YEAR", "Any fund year"], ["fWork", "WORKABILITY", "Any workability"]].forEach(([id, h, all]) => {
-    const el = $(id), o = opts(h);
-    el.hidden = col(h) < 0;
-    el.innerHTML = `<option value="">${all}</option>` + o.map(([v, n]) => `<option value="${esc(v)}"${f[h] === v ? " selected" : ""}>${esc(v)} (${n})</option>`).join("");
-    el.classList.toggle("on", !!f[h]);
-  });
-  $("fShow").value = f.show; $("fShow").classList.toggle("on", !!f.show);
   if (document.activeElement !== $("q")) $("q").value = f.q;
-  const nf = ["MUNICIPALITY", "DARMO", "FUND YEAR", "WORKABILITY"].filter(h => f[h]).length + (f.show ? 1 : 0);
-  $("fMore").textContent = nf ? "Filters (" + nf + ")" : "Filters";
-  $("fClear").hidden = !(f.q || f.MUNICIPALITY || f.DARMO || f["FUND YEAR"] || f.WORKABILITY || f.status || f.show);
+  $("fClear").hidden = !(f.q || Object.keys(f.cols).some(h => f.cols[h]));
 }
 function sumArea(list) { const i = col("AREA"); let t = 0; if (i >= 0) list.forEach(x => { const n = parseFloat(String(x.c[i]).replace(/,/g, "")); if (isFinite(n)) t += n; }); return t; }
 function renderTiles() {
-  LIST = sorted(filtered(false));
+  LIST = sorted(filtered());
   const asp = LIST.filter(x => val(x, "ASP NO.")).length, mod = LIST.filter(x => val(x, "MODULE NO.")).length, pct = n => LIST.length ? Math.round(n / LIST.length * 100) + "%" : "–";
   const t = [
     ["Landholdings", LIST.length.toLocaleString(), LIST.length === ROWS.length ? "all rows of " + esc(D.tab) : "of " + ROWS.length.toLocaleString() + " rows"],
@@ -599,15 +568,6 @@ function renderTiles() {
     ["Waiting / conflicts", state.outbox.length + " / " + state.conflicts.length, state.outbox.length ? "edits not in the Sheet yet" : "nothing waiting", state.outbox.length || state.conflicts.length ? "acc" : ""]
   ];
   $("tiles").innerHTML = t.map(([k, v, s, c]) => `<div class="tile ${c || ""}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
-}
-function renderChips() {
-  const i = col("SURVEY STATUS");
-  if (i < 0) { $("chips").innerHTML = ""; return; }
-  const base = filtered(true), cnt = {};
-  base.forEach(x => { const v = x.c[i] || "(blank)"; cnt[v] = (cnt[v] || 0) + 1; });
-  const f = state.filt;
-  $("chips").innerHTML = `<button class="chip" data-status="" aria-pressed="${!f.status}"><span class="t">Every survey status</span><b>${base.length}</b></button>` +
-    Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).map(v => `<button class="chip" data-status="${esc(v)}" aria-pressed="${f.status === v}" title="${esc(v)}"><span class="t">${esc(v)}</span><b>${cnt[v]}</b></button>`).join("");
 }
 function renderFeed() {
   const fd = state.feed;
@@ -631,10 +591,37 @@ function cellText(x, i) {
   if (DATEISH[i] && serialDate(v)) v = serialDate(v);
   return v;
 }
+// Header: column name (click to sort A-Z, Z-A, then back to the Sheet's order) and, under it, a filter: a list of the
+// column's values when it has few, else a box to type in. Rebuilt only when something in it changed, so typing keeps focus.
+function renderHead(cols, big) {
+  const s = state.sort, f = state.filt.cols;
+  const sig = JSON.stringify([cols, s, f, ROWS.length, D.order[0] || ""]);
+  if ($("thead").dataset.sig === sig) return;
+  if ($("thead").contains(document.activeElement) && $("thead").dataset.cols === cols.join()) return;
+  $("thead").dataset.sig = sig; $("thead").dataset.cols = cols.join();
+  const xs = (i, n) => n >= 2 && !big.has(U(D.heads[i])) ? "xs" : "";
+  const name = cols.map((i, n) => {
+    const h = U(D.heads[i]), on = U(s.h) === h;
+    return `<th data-sort="${esc(h)}" class="${xs(i, n)}" title="Sort by ${esc(label(D.heads[i]))}">${esc(label(D.heads[i]))}<span class="ar${on ? "" : " off"}">${on ? (s.dir > 0 ? "▲" : "▼") : "↕"}</span></th>`;
+  }).join("");
+  const filt = cols.map((i, n) => {
+    const h = U(D.heads[i]), v = f[h] || "";
+    if (DOM[i]) {
+      const cnt = {}; let blank = 0;
+      ROWS.forEach(x => { const c = cellText(x, i); if (c) cnt[c] = (cnt[c] || 0) + 1; else blank++; });
+      const vals = Object.keys(cnt).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      return `<th class="${xs(i, n)}"><select data-fcol="${esc(h)}" class="${v ? "on" : ""}" aria-label="Filter ${esc(label(D.heads[i]))}"><option value="">All</option>` +
+        vals.map(x => `<option value="${esc(x)}"${v === x ? " selected" : ""}>${esc(x)} (${cnt[x]})</option>`).join("") +
+        (blank ? `<option value="${BLANK}"${v === BLANK ? " selected" : ""}>(blank) (${blank})</option>` : "") + `</select></th>`;
+    }
+    return `<th class="${xs(i, n)}"><input data-fcol="${esc(h)}" class="${v ? "on" : ""}" value="${esc(v)}" placeholder="Filter…" aria-label="Filter ${esc(label(D.heads[i]))}" autocomplete="off"></th>`;
+  }).join("");
+  $("thead").innerHTML = `<tr>${name}</tr><tr class="frow">${filt}</tr>`;
+}
 function renderTable() {
   const cols = listCols(), s = state.sort;
   const big = new Set(["LHID V2", "E", "LANDOWNER", "SURVEY STATUS"]);
-  $("thead").innerHTML = "<tr>" + cols.map((i, n) => `<th data-sort="${esc(U(D.heads[i]))}" class="${n >= 2 && !big.has(U(D.heads[i])) ? "xs" : ""}">${esc(label(D.heads[i]))}${U(s.h) === U(D.heads[i]) ? `<span class="ar">${s.dir > 0 ? "▲" : "▼"}</span>` : ""}</th>`).join("") + "</tr>";
+  renderHead(cols, big);
   const conflictK = new Set(state.conflicts.map(c => c.k)), mineK = new Set(state.outbox.map(o => o.k));
   const page = LIST.slice(0, shownN);
   const ai = col("AREA");
@@ -778,12 +765,18 @@ function toast(m) { const t = $("toast"); t.textContent = m; t.hidden = false; c
 const setF = (k, v) => { state.filt[k] = v; shownN = PAGE; save(); render(); };
 let qT = 0;
 $("q").addEventListener("input", e => { clearTimeout(qT); qT = setTimeout(() => setF("q", e.target.value), 150); });
-["fMun", "fDarmo", "fYear", "fWork"].forEach(id => $(id).addEventListener("change", e => setF(e.target.dataset.head, e.target.value)));
-$("fShow").addEventListener("change", e => setF("show", e.target.value));
-$("fMore").addEventListener("click", e => { const f = e.target.closest(".filters"), on = !f.classList.contains("open"); f.classList.toggle("open", on); e.target.setAttribute("aria-expanded", on); });
-$("fClear").addEventListener("click", () => { state.filt = blank().filt; shownN = PAGE; save(); render(); });
-$("chips").addEventListener("click", e => { const b = e.target.closest("[data-status]"); if (b) setF("status", state.filt.status === b.dataset.status ? "" : b.dataset.status); });
-$("thead").addEventListener("click", e => { const th = e.target.closest("[data-sort]"); if (!th) return; const h = th.dataset.sort; state.sort = { h, dir: state.sort.h === h ? -state.sort.dir : 1 }; save(); render(); });
+$("fClear").addEventListener("click", () => { state.filt = blank().filt; shownN = PAGE; save(); $("thead").dataset.sig = ""; $("thead").dataset.cols = ""; render(); });
+$("thead").addEventListener("click", e => {
+  const th = e.target.closest("[data-sort]"); if (!th) return;
+  const h = th.dataset.sort, s = state.sort;
+  state.sort = s.h !== h ? { h, dir: 1 } : s.dir > 0 ? { h, dir: -1 } : { h: "", dir: 1 };   // A-Z, Z-A, then the Sheet's order
+  save(); render();
+});
+// Column filters: a list applies at once; typed text applies after a short pause and keeps the caret in the box.
+let cfT = 0;
+const setCol = (h, v) => { if (v) state.filt.cols[h] = v; else delete state.filt.cols[h]; shownN = PAGE; save(); renderFilters(); renderTiles(); renderTable(); };
+$("thead").addEventListener("change", e => { const el = e.target.closest("select[data-fcol]"); if (el) { el.classList.toggle("on", !!el.value); setCol(el.dataset.fcol, el.value); } });
+$("thead").addEventListener("input", e => { const el = e.target.closest("input[data-fcol]"); if (!el) return; el.classList.toggle("on", !!el.value); clearTimeout(cfT); cfT = setTimeout(() => setCol(el.dataset.fcol, el.value), 200); });
 $("tbody").addEventListener("click", e => { const tr = e.target.closest("tr[data-i]"); if (tr) openLH(ident(LIST[+tr.dataset.i])); });
 $("btnMore").addEventListener("click", () => { shownN += PAGE; renderTable(); });
 $("btnSync").addEventListener("click", () => sync(false));
