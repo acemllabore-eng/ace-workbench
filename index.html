@@ -656,13 +656,22 @@ function tick(){ if(!$("home").hidden) $("clock").textContent = new Date().toLoc
 function renderHomeHead(){
   $("date").textContent = new Date().toLocaleDateString("en-PH", { weekday:"long", month:"long", day:"numeric" });
   tick();
-  // Each person's own name, kept on their device; tap the greeting to set or change it.
-  const who = (store("aw.name") || "").trim();
+  // The greeting follows the account signed in (user 2026-11-30): admin is "Engineer", anyone else their first name.
+  // Not signed in: the name kept on this device, which a tap sets or changes.
+  const who = greetName();
   decode($("greet"), GREETINGS[Math.floor(Math.random() * GREETINGS.length)] + (who ? ", " + who + "." : "."));
-  $("greet").title = who ? "Tap to change your name" : "Tap to add your name";
+  $("greet").title = signedName() ? "Name from the account signed in" : who ? "Tap to change your name" : "Tap to add your name";
+  $("greet").style.cursor = signedName() ? "default" : "pointer";
 }
-$("greet").style.cursor = "pointer";
+function signedName(){
+  const s = signin();
+  if(!(s && s.key)) return "";
+  if(s.role === "admin") return "Engineer";
+  return String(s.name || "").trim().split(/\s+/)[0].slice(0, 30);
+}
+function greetName(){ return signedName() || (store("aw.name") || "").trim(); }
 $("greet").onclick = () => {
+  if(signedName()) return;
   const n = prompt("Your name for the greeting (kept on this device only):", store("aw.name") || "");
   if(n !== null){ store("aw.name", n.trim().slice(0, 30)); renderHomeHead(); }
 };
@@ -909,14 +918,14 @@ $("sGo").onclick = async () => {
     // SR Verification Desk accepts the same key at its own address, which the web app hands over here ("aw.sr").
     const sr = j.links && okAddr(j.links.sr) ? j.links.sr : "";
     try{ if(sr) localStorage.setItem("aw.sr", sr); else localStorage.removeItem("aw.sr"); }catch(e){}
-    renderWho(); rolesChanged(); reloadFrames(); $("sign").hidden = true;
+    renderWho(); rolesChanged(); reloadFrames(); renderHomeHead(); $("sign").hidden = true;
   }catch(e){ m.className = "msg bad"; m.textContent = /fetch|network/i.test(String(e)) ? "No connection to that address." : String(e.message || e); }
   finally{ $("sGo").disabled = false; }
 };
-$("sOut").onclick = () => { const s = signin() || {}; signin({ url: s.url || "", key: "" }); renderWho(); rolesChanged(); reloadFrames(); $("sign").hidden = true; };
+$("sOut").onclick = () => { const s = signin() || {}; signin({ url: s.url || "", key: "" }); renderWho(); rolesChanged(); reloadFrames(); renderHomeHead(); $("sign").hidden = true; };
 document.addEventListener("keydown", e => { if(e.key === "Escape") $("sign").hidden = true; });
 // A sign-in made inside an app (its Settings) shows here too; the other apps pick it up when they next load.
-window.addEventListener("storage", e => { if(e.key === "aw.signin"){ renderWho(); rolesChanged(); } });
+window.addEventListener("storage", e => { if(e.key === "aw.signin"){ renderWho(); rolesChanged(); renderHomeHead(); } });
 renderWho();
 $("fxLbl").textContent = store("aw.fx") === "off" ? "Effects off" : "Effects on";
 $("fxBtn").onclick = () => { store("aw.fx", store("aw.fx") === "off" ? "on" : "off"); location.reload(); };
