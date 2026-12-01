@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Award Limit</title>
+<style>
+/* Award Limit: data entry for the AWARD LIMIT Google Sheet (one row per ARB per lot). One entry = one title / LH and its
+   ARBs. Each ARB's total across every recorded lot is shown against the 3-hectare award limit while typing. Reads and
+   writes backend/award_limit.gs (?app=al) of the Survey Unit web app. Entries made offline wait on this device and are
+   sent when the connection is back; the last records read stay on this device. */
+:root{
+  --bg:#f6f5f2; --panel:#ffffff; --ink:#17181a; --muted:#6b6e73; --line:#e3e1dc; --hover:#f0eee9; --field:#ffffff;
+  --accent:#b8860b; --accent-ink:#ffffff; --accent-soft:#f7efd9;
+  --ok:#1d7a43; --ok-bg:#e3f2e8; --bad:#b3261e; --bad-bg:#fbe7e4; --warn:#8f5b00; --warn-bg:#fbf0d9; --info:#1f5fa8; --info-bg:#e5eef9;
+  --shadow:0 1px 2px rgba(0,0,0,.05);
+  --font:"Inter","IBM Plex Sans","Segoe UI",system-ui,sans-serif; --mono:"IBM Plex Mono",Consolas,monospace; --r:10px; --gap-l:20px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0e0f10; --panel:#17181a; --ink:#ececea; --muted:#9a9c9f; --line:#2a2c2f; --hover:#1f2023; --field:#121315;
+  --accent:#e0b03c; --accent-ink:#17130a; --accent-soft:#2a230f;
+  --ok:#5fcf8c; --ok-bg:#14271b; --bad:#f2877d; --bad-bg:#331714; --warn:#e3b24f; --warn-bg:#2e2310; --info:#7fb3ee; --info-bg:#14212f;
+  --shadow:0 1px 2px rgba(0,0,0,.4); color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --bg:#0e0f10; --panel:#17181a; --ink:#ececea; --muted:#9a9c9f; --line:#2a2c2f; --hover:#1f2023; --field:#121315;
+  --accent:#e0b03c; --accent-ink:#17130a; --accent-soft:#2a230f;
+  --ok:#5fcf8c; --ok-bg:#14271b; --bad:#f2877d; --bad-bg:#331714; --warn:#e3b24f; --warn-bg:#2e2310; --info:#7fb3ee; --info-bg:#14212f;
+  --shadow:0 1px 2px rgba(0,0,0,.4); color-scheme:dark; }
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--font);min-height:100vh}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none !important}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.hrow{display:flex;align-items:center;gap:12px;padding:14px var(--gap-l) 0;flex-wrap:wrap}
+.hrow h1{font-size:18px;margin:0;letter-spacing:-.01em}
+.hrow .sub{font-size:12.5px;color:var(--muted)}
+.sync{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-left:auto}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--line);flex:none}
+.dot.on{background:var(--ok)} .dot.off{background:var(--warn)} .dot.err{background:var(--bad)} .dot.busy{background:var(--accent);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.dot.busy{animation:none}}
+.tabs{display:flex;gap:4px;padding:10px var(--gap-l) 0}
+.tabs button{border:0;background:none;padding:8px 12px;border-bottom:2px solid transparent;cursor:pointer;color:var(--muted);font-weight:600}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tabs .n{font-weight:500;font-size:12px;margin-left:4px}
+main{padding:var(--gap-l);max-width:1100px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{border-color:var(--bad);color:var(--bad)}
+.btn.sm{height:28px;padding:0 9px;font-size:12.5px}
+.btn.icon{width:30px;padding:0;height:30px}
+.btn:disabled{opacity:.5;cursor:default}
+.banner{padding:12px 14px;border-radius:var(--r);margin-bottom:12px;border:1px solid var(--bad);background:var(--bad-bg);display:flex;gap:12px;align-items:flex-start}
+.banner > div{flex:1;min-width:0;overflow-wrap:anywhere}
+.banner.warn{border-color:var(--warn);background:var(--warn-bg)} .banner.info{border-color:var(--info);background:var(--info-bg)} .banner.ok{border-color:var(--ok);background:var(--ok-bg)}
+.banner b{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+.card h2{font-size:13px;margin:0 0 12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);font-weight:500;min-width:0}
+label.f .req{color:var(--bad)}
+.f input,.f select,td input,td select{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:0 10px;color:var(--ink);width:100%;min-width:0}
+.f input:focus,td input:focus,td select:focus{border-color:var(--accent);outline:none}
+.wide{grid-column:span 2}
+table{width:100%;border-collapse:collapse}
+th{font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
+.arbs td.n{width:28px;color:var(--muted);padding-top:15px;text-align:right}
+.arbs .c-name{width:34%} .arbs .c-lot{width:13%} .arbs .c-area{width:13%} .arbs .c-type{width:20%}
+.lim{font-size:12px;margin-top:4px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)} .chip.over{background:var(--bad-bg);color:var(--bad)} .chip.near{background:var(--warn-bg);color:var(--warn)} .chip.q{background:var(--info-bg);color:var(--info)}
+.foot{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.foot .grow{flex:1}
+.err{color:var(--bad);font-size:12.5px;margin-top:3px}
+.search{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.search input[type=search]{flex:1;min-width:200px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--field);padding:0 14px;font-size:14.5px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:0 12px;height:34px;cursor:pointer;color:var(--muted);font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink)}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:auto}
+.list table td,.list table th{padding:8px 10px}
+.list tr.arb{cursor:pointer}
+.list tr.arb:hover td{background:var(--hover)}
+.list tr.sub td{background:var(--bg);font-size:13px}
+.r{text-align:right}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.count{font-size:12.5px;color:var(--muted);margin:0 0 8px}
+@media (max-width:720px){
+  :root{--gap-l:12px}
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .wide{grid-column:auto}
+  .arbs thead{display:none}
+  .arbs tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .arbs td{border:0;padding:0}
+  .arbs td.n{display:none}
+  .arbs td.c-name,.arbs td.lim-cell{grid-column:1 / -1}
+  .arbs td.x{grid-column:2;justify-self:end}
+  .hide-s{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="hrow">
+    <div><h1>Award Limit</h1><div class="sub">ARB awards against the 3-hectare limit · AWARD LIMIT Google Sheet</div></div>
+    <div class="sync"><span class="dot" id="dot"></span><span id="syncText"></span><button class="btn sm" id="refresh">Refresh</button></div>
+  </div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tabNew" aria-selected="true">New entry</button>
+    <button role="tab" id="tabRec" aria-selected="false">Records <span class="n num" id="recN"></span></button>
+  </div>
+</header>
+<main>
+  <section class="card" id="setup" hidden>
+    <b>Not signed in</b>
+    <div class="muted" style="margin-top:4px">Use <b>Sign in</b> in the top bar of the panel. Every app of the Survey Unit uses that one sign-in.</div>
+  </section>
+  <div id="banners"></div>
+
+  <div id="pNew">
+    <section class="card">
+      <h2>Title / landholding</h2>
+      <div class="grid">
+        <label class="f">Title No. <input id="fTitle" autocomplete="off" placeholder="T-0000"></label>
+        <label class="f">LHID <input id="fLhid" autocomplete="off" inputmode="numeric" placeholder="05050XXXXX"></label>
+        <label class="f">Cert. date <input id="fDate" type="date"></label>
+        <label class="f">Municipality <input id="fTown" autocomplete="off" list="dlTown"></label>
+        <label class="f">Barangay <input id="fBrgy" autocomplete="off" list="dlBrgy"></label>
+        <label class="f">Remarks <input id="fRemarks" autocomplete="off"></label>
+      </div>
+      <div class="err" id="eHead" hidden></div>
+    </section>
+    <section class="card">
+      <h2>Agrarian reform beneficiaries</h2>
+      <table class="arbs">
+        <thead><tr><th></th><th class="c-name">ARB name</th><th class="c-lot">Lot No.</th><th class="c-area">Area (ha)</th><th class="c-type">Award type</th><th>Award limit</th><th></th></tr></thead>
+        <tbody id="arbRows"></tbody>
+      </table>
+      <div class="foot">
+        <button class="btn" id="addArb">+ Add ARB</button>
+        <span class="grow"></span>
+        <span class="muted">Entry total <b class="num" id="entryTotal">0.0000</b> ha</span>
+      </div>
+    </section>
+    <div id="saveMsg"></div>
+    <div class="foot" style="margin-bottom:20px">
+      <button class="btn" id="clear">Clear</button>
+      <span class="grow"></span>
+      <button class="btn primary" id="saveBtn">Save entry</button>
+    </div>
+  </div>
+
+  <div id="pRec" hidden>
+    <div class="search">
+      <input type="search" id="q" placeholder="Search ARB, title, LHID or lot" autocomplete="off">
+      <div class="seg" role="group" aria-label="View">
+        <button id="vArb" aria-pressed="true">By ARB</button><button id="vRow" aria-pressed="false">All rows</button>
+      </div>
+      <label class="muted" style="display:inline-flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="onlyOver"> Over 3 ha only</label>
+    </div>
+    <div class="count" id="recCount"></div>
+    <div class="list" id="recList"></div>
+  </div>
+</main>
+<datalist id="dlName"></datalist><datalist id="dlTown"></datalist><datalist id="dlBrgy"></datalist>
+<script>
+"use strict";
+const APP = "al", LS = "al.v1", LIMIT0 = 3, NEAR = 0.9;
+const TYPES0 = ["EP/CLOA (awarded)", "Potential (to be awarded)"];
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ha = n => (Math.round((+n || 0) * 10000) / 10000).toFixed(4);
+const nameKey = s => String(s || "").toUpperCase().replace(/[^A-Z0-9Ñ ]/g, " ").replace(/\s+/g, " ").trim();
+const lotKey = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
+const stamp = iso => iso ? new Date(iso).toLocaleString("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+const uid = () => "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+function awSignin() { try { return JSON.parse(localStorage.getItem("aw.signin") || "null"); } catch (e) { return null; } }
+function load() {
+  let s = null; try { s = JSON.parse(localStorage.getItem(LS) || "null"); } catch (e) {}
+  s = Object.assign({ cfg: { url: "", key: "", device: "" }, data: null, outbox: [], problems: [], draft: null, view: "arb" }, s || {});
+  if (!s.cfg.device) s.cfg.device = (/Mobi|Android/i.test(navigator.userAgent) ? "PHONE-" : "PC-") + Math.random().toString(36).slice(2, 7).toUpperCase();
+  const si = awSignin(); if (si) { s.cfg.url = si.url || ""; s.cfg.key = si.key || ""; }
+  return s;
+}
+let state = load(), busy = false, online = navigator.onLine, err = "", readErr = "", dupFor = "", savedNote = "";
+function save() { try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {} }
+const signed = () => !!(state.cfg.url && state.cfg.key);
+const okAddr = u => /^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/(exec|dev)$/.test(String(u || "")) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(String(u || ""));
+const limit = () => (state.data && state.data.limit) || LIMIT0;
+const types = () => (state.data && state.data.types && state.data.types.length ? state.data.types : TYPES0);
+
+async function call(method, payload) {
+  const u = state.cfg.url;
+  if (!okAddr(u)) throw new Error("The saved web app address is not a Google Apps Script address. Sign in again from the panel.");
+  let r;
+  if (method === "GET") r = await fetch(u + (u.includes("?") ? "&" : "?") + new URLSearchParams({ key: state.cfg.key, app: APP }), { redirect: "follow" });
+  else r = await fetch(u, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ key: state.cfg.key, device: state.cfg.device, app: APP }, payload)) });
+  return r.json();
+}
+
+/* ---------- Reading ---------- */
+async function refresh() {
+  if (!signed()) { render(); return; }
+  busy = true; renderSync();
+  try {
+    await flush();
+    const j = await call("GET");
+    online = true;
+    if (!j.ok) { if (j.read_error) { readErr = j.error; err = ""; } else { err = j.error; } }
+    else { readErr = ""; err = ""; state.data = { records: j.records, types: j.types, limit: j.limit, at: j.server_time }; save(); }
+  } catch (e) { online = false; }
+  finally { busy = false; render(); }
+}
+
+/* ---------- Sending (with the offline queue) ---------- */
+let flushing = false;
+async function flush() {
+  if (flushing || !state.outbox.length || !signed()) return;
+  flushing = true;
+  try {
+    const send = state.outbox.slice(0, 20);
+    const j = await call("POST", { entries: send });
+    online = true;
+    if (!j.ok) { if (j.read_error) readErr = j.error; else err = j.error; return; }
+    (j.results || []).forEach(x => {
+      const en = state.outbox.find(o => o.id === x.id);
+      state.outbox = state.outbox.filter(o => o.id !== x.id);
+      const label = en ? (en.title || en.lhid) : x.id;
+      if (x.result === "saved") {
+        if (x.check_error) state.problems.unshift({ t: new Date().toISOString(), text: label + ": " + x.check_error });
+        else savedNote = "Saved " + label + " (" + (x.rows || []).length + " ARB row" + ((x.rows || []).length === 1 ? "" : "s") + (x.rows && x.rows.length ? ", Sheet row " + x.rows.join(", ") : "") + ").";
+      } else if (en && draftEmpty()) {
+        // Back into the form so it can be corrected (or saved anyway, for a duplicate).
+        state.draft = Object.assign({}, en, { force: false });
+        if (x.result === "duplicate") dupFor = x.error; else state.problems.unshift({ t: new Date().toISOString(), text: label + " not saved: " + (x.error || x.result) + " The entry is back in the form." });
+        tab("new");
+      } else {
+        state.problems.unshift({ t: new Date().toISOString(), text: label + " not saved: " + (x.error || x.result) + (en ? " ARBs: " + en.arbs.map(a => a.name + " " + a.area + " ha").join("; ") : "") });
+      }
+    });
+    if (j.records) state.data = Object.assign(state.data || {}, { records: j.records, at: j.server_time });
+    save();
+  } catch (e) { online = false; }
+  finally { flushing = false; }
+}
+
+/* ---------- Totals per ARB (Sheet rows plus entries still on this device) ---------- */
+function holdings(exceptId) {
+  const m = {};
+  const add = (name, o) => { const k = nameKey(name); if (!k) return; (m[k] = m[k] || { name, lots: [] }).lots.push(o); };
+  ((state.data && state.data.records) || []).forEach(r => add(r.name, { title: r.title, lhid: r.lhid, lot: r.lot, area: r.areaNum, type: r.type, date: r.date, row: r.row, town: r.town, brgy: r.brgy }));
+  state.outbox.forEach(en => { if (en.id !== exceptId) en.arbs.forEach(a => add(a.name, { title: en.title, lhid: en.lhid, lot: a.lot, area: +a.area || 0, type: a.type, date: en.date, queued: true, town: en.town, brgy: en.brgy })); });
+  Object.values(m).forEach(x => { x.total = x.lots.reduce((s, l) => s + (+l.area || 0), 0); });
+  return m;
+}
+const status = t => t > limit() + 1e-9 ? "over" : t >= limit() * NEAR ? "near" : "ok";
+const chip = t => { const s = status(t); return '<span class="chip ' + s + '">' + (s === "over" ? "Over " + limit() + " ha" : s === "near" ? "Near limit" : "OK") + "</span>"; };
+
+/* ---------- Entry form ---------- */
+function blankDraft() { return { id: uid(), title: "", lhid: "", town: "", brgy: "", date: today(), remarks: "", arbs: [{ name: "", lot: "", area: "", type: "" }] }; }
+function draft() { if (!state.draft) state.draft = blankDraft(); return state.draft; }
+const draftEmpty = () => !state.draft || (!state.draft.title && !state.draft.lhid && state.draft.arbs.every(a => !String(a.name).trim() && !String(a.area).trim()));
+function fillHead() {
+  const d = draft();
+  $("fTitle").value = d.title; $("fLhid").value = d.lhid; $("fTown").value = d.town; $("fBrgy").value = d.brgy; $("fDate").value = d.date; $("fRemarks").value = d.remarks;
+}
+function readHead() {
+  const d = draft();
+  d.title = $("fTitle").value.trim(); d.lhid = $("fLhid").value.trim(); d.town = $("fTown").value.trim(); d.brgy = $("fBrgy").value.trim(); d.date = $("fDate").value; d.remarks = $("fRemarks").value.trim();
+}
+function renderArbs() {
+  const d = draft(), opts = types();
+  $("arbRows").innerHTML = d.arbs.map((a, i) =>
+    '<tr data-i="' + i + '"><td class="n num">' + (i + 1) + '</td>' +
+    '<td class="c-name"><input data-k="name" list="dlName" autocomplete="off" aria-label="ARB name ' + (i + 1) + '" value="' + esc(a.name) + '"></td>' +
+    '<td class="c-lot"><input data-k="lot" autocomplete="off" aria-label="Lot No. ' + (i + 1) + '" value="' + esc(a.lot) + '"></td>' +
+    '<td class="c-area"><input data-k="area" class="num" inputmode="decimal" autocomplete="off" aria-label="Area in hectares ' + (i + 1) + '" placeholder="0.0000" value="' + esc(a.area) + '"></td>' +
+    '<td class="c-type"><select data-k="type" aria-label="Award type ' + (i + 1) + '"><option value="">—</option>' + opts.map(t => '<option' + (t === a.type ? " selected" : "") + ">" + esc(t) + "</option>").join("") + "</select></td>" +
+    '<td class="lim-cell" id="lim' + i + '"></td>' +
+    '<td class="x"><button class="btn icon" data-del="' + i + '" title="Remove this ARB" aria-label="Remove ARB ' + (i + 1) + '"' + (d.arbs.length === 1 ? " disabled" : "") + '>×</button></td></tr>').join("");
+  renderLimits();
+}
+// Live check: what each ARB already holds, plus this entry, against the limit.
+function renderLimits() {
+  const d = draft(), h = holdings(d.id), inEntry = {};
+  d.arbs.forEach(a => { const k = nameKey(a.name); if (k) inEntry[k] = (inEntry[k] || 0) + (parseFloat(String(a.area).replace(/,/g, "")) || 0); });
+  let tot = 0;
+  d.arbs.forEach((a, i) => {
+    const el = $("lim" + i); if (!el) return;
+    const k = nameKey(a.name), area = parseFloat(String(a.area).replace(/,/g, "")) || 0; tot += area;
+    if (!k) { el.innerHTML = ""; return; }
+    const had = h[k], before = had ? had.total : 0, after = before + inEntry[k];
+    const dup = had && had.lots.some(l => lotKey(l.lot) === lotKey(a.lot) && String(l.title).toUpperCase() === d.title.toUpperCase());
+    el.innerHTML = chip(after) + '<div class="lim">' + (had ? "Has <span class=num>" + ha(before) + "</span> ha in " + had.lots.length + " lot" + (had.lots.length === 1 ? "" : "s") : "No other lots recorded") +
+      " · after this <b class=num>" + ha(after) + "</b> ha" + (dup ? ' · <span style="color:var(--bad)">same title and lot already recorded</span>' : "") + "</div>";
+  });
+  $("entryTotal").textContent = ha(tot);
+}
+function check(d) {
+  if (!d.title && !d.lhid) return "Give the title number or the LHID.";
+  const arbs = d.arbs.filter(a => a.name.trim() || String(a.area).trim() || a.lot.trim());
+  if (!arbs.length) return "Add at least one ARB.";
+  for (let i = 0; i < arbs.length; i++) {
+    const a = arbs[i], n = parseFloat(String(a.area).replace(/,/g, ""));
+    if (!a.name.trim()) return "ARB " + (i + 1) + ": name is missing.";
+    if (!(n > 0)) return "ARB " + (i + 1) + " (" + a.name + "): area must be a number above 0.";
+    if (n >= 100) return "ARB " + (i + 1) + " (" + a.name + "): " + n + " ha is too large. Give the area in hectares, not square metres.";
+  }
+  return "";
+}
+async function submit(force) {
+  readHead();
+  const d = draft(), e = check(d);
+  if (e) { $("eHead").textContent = e; $("eHead").hidden = false; return; }
+  $("eHead").hidden = true;
+  const en = Object.assign({}, d, { force: !!force, arbs: d.arbs.filter(a => a.name.trim()).map(a => ({ name: a.name.trim(), lot: a.lot.trim(), area: String(a.area).replace(/,/g, "").trim(), type: a.type })) });
+  state.outbox = state.outbox.filter(o => o.id !== en.id).concat([en]);
+  state.draft = null; dupFor = ""; savedNote = "";
+  save(); fillHead(); renderArbs(); render();
+  busy = true; renderSync();
+  await flush();
+  busy = false;
+  if (!online) savedNote = "No connection: the entry is kept on this device and will be sent when the connection is back.";
+  render(); fillHead(); renderArbs();
+}
+
+/* ---------- Records ---------- */
+function renderRecords() {
+  const q = $("q").value.trim().toUpperCase(), only = $("onlyOver").checked, h = holdings(""), byArb = state.view === "arb";
+  const hit = (x, l) => !q || [x.name, l.title, l.lhid, l.lot].some(v => String(v || "").toUpperCase().includes(q));
+  let list = Object.values(h).filter(x => (!only || status(x.total) === "over") && x.lots.some(l => hit(x, l)));
+  list.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+  if (!list.length) { $("recCount").textContent = ""; $("recList").innerHTML = '<div class="empty">' + (state.data ? "No records match." : "No records read yet.") + "</div>"; return; }
+  if (byArb) {
+    $("recCount").textContent = list.length + " ARB" + (list.length === 1 ? "" : "s") + " · " + list.filter(x => status(x.total) === "over").length + " over " + limit() + " ha";
+    $("recList").innerHTML = '<table><thead><tr><th>ARB name</th><th class="r">Lots</th><th class="r">Total (ha)</th><th>Award limit</th></tr></thead><tbody>' +
+      list.map((x, i) => '<tr class="arb" data-o="' + i + '" tabindex="0"><td><b>' + esc(x.name) + '</b></td><td class="r num">' + x.lots.length + '</td><td class="r num">' + ha(x.total) + "</td><td>" + chip(x.total) + "</td></tr>" +
+        (open[nameKey(x.name)] ? x.lots.map(l => '<tr class="sub"><td colspan="4">' + esc(l.title || "—") + (l.lhid ? " · LHID " + esc(l.lhid) : "") + " · Lot " + esc(l.lot || "—") + " · <span class=num>" + ha(l.area) + "</span> ha" + (l.type ? " · " + esc(l.type) : "") + (l.date ? " · " + esc(l.date) : "") + (l.queued ? ' <span class="chip q">Not sent yet</span>' : l.row ? ' <span class="muted">row ' + l.row + "</span>" : "") + "</td></tr>").join("") : "")).join("") +
+      "</tbody></table>";
+    $("recList").querySelectorAll("tr.arb").forEach(tr => { const x = list[+tr.dataset.o]; const t = () => { const k = nameKey(x.name); open[k] = !open[k]; renderRecords(); }; tr.onclick = t; tr.onkeydown = ev => { if (ev.key === "Enter") t(); }; });
+  } else {
+    const rows = [];
+    list.forEach(x => x.lots.forEach(l => { if (hit(x, l)) rows.push(Object.assign({ name: x.name, total: x.total }, l)); }));
+    rows.sort((a, b) => String(a.title).localeCompare(String(b.title)) || (a.row || 1e9) - (b.row || 1e9));
+    $("recCount").textContent = rows.length + " row" + (rows.length === 1 ? "" : "s");
+    $("recList").innerHTML = '<table><thead><tr><th>Title No.</th><th class="hide-s">LHID</th><th>ARB name</th><th>Lot</th><th class="r">Area (ha)</th><th class="hide-s">Award type</th><th class="hide-s">Cert. date</th><th>ARB total</th></tr></thead><tbody>' +
+      rows.map(l => "<tr><td>" + esc(l.title) + '</td><td class="hide-s num">' + esc(l.lhid) + "</td><td>" + esc(l.name) + (l.queued ? ' <span class="chip q">Not sent yet</span>' : "") + "</td><td>" + esc(l.lot) + '</td><td class="r num">' + ha(l.area) + '</td><td class="hide-s">' + esc(l.type) + '</td><td class="hide-s">' + esc(l.date) + "</td><td>" + chip(l.total) + ' <span class="num muted">' + ha(l.total) + "</span></td></tr>").join("") +
+      "</tbody></table>";
+  }
+}
+const open = {};
+
+/* ---------- Page ---------- */
+function renderSync() {
+  const d = $("dot"), t = $("syncText"), q = state.outbox.length;
+  d.className = "dot " + (busy ? "busy" : err || readErr ? "err" : online && state.data ? "on" : signed() ? "off" : "");
+  t.textContent = !signed() ? "Not signed in" : busy ? "Working…" : !online ? "Offline" + (q ? " · " + q + " waiting" : "") + (state.data ? " · records from " + stamp(state.data.at) : "") :
+    (q ? q + " waiting · " : "") + (state.data ? "Read " + stamp(state.data.at) : "");
+}
+function renderBanners() {
+  const b = [];
+  if (readErr) b.push('<div class="banner"><div><b>The AWARD LIMIT Sheet could not be read</b>' + esc(readErr) + ". Entries are kept on this device until it is fixed. Ask the Admin to run runSheetChecks.</div></div>");
+  if (err) b.push('<div class="banner"><div><b>Problem</b>' + esc(err) + "</div></div>");
+  state.problems.forEach((p, i) => b.push('<div class="banner"><div><b>Needs attention · ' + esc(stamp(p.t)) + "</b>" + esc(p.text) + '</div><button class="btn sm" data-dismiss="' + i + '">Dismiss</button></div>'));
+  if (state.outbox.length) b.push('<div class="banner info"><div><b>' + state.outbox.length + " entr" + (state.outbox.length === 1 ? "y" : "ies") + " not sent yet</b>Kept on this device; sent when the connection is back.</div></div>");
+  $("banners").innerHTML = b.join("");
+  $("banners").querySelectorAll("[data-dismiss]").forEach(x => x.onclick = () => { state.problems.splice(+x.dataset.dismiss, 1); save(); renderBanners(); });
+  const m = [];
+  if (dupFor) m.push('<div class="banner warn"><div><b>Possible duplicate</b>' + esc(dupFor) + '. Check the lots, then save anyway if this is a different award.</div><button class="btn sm danger" id="force">Save anyway</button></div>');
+  if (savedNote) m.push('<div class="banner ok"><div>' + esc(savedNote) + "</div></div>");
+  const over = state.draft ? (() => { const h = holdings(state.draft.id), inE = {}; state.draft.arbs.forEach(a => { const k = nameKey(a.name); if (k) inE[k] = (inE[k] || 0) + (parseFloat(a.area) || 0); }); return Object.keys(inE).filter(k => (h[k] ? h[k].total : 0) + inE[k] > limit() + 1e-9).length; })() : 0;
+  if (over) m.push('<div class="banner warn"><div><b>' + over + " ARB" + (over === 1 ? "" : "s") + " over the " + limit() + "-hectare award limit</b>The entry can still be saved; the Sheet marks it OVER 3 HA.</div></div>");
+  $("saveMsg").innerHTML = m.join("");
+  if ($("force")) $("force").onclick = () => submit(true);
+}
+function lists() {
+  const r = (state.data && state.data.records) || [], u = (k) => [...new Set(r.map(x => String(x[k] || "").trim()).filter(Boolean))].sort();
+  $("dlName").innerHTML = u("name").map(v => '<option value="' + esc(v) + '">').join("");
+  $("dlTown").innerHTML = u("town").map(v => '<option value="' + esc(v) + '">').join("");
+  $("dlBrgy").innerHTML = u("brgy").map(v => '<option value="' + esc(v) + '">').join("");
+}
+function render() {
+  $("setup").hidden = signed();
+  $("recN").textContent = state.data ? String(state.data.records.length) : "";
+  $("vArb").setAttribute("aria-pressed", state.view === "arb"); $("vRow").setAttribute("aria-pressed", state.view !== "arb");
+  renderSync(); renderBanners(); renderLimits(); lists();
+  if (!$("pRec").hidden) renderRecords();
+}
+function tab(which) {
+  $("tabNew").setAttribute("aria-selected", which === "new"); $("tabRec").setAttribute("aria-selected", which !== "new");
+  $("pNew").hidden = which !== "new"; $("pRec").hidden = which === "new";
+  if (which === "new") { fillHead(); renderArbs(); }
+  render();
+}
+
+$("tabNew").onclick = () => tab("new");
+$("tabRec").onclick = () => tab("rec");
+$("refresh").onclick = refresh;
+$("addArb").onclick = () => { readHead(); draft().arbs.push({ name: "", lot: "", area: "", type: draft().arbs[draft().arbs.length - 1].type || "" }); save(); renderArbs(); const ins = $("arbRows").querySelectorAll('input[data-k="name"]'); ins[ins.length - 1].focus(); };
+$("clear").onclick = () => { state.draft = null; dupFor = ""; savedNote = ""; $("eHead").hidden = true; save(); fillHead(); renderArbs(); render(); };
+$("saveBtn").onclick = () => submit(false);
+["fTitle", "fLhid", "fTown", "fBrgy", "fDate", "fRemarks"].forEach(id => $(id).addEventListener("input", () => { readHead(); dupFor = ""; save(); renderLimits(); renderBanners(); }));
+$("arbRows").addEventListener("input", ev => {
+  const t = ev.target, tr = t.closest("tr"); if (!tr || !t.dataset.k) return;
+  draft().arbs[+tr.dataset.i][t.dataset.k] = t.value; dupFor = ""; savedNote = ""; save(); renderLimits(); renderBanners();
+});
+$("arbRows").addEventListener("change", ev => { const t = ev.target, tr = t.closest("tr"); if (tr && t.dataset.k === "type") { draft().arbs[+tr.dataset.i].type = t.value; save(); } });
+$("arbRows").addEventListener("click", ev => { const b = ev.target.closest("[data-del]"); if (!b) return; draft().arbs.splice(+b.dataset.del, 1); save(); renderArbs(); renderBanners(); });
+$("q").addEventListener("input", renderRecords);
+$("onlyOver").addEventListener("change", renderRecords);
+$("vArb").onclick = () => { state.view = "arb"; save(); render(); };
+$("vRow").onclick = () => { state.view = "row"; save(); render(); };
+window.addEventListener("online", () => { online = true; refresh(); });
+window.addEventListener("offline", () => { online = false; renderSync(); });
+window.addEventListener("message", e => { if (e.data && e.data.type === "aw-theme") { if (e.data.theme) document.documentElement.dataset.theme = e.data.theme; else delete document.documentElement.dataset.theme; } });
+window.addEventListener("storage", e => { if (e.key === "aw.signin") { const s = awSignin(); state.cfg.url = (s && s.url) || ""; state.cfg.key = (s && s.key) || ""; save(); refresh(); } });
+setInterval(() => { if (state.outbox.length && navigator.onLine) flush().then(render); }, 30000);
+
+fillHead(); renderArbs(); render(); refresh();
+</script>
+</body>
+</html>
