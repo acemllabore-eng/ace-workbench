@@ -2811,7 +2811,8 @@ function openSR(seq) {
             ${guideToggle}</div>
           ${s.survey === AT_RPMO ? `<p class="readonly-note">At ${AT_RPMO}: attachments can be marked here. Document checks stay read only; they are used at ${AT_DARPO}.</p>` : lockNote}
           ${c.docGroups.map((g, gi) => `<div class="group-label">${g.label}${g.asNeeded ? " (mark N/A when not needed)" : ""}</div><div class="doc-list">${g.items.map((t, i) => attachRow(gi, i, t)).join("")}</div>`).join("")}
-        </section>`}
+        </section>
+        <section class="sect"><h3>Edit log</h3><div class="edit-log" data-kind="doc">${editLogHtml(s, "doc")}</div></section>`}
         </div>
         <div class="pane" data-pane="checks" ${hid("checks")}>
         ${!c ? noRoute : `
@@ -2829,7 +2830,8 @@ function openSR(seq) {
           </div></details>
           ${gToggle}
           ${ui.gMode === "guided" ? `<div class="gd">${gHtml()}</div>` : c.docGroups.map((g, gi) => { const blocks = g.items.map((t, i) => checkBlock(gi, i, t)).join(""); return blocks ? `<div class="group-label">${g.label}</div><div class="doc-list">${blocks}</div>` : ""; }).join("")}
-        </section>`}
+        </section>
+        <section class="sect"><h3>Edit log</h3><div class="edit-log" data-kind="check">${editLogHtml(s, "check")}</div></section>`}
         </div>
         <div class="pane" data-pane="notice" ${hid("notice")}>
         ${!c ? `<div class="banner"><div>The notice of findings is written from the checklist. Choose <b>For approval by</b> in Details first.</div></div>` : `
@@ -2924,7 +2926,7 @@ function histHtml(s) {
   if (h && h.list) h.list.slice().reverse().forEach(x => { const t = histTracker(x.tracker);
     rows.push(`<div class="hist-row">${dateCell(x.survey, x.status_date)}<span><b>${esc(x.survey || NOT_SET)}</b>${x.status ? " · " + esc(x.status) : ""}</span><span class="sub">${x.status_date ? esc(DATE_LABEL[x.survey] || "Date") + " · " : ""}changed ${fmtTime(x.at)} by ${esc(x.by)}${t ? " · " + esc(t) : ""}</span></div>`); });
   const start = s.kind === "No batch tracker" ? `<p class="readonly-note">In no batch tracker. Survey whereabouts in MASBATE CCLOA ACCOUNTING: ${esc(s.surveyStatus || "blank")}.</p>`
-    : `<p class="readonly-note">Now in the ${s.own ? "SR Desk own list (" + esc(s.kind) + ")" : esc(s.kind) + " tracker"}: <b>${esc(trackerNow(s) || "blank")}</b>. Changes made in the tracker by hand are not listed here.</p>`;
+    : `<p class="readonly-note">Now in the ${s.own ? "SR Desk own list (" + esc(s.kind) + ")" : esc(s.kind) + " tracker"}: <b>${esc(trackerNow(s) || "blank")}</b>. A status changed in the tracker by hand is taken into the SR Desk at the next register read (every 15 minutes) and listed here.</p>`;
   const note = !state.cfg.url ? "Shown when this PC is signed in (Sign in in the panel)." : !h ? "Loading…" : h.error ? `Could not load the history: ${esc(h.error)}` : "";
   return `${rows.length ? `<div class="hist">${rows.join("")}</div>` : ""}${note ? `<p class="readonly-note">${note}</p>` : ""}${h && h.list ? start : ""}
     ${h && h.list && !h.list.length && !(q && q.data) ? `<p class="readonly-note">No status change saved in the SR Desk yet.</p>` : ""}`;
@@ -2936,13 +2938,34 @@ async function loadHistory(seq) {
   histCache[seq] = Object.assign(c || {}, { loading: true });
   try { const j = await api("GET", "history&seq=" + encodeURIComponent(seq));
     if (!Array.isArray(j.history)) throw new Error("the web app is older than version 6");
-    histCache[seq] = { version: ver, at: Date.now(), list: j.history }; }
-  catch (e) { histCache[seq] = { version: ver, at: Date.now(), list: c && c.list, error: String(e.message || e) }; }
+    histCache[seq] = { version: ver, at: Date.now(), list: j.history, edits: Array.isArray(j.edits) ? j.edits : null }; }
+  catch (e) { histCache[seq] = { version: ver, at: Date.now(), list: c && c.list, edits: c && c.edits, error: String(e.message || e) }; }
   const b = document.getElementById("hist-body");
-  if (b && ui.open === seq) { const s = sr(seq); if (s) b.innerHTML = histHtml(s); }
+  if (b && ui.open === seq) { const s = sr(seq); if (s) { b.innerHTML = histHtml(s); document.querySelectorAll(".edit-log").forEach(el => { el.innerHTML = editLogHtml(s, el.dataset.kind); }); } }
+}
+// Edit log (2026-12-01): every save that changed an Attachments mark (kind "doc") or a Document check (kind "check"),
+// with who, when, the item, the old and new mark and the note. Read with the status history (web app: HISTORY column "checks").
+const clipText = (t, n) => { t = String(t || ""); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
+const MARK = { pass: "Pass", fail: "Fail", present: "Present", missing: "Missing", na: "N/A" };
+function editLogHtml(s, kind) {
+  if (isPractice(s.seq)) return `<p class="readonly-note">Practice SR: no edit log is kept.</p>`;
+  const h = histCache[s.seq], q = state.queue[s.seq];
+  if (!state.cfg.url) return `<p class="readonly-note">Shown when this PC is signed in.</p>`;
+  if (!h || h.loading && !h.edits) return `<p class="readonly-note">Loading…</p>`;
+  if (!h.edits) return `<p class="readonly-note">${h.error ? "Could not load the edit log: " + esc(h.error) : "The edit log needs the updated web app (SR Desk Apps Script)."}</p>`;
+  const names = {}; ROUTES.forEach(r => allKeys(r).forEach(k => { names[r + "|" + k.key] = k.kind === "doc" ? k.text : (k.doc ? k.doc + ": " : "") + k.text; }));
+  const want = k => kind === "doc" ? /^d/.test(k) : /^g/.test(k), mk = v => v ? esc(MARK[v] || v) : "<i>blank</i>", nt = v => v ? "&ldquo;" + esc(v) + "&rdquo;" : "<i>none</i>";
+  const rows = [];
+  h.edits.slice().reverse().forEach(e => (e.checks || []).forEach(x => { if (!x.k || !want(x.k)) return;
+    const what = x.a ? `${mk(x.a[0])} &rarr; <b>${mk(x.a[1])}</b>` : `note ${nt(x.n[0])} &rarr; ${nt(x.n[1])}`;
+    rows.push(`<div class="hist-row"><span class="when">${fmtTime(e.at)}</span><span>${esc(clipText(names[x.r + "|" + x.k] || x.k, 90))} <span class="sub">(${esc(x.r)})</span>: ${what}</span><span class="sub">by ${esc(e.by)}</span></div>`); }));
+  const pend = q ? `<p class="readonly-note">Changes on this PC not yet synced are listed after the next sync.</p>` : "";
+  if (!rows.length) return `${pend}<p class="readonly-note">No ${kind === "doc" ? "attachment" : "document check"} edited yet${h.edits.length ? "" : " since the edit log started (Dec 1, 2026)"}.</p>`;
+  const top = rows.slice(0, 30).join(""), rest = rows.slice(30);
+  return `${pend}<div class="hist">${top}</div>${rest.length ? `<details class="more"><summary>${rest.length} older edit${rest.length > 1 ? "s" : ""}</summary><div class="hist">${rest.join("")}</div></details>` : ""}`;
 }
 function trackerNow(s) { const rec = state.records[s.seq], n = rec && rec.tracker_note;
-  return n && (n.result === "written" || n.result === "same") && (!state.registerBuilt || n.at > state.registerBuilt) ? n.value : s.surveyStatus; }
+  return n && (n.result === "written" || n.result === "same" || n.result === "adopted") && (!state.registerBuilt || n.at > state.registerBuilt) ? n.value : s.surveyStatus; }
 // What happened when the survey status was last written to the SR's batch tracker (web app version 5).
 function trackerLine(s) {
   const rec = state.records[s.seq], n = rec && rec.tracker_note, q = state.queue[s.seq];
@@ -2953,6 +2976,7 @@ function trackerLine(s) {
   const when = `${fmtTime(n.at)}, ${esc(n.by || "")}`, where = esc(n.tracker || n.kind || "tracker");
   if (n.result === "written") return `<p class="readonly-note">Tracker ${where}: set to <b>${esc(n.value)}</b> (${when}).</p>`;
   if (n.result === "same") return `<p class="readonly-note">Tracker ${where} already shows <b>${esc(n.value)}</b>.</p>`;
+  if (n.result === "adopted") return `<p class="readonly-note">Changed by hand in tracker ${where} to <b>${esc(n.value)}</b>${n.was ? " (was " + esc(n.was) + ")" : ""}; the SR Desk followed it on the register read of ${fmtTime(n.at)}.</p>`;
   if (n.result === "changed") return `<div class="banner" style="margin-top:10px"><div><b>Not written to the tracker:</b> ${where} was changed by hand to <b>${esc(n.value || "blank")}</b> after the SR Desk last read it (${when}). Check with whoever changed it.</div>
     ${canEdit(s) ? `<div class="acts"><button class="btn small" id="dw-track-ack" data-seen="${esc(n.value || "")}">Write ${esc(s.survey)} over it</button></div>` : ""}</div>`;
   const why = { formula: "the status cell holds a formula", not_found: "this SeqNo is not in that tracker", no_tracker: "the SR is in no batch tracker", error: esc(n.error || "error") }[n.result] || esc(n.result);
