@@ -83,6 +83,10 @@ main{padding:var(--gap-l);max-width:1180px;margin:0 auto}
 .pill.Urgent{background:var(--bad-bg);color:var(--bad)} .pill.High{background:var(--warn-bg);color:var(--warn)}
 .pill.s-Done,.pill.s-Filed{background:var(--ok-bg);color:var(--ok)} .pill.s-In.progress{background:var(--accent-soft);color:var(--accent)}
 .pill.pending{background:var(--accent-soft);color:var(--accent)}
+.cust h2 .who{color:var(--ink);font-size:13px;letter-spacing:.02em}
+.tbl.cust .sub.late{color:var(--bad);font-weight:600}
+.cust summary{cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.cust td.since{white-space:nowrap}
 .empty{padding:40px 20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--r)}
 .empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
 
@@ -171,6 +175,7 @@ label.f input:read-only{background:var(--hover)}
   <nav class="tabs" role="tablist" id="tabs">
     <button class="tab" role="tab" data-v="mine">My work</button>
     <button class="tab" role="tab" data-v="log">Incoming / Outgoing</button>
+    <button class="tab" role="tab" data-v="custody">SR custody</button>
     <button class="tab" role="tab" data-v="team">Team</button>
     <button class="tab" role="tab" data-v="settings">Settings</button>
   </nav>
@@ -250,7 +255,7 @@ function awSignin(url, key) {
     return JSON.parse(localStorage.getItem("aw.signin") || "null");
   } catch (e) { return null; }
 }
-function blank() { return { cfg: { url: "", key: "", device: "" }, me: null, people: [], lists: DEFAULT_LISTS, items: {}, outbox: [], problems: [], lastPull: "", lastSync: "", seq: 0, newKeys: [] }; }
+function blank() { return { cfg: { url: "", key: "", device: "" }, me: null, people: [], lists: DEFAULT_LISTS, items: {}, outbox: [], problems: [], lastPull: "", lastSync: "", seq: 0, newKeys: [], custody: null }; }
 function load() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(LS) || "null"); } catch (e) { s = null; }
@@ -292,6 +297,95 @@ function remapTmp(tmp, id) {
   if (!tmp || tmp === id) return;
   items().forEach(it => { if (it.linked_id === tmp) it.linked_id = id; });
   state.outbox.forEach(o => { if (o.data && o.data.linked_id === tmp) o.data.linked_id = id; });
+}
+
+/* ---------- SR custody, read from the SR Verification Desk (2026-12-03) ---------- */
+// User, 2026-12-03: show which SRs each person holds, "pulled from the SR Verification Desk, under who the verifier is".
+// An SR counts as held while SR Desk shows it at DARPO ("SR AT DARPO") with that verifier on it. "Compliance" means it went
+// back to the DARMO: listed apart, not counted as held. Read only: SR Desk stays the place to change an SR.
+// The SR Desk web app accepts this key (one sign-in); its address is "aw.sr", or links.sr from this web app's action=me.
+const SR_AT_DARPO = "SR AT DARPO", SR_OLD = { "Received": "Pending", "Awaiting SR": "Pending", "In verification": "Ongoing Verification", "Returned": "Compliance", "Endorsed": "" };
+const SR_HELD = ["Pending", "Ongoing Verification"], SR_LATE_DAYS = 14;
+let srBusy = false, srError = "";
+const srSurvey = raw => String(raw || "").replace(/^\s*\d+(-[A-Z])?\s*-\s*/i, "").replace(/\s+/g, " ").trim().toUpperCase(); // as SR Desk's mapSurvey
+function srAddr() { try { const u = localStorage.getItem("aw.sr") || ""; return okAddr(u) ? u : ""; } catch (e) { return ""; } }
+// SR Desk's pull -> the SRs at DARPO, one compact row each (the whole register is not kept here).
+function custodyFrom(p) {
+  const recs = {}; (p.records || []).forEach(r => { if (r && r.seq) recs[r.seq] = r; });
+  const rows = [];
+  (p.register || []).forEach(g => {
+    if (!g || g.kind === "No batch tracker") return;     // SR Desk leaves these out too
+    const rec = recs[g.seq] || {};
+    let status = rec.status || "", survey = rec.survey || "";
+    if (Object.prototype.hasOwnProperty.call(SR_OLD, status)) { if (!survey) survey = status === "Endorsed" ? "SR RECEIVED BY RPMO" : SR_AT_DARPO; status = SR_OLD[status]; }
+    if (!survey) survey = srSurvey(g.surveyStatus);
+    if (!rec.seq && survey === SR_AT_DARPO) status = "Pending";
+    const s = Object.assign({}, g, rec.overrides || {});
+    if (survey !== SR_AT_DARPO) return;
+    rows.push({ seq: String(g.seq), title: s.title || "", claimant: s.claimant || s.lo || "", lot: s.lot || "", darmo: s.darmo || "", brgy: s.brgy || "",
+      verifier: rec.verifier || "", status: status || "Pending", received: /^\d{4}-\d{2}-\d{2}$/.test(rec.received || "") ? rec.received : (/^\d{4}-\d{2}-\d{2}$/.test(g.srReceived || "") ? g.srReceived : ""), round: Number(rec.round) || 1 });
+  });
+  return rows;
+}
+async function pullCustody(force) {
+  if (srBusy || !state.cfg.key || !state.cfg.url) return;
+  if (!force && state.custody && Date.now() - new Date(state.custody.at).getTime() < 5 * 60000) return;
+  srBusy = true; if (view === "custody") render();
+  try {
+    let u = srAddr();
+    if (!u) {
+      const j = await call("GET", { action: "me" });
+      u = j.links && okAddr(j.links.sr) ? j.links.sr : "";
+      if (u) try { localStorage.setItem("aw.sr", u); } catch (e) {}
+    }
+    if (!u) throw Object.assign(new Error("No SR Verification Desk address: the Survey Unit web app did not give one."), { server: true });
+    const r = await fetch(u + (u.includes("?") ? "&" : "?") + "action=pull&key=" + encodeURIComponent(state.cfg.key), { redirect: "follow" });
+    const p = await r.json();
+    if (!p.ok) throw Object.assign(new Error("SR Desk: " + (p.error || "refused the request")), { server: true });
+    state.custody = { at: new Date().toISOString(), rows: custodyFrom(p) }; srError = ""; save();
+  } catch (e) {
+    srError = e.server ? e.message : "Could not reach the SR Verification Desk" + (state.custody ? "; showing the copy read " + fmtTime(state.custody.at) : "") + ".";
+  } finally { srBusy = false; render(); }
+}
+const heldBy = name => (state.custody ? state.custody.rows : []).filter(r => r.verifier === name);
+const srDays = r => r.received ? Math.max(0, dayDiff(today(), r.received)) : null;
+const srOrder = (a, b) => (SR_HELD.includes(a.status) ? 0 : 1) - (SR_HELD.includes(b.status) ? 0 : 1) || String(a.received || "9").localeCompare(String(b.received || "9")) || a.seq.localeCompare(b.seq, undefined, { numeric: true });
+function srTable(rows, showWho) {
+  return `<table class="tbl cust"><thead><tr><th>Seq No.</th><th>LO / claimant</th><th>DARMO</th>${showWho ? "<th>Verifier</th>" : ""}<th>Status</th><th>At DARPO since</th></tr></thead><tbody>
+    ${rows.map(r => { const d = srDays(r), held = SR_HELD.includes(r.status); return `<tr>
+      <td class="mono" data-l="Seq No.">${esc(r.seq)}<div class="sub">${esc(r.title)}</div></td>
+      <td data-l="LO / claimant">${esc(r.claimant) || '<span class="muted">—</span>'}${r.lot ? `<div class="sub">Lot ${esc(r.lot)}</div>` : ""}</td>
+      <td data-l="DARMO">${esc(r.darmo) || '<span class="muted">—</span>'}${r.brgy ? `<div class="sub">${esc(r.brgy)}</div>` : ""}</td>
+      ${showWho ? `<td data-l="Verifier">${esc(r.verifier) || '<span class="muted">Unassigned</span>'}</td>` : ""}
+      <td data-l="Status"><span class="pill ${r.status === "Compliance" ? "wait" : r.status === "Pending" ? "pending" : "ok"}">${esc(r.status === "Compliance" ? "Compliance (at DARMO)" : r.status)}</span>${r.round > 1 ? `<div class="sub">Round ${r.round}</div>` : ""}</td>
+      <td class="since" data-l="Since">${r.received ? esc(fmtDate(r.received)) + `<div class="sub ${held && d > SR_LATE_DAYS ? "late" : ""}">${d} day${d === 1 ? "" : "s"}</div>` : '<span class="muted">No date</span>'}</td></tr>`; }).join("")}
+    </tbody></table>`;
+}
+function custodyNote() {
+  if (srBusy && !state.custody) return `<p class="count">Reading the SR Verification Desk…</p>`;
+  return (srError ? `<div class="banner bad" role="alert"><div>${esc(srError)}</div></div>` : "") +
+    (state.custody ? `<p class="count">From the SR Verification Desk · read ${esc(fmtTime(state.custody.at))}${srBusy ? " · reading again…" : ""}. An SR is held while it is at DARPO with that verifier; Compliance means it is back with the DARMO. Change an SR in SR Desk.</p>` : "");
+}
+const cf = { q: "", who: "" };
+function custodyHtml() {
+  if (!state.cfg.key) return `<div class="empty"><b>Connect first</b>Sign in with <b>Sign in</b> in the top bar of the Survey Unit panel; the SRs each verifier holds then show here.</div>`;
+  const head = `<div class="toolbar"><input type="search" id="cQ" placeholder="Search Seq No., title, LO, lot, DARMO" value="${esc(cf.q)}">
+      <select id="cWho" aria-label="Verifier"><option value="">Every verifier</option><option value="-"${cf.who === "-" ? " selected" : ""}>Unassigned</option>${[...new Set((state.custody ? state.custody.rows : []).map(r => r.verifier).filter(Boolean))].sort().map(n => `<option${cf.who === n ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>
+      <span class="grow"></span><button class="btn" id="cRefresh"${srBusy ? " disabled" : ""}>${srBusy ? "Reading…" : "Read SR Desk again"}</button></div>`;
+  if (!state.custody) return head + custodyNote() + (srBusy || srError ? "" : `<div class="empty"><b>Not read yet</b>Press Read SR Desk again.</div>`);
+  const q = cf.q.trim().toLowerCase();
+  const rows = state.custody.rows.filter(r => (!cf.who || (cf.who === "-" ? !r.verifier : r.verifier === cf.who)) &&
+    (!q || [r.seq, r.title, r.claimant, r.lot, r.darmo, r.brgy, r.verifier].join(" ").toLowerCase().includes(q)));
+  const by = {}; rows.forEach(r => { (by[r.verifier || ""] = by[r.verifier || ""] || []).push(r); });
+  const names = Object.keys(by).filter(Boolean).sort((a, b) => by[b].filter(r => SR_HELD.includes(r.status)).length - by[a].filter(r => SR_HELD.includes(r.status)).length || a.localeCompare(b));
+  if (by[""]) names.push("");
+  const held = rows.filter(r => r.verifier && SR_HELD.includes(r.status)).length, un = rows.filter(r => !r.verifier).length;
+  const sum = `<p class="count"><b>${held}</b> SR${held === 1 ? "" : "s"} held by ${names.filter(Boolean).length} verifier${names.filter(Boolean).length === 1 ? "" : "s"}${un ? ` · ${un} at DARPO with no verifier` : ""}${q || cf.who ? " (filtered)" : ""}.</p>`;
+  return head + custodyNote() + sum + (names.length ? names.map(n => {
+    const list = by[n].sort(srOrder), h = list.filter(r => SR_HELD.includes(r.status)).length, c = list.filter(r => r.status === "Compliance").length;
+    if (!n) return `<details class="bucket cust"${cf.who === "-" || q ? " open" : ""}><summary>At DARPO with no verifier yet <span class="mono">${list.length}</span></summary>${srTable(list, false)}</details>`;
+    return `<section class="bucket cust"><h2><span class="who">${esc(n)}</span> <span class="c">${h} held</span>${c ? ` <span class="c">· ${c} at DARMO for compliance</span>` : ""}</h2>${srTable(list, false)}</section>`;
+  }).join("") : `<div class="empty"><b>No SRs match</b>${q || cf.who ? "Change the search or the verifier." : "No SR is at DARPO in SR Desk."}</div>`);
 }
 
 async function sync(quiet) {
@@ -344,6 +438,7 @@ async function sync(quiet) {
     });
     state.lastPull = p.server_time; state.lastSync = new Date().toISOString(); lastError = ""; online = true;
     save();
+    setTimeout(() => pullCustody(false), 0);
   } catch (e) {
     lastError = e.server ? e.message : "";
     if (!e.server) online = false;
@@ -409,7 +504,7 @@ function render() {
   const myOverdue = state.me ? items().filter(it => it.assigned_to === state.me.name && isOpen(it) && it.status !== "Waiting" && dueInfo(it).days < 0).length : 0;
   document.querySelector('.tab[data-v="mine"]').innerHTML = "My work" + (myOverdue ? `<span class="n" title="Overdue">${myOverdue}</span>` : "");
   renderSync();
-  $("main").innerHTML = problemsHtml() + ({ mine: mineHtml, log: logHtml, team: teamHtml, settings: settingsHtml }[view])();
+  $("main").innerHTML = problemsHtml() + ({ mine: mineHtml, log: logHtml, custody: custodyHtml, team: teamHtml, settings: settingsHtml }[view] || mineHtml)();
   $("idList").innerHTML = items().filter(i => i.id).map(i => `<option value="${esc(i.id)}">${esc(i.subject)}</option>`).join("");
   try { sessionStorage.setItem("ud.view", view); sessionStorage.setItem("ud.filt", JSON.stringify(filt)); } catch (e) {}
 }
@@ -461,8 +556,10 @@ function mineHtml() {
   ];
   if (boss()) buckets.push(["unassigned", "Not assigned to anyone", items().filter(it => !it.assigned_to && isOpen(it)).sort(urgency)]);
   const head = `<div class="toolbar"><div class="muted grow">${mine.length ? mine.length + " open " + (mine.length === 1 ? "item" : "items") + " assigned to you, most urgent first" : ""}</div><button class="btn primary" data-new="1">New entry</button></div>`;
-  if (!buckets.some(b => b[2].length)) return head + `<div class="empty"><b>Nothing assigned to you is open</b>New work assigned to you shows here, most urgent first.</div>`;
-  return head + buckets.filter(b => b[2].length).map(([id, t, list]) => `<section class="bucket ${id}"><h2>${esc(t)} <span class="c">${list.length}</span></h2><div class="cards">${list.map(cardHtml).join("")}</div></section>`).join("");
+  const srs = heldBy(state.me.name).sort(srOrder), srH = srs.filter(r => SR_HELD.includes(r.status)).length;
+  const cust = srs.length ? `<section class="bucket cust"><h2>SRs in your custody <span class="c">${srH}</span>${srs.length > srH ? ` <span class="c">· ${srs.length - srH} at DARMO for compliance</span>` : ""}<span class="grow"></span><a href="#" data-go="custody" style="text-transform:none;letter-spacing:0;font-weight:500">Everyone's SRs</a></h2>${srTable(srs, false)}</section>` : "";
+  if (!buckets.some(b => b[2].length)) return head + `<div class="empty"><b>Nothing assigned to you is open</b>New work assigned to you shows here, most urgent first.</div>` + cust;
+  return head + buckets.filter(b => b[2].length).map(([id, t, list]) => `<section class="bucket ${id}"><h2>${esc(t)} <span class="c">${list.length}</span></h2><div class="cards">${list.map(cardHtml).join("")}</div></section>`).join("") + cust;
 }
 
 function logRows() {
@@ -511,14 +608,15 @@ function teamHtml() {
   const rows = state.people.filter(p => p.role !== "admin" || items().some(i => i.assigned_to === p.name)).map(p => {
     const mine = items().filter(i => i.assigned_to === p.name), open = mine.filter(isOpen);
     return { p, open: open.length, urgent: open.filter(i => i.priority === "Urgent").length, overdue: open.filter(i => i.status !== "Waiting" && dueInfo(i).days < 0).length,
-      waiting: open.filter(i => i.status === "Waiting").length, done: mine.filter(i => i.status === "Done" && String(i.done_date).slice(0, 7) === month).length };
+      waiting: open.filter(i => i.status === "Waiting").length, done: mine.filter(i => i.status === "Done" && String(i.done_date).slice(0, 7) === month).length,
+      srs: heldBy(p.name).filter(r => SR_HELD.includes(r.status)).length };
   }).sort((a, b) => b.overdue - a.overdue || b.urgent - a.urgent || b.open - a.open);
   const un = items().filter(i => !i.assigned_to && isOpen(i)).length;
   return `<p class="count">Open work per member; Done counts ${esc(new Date().toLocaleDateString("en-PH", { month: "long" }))}.${un ? ` ${un} open ${un === 1 ? "entry is" : "entries are"} not assigned.` : ""} Click a member to see their list.</p>
-    <table class="tbl team"><thead><tr><th>Member</th><th class="num">Open</th><th class="num">Urgent</th><th class="num">Overdue</th><th class="num">Waiting</th><th class="num">Done</th></tr></thead><tbody>
+    <table class="tbl team"><thead><tr><th>Member</th><th class="num">Open</th><th class="num">Urgent</th><th class="num">Overdue</th><th class="num">Waiting</th><th class="num">Done</th><th class="num" title="SRs at DARPO under this verifier in SR Desk">SRs held</th></tr></thead><tbody>
     ${rows.map(r => `<tr data-who="${esc(r.p.name)}"><td><b>${esc(r.p.name)}</b> <span class="muted">${r.p.role === "member" ? "" : esc(r.p.role)}</span></td>
       <td class="num" data-l="Open">${r.open}</td><td class="num" data-l="Urgent">${r.urgent}</td><td class="num ${r.overdue ? "late" : ""}" data-l="Overdue">${r.overdue}</td>
-      <td class="num" data-l="Waiting">${r.waiting}</td><td class="num" data-l="Done">${r.done}</td></tr>`).join("")}</tbody></table>`;
+      <td class="num" data-l="Waiting">${r.waiting}</td><td class="num" data-l="Done">${r.done}</td><td class="num" data-l="SRs held">${state.custody ? r.srs : '<span class="muted">—</span>'}</td></tr>`).join("")}</tbody></table>`;
 }
 
 function settingsHtml() {
@@ -599,7 +697,7 @@ async function showHistory() {
 let toastT;
 function toast(t) { const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 3200); }
 
-$("tabs").addEventListener("click", e => { const t = e.target.closest(".tab"); if (t) { view = t.dataset.v; render(); } });
+$("tabs").addEventListener("click", e => { const t = e.target.closest(".tab"); if (t) { view = t.dataset.v; render(); if (view === "custody") pullCustody(false); } });
 $("syncBtn").onclick = () => sync(false);
 $("scrim").onclick = closeDrawer; $("dClose").onclick = closeDrawer; $("fCancel").onclick = closeDrawer;
 $("fSave").onclick = e => { e.preventDefault(); saveDrawer(); };
@@ -624,7 +722,8 @@ $("main").addEventListener("click", e => {
   }
   const open = t.closest("[data-open]"); if (open) return openDrawer(state.items[open.dataset.open]);
   if (t.closest("[data-new]")) return openDrawer(null);
-  const go = t.closest("[data-go]"); if (go) { view = go.dataset.go; return render(); }
+  const go = t.closest("[data-go]"); if (go) { e.preventDefault(); view = go.dataset.go; render(); if (view === "custody") pullCustody(false); return; }
+  if (t.id === "cRefresh") return pullCustody(true);
   const dir = t.closest("[data-dir]"); if (dir) { filt.dir = dir.dataset.dir; return render(); }
   const who = t.closest("[data-who]"); if (who) { Object.assign(filt, { who: who.dataset.who, status: "Open", dir: "All", channel: "", q: "", when: "", from: "", to: "" }); view = "log"; return render(); }
   const act = t.closest("[data-act]");
@@ -659,13 +758,16 @@ $("main").addEventListener("click", e => {
 $("main").addEventListener("change", e => {
   const id = e.target.id;
   if (id === "fStatus") filt.status = e.target.value; else if (id === "fChannel") filt.channel = e.target.value; else if (id === "fWho") filt.who = e.target.value;
+  else if (id === "cWho") cf.who = e.target.value;
   else if (id === "fWhen") filt.when = e.target.value; else if (id === "fFrom") filt.from = e.target.value; else if (id === "fTo") filt.to = e.target.value; else return;
   render();
 });
 $("main").addEventListener("input", e => {
-  if (e.target.id !== "fQ") return;
-  filt.q = e.target.value; const pos = e.target.selectionStart; render();
-  const q = $("fQ"); q.focus(); q.setSelectionRange(pos, pos);
+  const id = e.target.id;
+  if (id !== "fQ" && id !== "cQ") return;
+  if (id === "fQ") filt.q = e.target.value; else cf.q = e.target.value;
+  const pos = e.target.selectionStart; render();
+  const q = $(id); q.focus(); q.setSelectionRange(pos, pos);
 });
 
 function exportCsv() {
