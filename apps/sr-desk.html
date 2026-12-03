@@ -639,6 +639,7 @@ html.peek body::before, html.peek body::after { display: none !important; }
       <button class="tab" role="tab" data-view="dashboard" aria-selected="false">Dashboard</button>
       <button class="tab" role="tab" data-view="guide" aria-selected="false">Guide</button>
       <button class="tab" role="tab" data-view="checklists" aria-selected="false">Checklists</button>
+      <button class="tab" role="tab" data-view="rurban" aria-selected="false">RURBAN Code</button>
       <button class="tab" role="tab" data-view="settings" aria-selected="false">Settings</button>
     </nav>
   </div>
@@ -833,7 +834,7 @@ const LRA_ADD = [
     ["Boundary line weight", "The boundary line is drawn thicker than the sublot lines."],
     ["Boundary corners with marker", "Each boundary corner shows its marker: PLC, P.S., STAKE or OLD P.S."],
     ["Registered owners in the upper right corner", "If there are 3 registered owners or fewer, they are written in the upper right corner."],
-    ["Urban code", SEP_DB, true],
+    ["Urban code", "The six-digit RURBAN code of the municipality. Look it up in the RURBAN Code tab.", true],
     ["Barangay", VS_TITLE], ["Municipality", VS_TITLE], ["Province", VS_TITLE], ["Island", VS_TITLE],
     ["Area", "The area of the mother lot. " + VS_TITLE],
     ["Original survey", "The original survey of the mother lot. " + VS_TITLE, true],
@@ -2092,11 +2093,12 @@ function setView(v) {
 }
 document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => setView(t.dataset.view)));
 function render() {
-  if (!state.cfg.url || !state.cfg.key) { if (ui.view !== "checklists" && ui.view !== "guide") ui.view = "settings"; }
+  if (!state.cfg.url || !state.cfg.key) { if (ui.view !== "checklists" && ui.view !== "guide" && ui.view !== "rurban") ui.view = "settings"; }
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.view === ui.view)));
   if (ui.view === "dashboard") renderDashboard();
   else if (ui.view === "guide") renderGuide();
   else if (ui.view === "checklists") renderChecklists();
+  else if (ui.view === "rurban") renderRurban();
   else if (ui.view === "settings") renderSettings();
   else renderRegister();
 }
@@ -2299,6 +2301,28 @@ function renderGuide() {
   view.querySelector("#g-practice").onclick = () => openSR(PRACTICE);
   view.querySelector("#g-print").onclick = () => window.print();
   view.querySelectorAll(".guide-nav a").forEach(a => a.onclick = e => { e.preventDefault(); const el = document.getElementById(a.getAttribute("href").slice(1)); if (el) el.scrollIntoView({ block: "start" }); });
+}
+
+/* RURBAN Code tab (2026-12-03, user: "add a tab for RURBAN Code as reference when checking"). Read-only list for the plan's
+   "RURBAN CODE" box. Data = 02_DAR_HQ/REFERENCES/rurban-codes-bicol/rurban_codes_bicol.csv (115 rows, transcribed from a photographed
+   legacy sheet, Region V); names are as printed, truncated ones are flagged, nothing was corrected. Change the CSV, then rebuild this list. */
+const RURBAN = [["050501","ALBAY","BACACAY",0],["050502","ALBAY","CAMALIG",0],["050503","ALBAY","DARAGA",0],["050504","ALBAY","GUINOBATAN",0],["050505","ALBAY","JOVELLAR",0],["050506","ALBAY","LEGAZPI CITY",0],["050507","ALBAY","LIBON",0],["050508","ALBAY","LIGAO",0],["050509","ALBAY","MALILIPOT",0],["050510","ALBAY","MALINAO",0],["050511","ALBAY","MANITO",0],["050512","ALBAY","OAS",0],["050513","ALBAY","PIO DURAN",0],["050514","ALBAY","POLANGUI",0],["050515","ALBAY","RAPU RAPU",0],["050516","ALBAY","STO. DOMINGO",0],["050517","ALBAY","TABACO",0],["050518","ALBAY","TIWI",0],["051701","CAMARINES SUR","BAAO",0],["051702","CAMARINES SUR","BALATAN",0],["051703","CAMARINES SUR","BATO",0],["051704","CAMARINES SUR","BOMBON",0],["051705","CAMARINES SUR","BUHI",0],["051706","CAMARINES SUR","BULA",0],["051707","CAMARINES SUR","CABUSAO",0],["051708","CAMARINES SUR","CALABANGA",0],["051709","CAMARINES SUR","CAMALIGAN",0],["051710","CAMARINES SUR","CANAMAN",0],["051711","CAMARINES SUR","CARAMOAN",0],["051712","CAMARINES SUR","DEL GALLEGO",0],["051713","CAMARINES SUR","GAINZA",0],["051714","CAMARINES SUR","GARCHITORENA",0],["051715","CAMARINES SUR","GOA",0],["051716","CAMARINES SUR","IRIGA CITY",0],["051717","CAMARINES SUR","LAGONOY",0],["051718","CAMARINES SUR","LIBMANAN",0],["051719","CAMARINES SUR","LUPI",0],["051720","CAMARINES SUR","MAGARAO",0],["051721","CAMARINES SUR","MILAOR",0],["051722","CAMARINES SUR","MINALABAC",0],["051723","CAMARINES SUR","NABUA",0],["051724","CAMARINES SUR","NAGA CITY",0],["051725","CAMARINES SUR","OCAMPO",0],["051726","CAMARINES SUR","PAMPLONA",0],["051727","CAMARINES SUR","PASACAO",0],["051728","CAMARINES SUR","PILI",0],["051729","CAMARINES SUR","PRESENTACION",0],["051730","CAMARINES SUR","RAGAY",0],["051731","CAMARINES SUR","SANGAY",0],["051732","CAMARINES SUR","SAN FERNANDO",0],["051733","CAMARINES SUR","SAN JOSE",0],["051734","CAMARINES SUR","SIPOCOT",0],["051735","CAMARINES SUR","SIRUMA",0],["051736","CAMARINES SUR","TIGAON",0],["051737","CAMARINES SUR","TINAMBAC",0],["051601","CAMARINES NORTE","BASUD",0],["051602","CAMARINES NORTE","CAPALONGA",0],["051603","CAMARINES NORTE","DAET",0],["051604","CAMARINES NORTE","SAN LORENZO R",1],["051605","CAMARINES NORTE","JOSE PANGANIB",1],["051606","CAMARINES NORTE","LABO",0],["051607","CAMARINES NORTE","MERCEDES",0],["051608","CAMARINES NORTE","PARACALE",0],["051609","CAMARINES NORTE","SAN VICENTE",0],["051610","CAMARINES NORTE","STA. ELENA",0],["051611","CAMARINES NORTE","TALISAY",0],["051612","CAMARINES NORTE","VINZON",0],["054101","MASBATE","AROROY",0],["054102","MASBATE","BALENO",0],["054103","MASBATE","BALUD",0],["054104","MASBATE","BATUAN",0],["054105","MASBATE","CATAINGAN",0],["054106","MASBATE","CAWAYAN",0],["054107","MASBATE","CLAVERIA",0],["054108","MASBATE","DIMASALANG",0],["054109","MASBATE","ESPERANZA",0],["054110","MASBATE","MANDAON",0],["054111","MASBATE","MASBATE",0],["054112","MASBATE","MILAGROS",0],["054113","MASBATE","MOBO",0],["054114","MASBATE","MONREAL",0],["054115","MASBATE","PALANAS",0],["054116","MASBATE","PIO V CORPUS",0],["054117","MASBATE","PLACER",0],["054118","MASBATE","SAN FERNAND",1],["054119","MASBATE","SAN JACINTO",0],["054120","MASBATE","SAN PASCUAL",0],["054121","MASBATE","USON",0],["052001","CATANDUANES","BAGAMANOC",0],["052002","CATANDUANES","BARAS",0],["052003","CATANDUANES","BATO",0],["052004","CATANDUANES","CARAMORAN",0],["052005","CATANDUANES","GIGMOTO",0],["052006","CATANDUANES","PANDAN",0],["052007","CATANDUANES","PANGANIBAN(pa",1],["052008","CATANDUANES","SAN ANDRES",0],["052009","CATANDUANES","SAN MIGUEL",0],["052010","CATANDUANES","VIGA",0],["052011","CATANDUANES","VIRAC",0],["056201","SORSOGON","BACON",0],["056202","SORSOGON","BARCELONA",0],["056203","SORSOGON","BULAN",0],["056204","SORSOGON","BULUSAN",0],["056205","SORSOGON","CASIGURAN",0],["056206","SORSOGON","CASTILLA",0],["056207","SORSOGON","DONSOL",0],["056208","SORSOGON","GUBAT",0],["056209","SORSOGON","IROSIN",0],["056210","SORSOGON","JUBAN",0],["056211","SORSOGON","MAGALLANES",0],["056212","SORSOGON","MATNOG",0],["056213","SORSOGON","PILAR",0],["056214","SORSOGON","PRIETO DIAZ",0],["056215","SORSOGON","STA. MAGDALEN",1],["056216","SORSOGON","SORSOGON CITY",0]];
+const RURBAN_NOTE = { "051604": "Out of alphabetical order (sits where IMELDA would). San Lorenzo Ruiz was formerly Imelda; confirm.", "051731": "Out of alphabetical order; probably SAGÑAY. Confirm against an official list.", "056201": "Bacon was merged into Sorsogon City; still listed on the sheet.", "051612": "Printed without the final S (Vinzons)." };
+function renderRurban() {
+  const provs = [...new Set(RURBAN.map(r => r[1]))], p = ui.rurbanProv || "MASBATE";
+  const list = p === "ALL" ? RURBAN : RURBAN.filter(r => r[1] === p);
+  view.innerHTML = `<div class="panel" style="max-width:960px">
+    <h2>RURBAN Code</h2>
+    <p class="lead">For the "RURBAN CODE" box in the upper right corner of the plan. Check that the code on the plan is the code of the lot's municipality.</p>
+    <p class="no-print" style="margin:10px 0">${["MASBATE", ...provs.filter(x => x !== "MASBATE"), "ALL"].map(x => `<button class="btn${x === p ? " primary" : ""}" data-rprov="${x}">${x === "ALL" ? "All Region V" : esc(x)}</button>`).join(" ")}</p>
+    <div class="table-scroll"><table class="gtable"><thead><tr><th>RURBAN code</th><th>Municipality / city</th>${p === "ALL" ? "<th>Province</th>" : ""}<th>Note</th></tr></thead>
+      <tbody>${list.map(([c, pv, m, t]) => `<tr><td class="num"><b>${c}</b></td><td>${esc(m)}${t ? "…" : ""}</td>${p === "ALL" ? `<td>${esc(pv)}</td>` : ""}<td>${[t ? "Name cut off on the sheet." : "", RURBAN_NOTE[c] || ""].filter(Boolean).map(esc).join(" ")}</td></tr>`).join("")}</tbody></table></div>
+    <h3>How the code is made</h3>
+    <ul class="tips"><li>Six digits: the first four are the province (Masbate 0541), the last two are the municipality's number in the province's alphabetical list (Aroroy 01 to Uson 21).</li>
+      <li>The last two digits are not the PSGC municipality code. Do not compare a RURBAN code with a PSGC code.</li></ul>
+    <p class="sub">Source: a photographed sheet titled "RURBAN CODE" (Region V, 115 entries), transcribed 2026-09-09. Names are as printed; a name ending in "…" was cut off on the sheet. The sheet looks older than 2001 (Ligao and Tabaco without "City", Bacon still listed). Not checked against a current official list.</p>
+  </div>`;
+  view.querySelectorAll("[data-rprov]").forEach(b => b.onclick = () => { ui.rurbanProv = b.dataset.rprov; renderRurban(); });
 }
 
 /* Dashboard (2026-11-21, user: "delete all the data here in the dashboard ... a pie chart here of survey matrix for SBA B4 2026 and 2025-A,
