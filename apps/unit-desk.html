@@ -104,8 +104,8 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;background:var(--
 .tbl th{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);background:var(--bg);white-space:nowrap}
 .tbl td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 .tbl tr:last-child td{border-bottom:0}
-.tbl tbody tr[data-open],.tbl tbody tr[data-who]{cursor:pointer}
-.tbl tbody tr[data-open]:hover td,.tbl tbody tr[data-who]:hover td{background:var(--hover)}
+.tbl tbody tr[data-open],.tbl tbody tr[data-who],.tbl tbody tr[data-sr]{cursor:pointer}
+.tbl tbody tr[data-open]:hover td,.tbl tbody tr[data-who]:hover td,.tbl tbody tr[data-sr]:hover td{background:var(--hover)}
 .tbl .subj{font-weight:600}
 .tbl .sub{font-size:12px;color:var(--muted)}
 .dir{font-size:11.5px;font-weight:600}
@@ -323,7 +323,7 @@ function custodyFrom(p) {
     const s = Object.assign({}, g, rec.overrides || {});
     if (survey !== SR_AT_DARPO) return;
     rows.push({ seq: String(g.seq), title: s.title || "", claimant: s.claimant || s.lo || "", lot: s.lot || "", darmo: s.darmo || "", brgy: s.brgy || "",
-      verifier: rec.verifier || "", status: status || "Pending", received: /^\d{4}-\d{2}-\d{2}$/.test(rec.received || "") ? rec.received : (/^\d{4}-\d{2}-\d{2}$/.test(g.srReceived || "") ? g.srReceived : ""), round: Number(rec.round) || 1 });
+      verifier: rec.verifier || "", status: status || "Pending", received: /^\d{4}-\d{2}-\d{2}$/.test(rec.received || "") ? rec.received : (/^\d{4}-\d{2}-\d{2}$/.test(g.srReceived || "") ? g.srReceived : ""), round: Number(rec.round) || 1, remarks: String((rec.data && rec.data.remarks) || "") });
   });
   return rows;
 }
@@ -352,30 +352,47 @@ const srDays = r => r.received ? Math.max(0, dayDiff(today(), r.received)) : nul
 const srOrder = (a, b) => (SR_HELD.includes(a.status) ? 0 : 1) - (SR_HELD.includes(b.status) ? 0 : 1) || String(a.received || "9").localeCompare(String(b.received || "9")) || a.seq.localeCompare(b.seq, undefined, { numeric: true });
 function srTable(rows, showWho) {
   return `<table class="tbl cust"><thead><tr><th>Seq No.</th><th>LO / claimant</th><th>DARMO</th>${showWho ? "<th>Verifier</th>" : ""}<th>Status</th><th>At DARPO since</th></tr></thead><tbody>
-    ${rows.map(r => { const d = srDays(r), held = SR_HELD.includes(r.status); return `<tr>
+    ${rows.map(r => { const d = srDays(r), held = SR_HELD.includes(r.status); return `<tr data-sr="${esc(r.seq)}" title="Open SR ${esc(r.seq)} to edit and verify">
       <td class="mono" data-l="Seq No.">${esc(r.seq)}<div class="sub">${esc(r.title)}</div></td>
       <td data-l="LO / claimant">${esc(r.claimant) || '<span class="muted">—</span>'}${r.lot ? `<div class="sub">Lot ${esc(r.lot)}</div>` : ""}</td>
       <td data-l="DARMO">${esc(r.darmo) || '<span class="muted">—</span>'}${r.brgy ? `<div class="sub">${esc(r.brgy)}</div>` : ""}</td>
       ${showWho ? `<td data-l="Verifier">${esc(r.verifier) || '<span class="muted">Unassigned</span>'}</td>` : ""}
-      <td data-l="Status"><span class="pill ${r.status === "Compliance" ? "wait" : r.status === "Pending" ? "pending" : "ok"}">${esc(r.status === "Compliance" ? "Compliance (at DARMO)" : r.status)}</span>${r.round > 1 ? `<div class="sub">Round ${r.round}</div>` : ""}</td>
+      <td data-l="Status"><span class="pill ${r.status === "Compliance" ? "wait" : r.status === "Pending" ? "pending" : "ok"}">${esc(r.status === "Compliance" ? "Compliance (at DARMO)" : r.status)}</span>${r.round > 1 ? `<div class="sub">Round ${r.round}</div>` : ""}${r.remarks ? `<div class="sub" title="${esc(r.remarks)}">${esc(r.remarks.length > 90 ? r.remarks.slice(0, 90) + "…" : r.remarks)}</div>` : ""}</td>
       <td class="since" data-l="Since">${r.received ? esc(fmtDate(r.received)) + `<div class="sub ${held && d > SR_LATE_DAYS ? "late" : ""}">${d} day${d === 1 ? "" : "s"}</div>` : '<span class="muted">No date</span>'}</td></tr>`; }).join("")}
     </tbody></table>`;
 }
 function custodyNote() {
   if (srBusy && !state.custody) return `<p class="count">Reading the SR Verification Desk…</p>`;
   return (srError ? `<div class="banner bad" role="alert"><div>${esc(srError)}</div></div>` : "") +
-    (state.custody ? `<p class="count">From the SR Verification Desk · read ${esc(fmtTime(state.custody.at))}${srBusy ? " · reading again…" : ""}. An SR is held while it is at DARPO with that verifier; Compliance means it is back with the DARMO. Change an SR in SR Desk.</p>` : "");
+    (state.custody ? `<p class="count">From the SR Verification Desk · read ${esc(fmtTime(state.custody.at))}${srBusy ? " · reading again…" : ""}. An SR is held while it is at DARPO with that verifier; Compliance means it is back with the DARMO. Click an SR to edit and verify it in SR Desk's own window.</p>` : "");
 }
 const cf = { q: "", who: "" };
+// Edit and verify (user, 2026-12-03): a row opens that SR's own SR Desk drawer (details, status, checklist), so the rules,
+// sync and checks stay SR Desk's. Inside the panel: "aw-open-sr" makes the panel lay the drawer over this app, as for the
+// SR Flow Dashboard. On its own (no panel): SR Desk opens in a new tab and takes the SeqNo from "srdesk-v1-open".
+// After an SR is opened from here, every save SR Desk makes on this device (its "srdesk-v1" storage) has the list read
+// again 2.5 s later, for 30 minutes. A focus signal was tried first and fired when the drawer opened, not when it closed.
+let srWatchUntil = 0, srReadT = null;
+function openSrDesk(seq) {
+  if (window.UD_HOSTED) return toast("Open SR " + seq + " in the SR Verification Desk.");
+  srWatchUntil = Date.now() + 30 * 60000;
+  if (window.parent !== window) { try { window.parent.postMessage({ type: "aw-open-sr", seq }, location.origin); return; } catch (e) {} }
+  try { localStorage.setItem("srdesk-v1-open", JSON.stringify({ seq, t: Date.now() })); } catch (e) {}
+  window.open("sr-desk.html", "_blank");
+}
+window.addEventListener("storage", e => {
+  if (e.key !== "srdesk-v1" || Date.now() > srWatchUntil) return;
+  clearTimeout(srReadT); srReadT = setTimeout(() => pullCustody(true), 2500);
+});
 function custodyHtml() {
   if (!state.cfg.key) return `<div class="empty"><b>Connect first</b>Sign in with <b>Sign in</b> in the top bar of the Survey Unit panel; the SRs each verifier holds then show here.</div>`;
-  const head = `<div class="toolbar"><input type="search" id="cQ" placeholder="Search Seq No., title, LO, lot, DARMO" value="${esc(cf.q)}">
+  const head = `<div class="toolbar"><input type="search" id="cQ" placeholder="Search Seq No., title, LO, lot, DARMO, remarks" value="${esc(cf.q)}">
       <select id="cWho" aria-label="Verifier"><option value="">Every verifier</option><option value="-"${cf.who === "-" ? " selected" : ""}>Unassigned</option>${[...new Set((state.custody ? state.custody.rows : []).map(r => r.verifier).filter(Boolean))].sort().map(n => `<option${cf.who === n ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>
       <span class="grow"></span><button class="btn" id="cRefresh"${srBusy ? " disabled" : ""}>${srBusy ? "Reading…" : "Read SR Desk again"}</button></div>`;
   if (!state.custody) return head + custodyNote() + (srBusy || srError ? "" : `<div class="empty"><b>Not read yet</b>Press Read SR Desk again.</div>`);
   const q = cf.q.trim().toLowerCase();
   const rows = state.custody.rows.filter(r => (!cf.who || (cf.who === "-" ? !r.verifier : r.verifier === cf.who)) &&
-    (!q || [r.seq, r.title, r.claimant, r.lot, r.darmo, r.brgy, r.verifier].join(" ").toLowerCase().includes(q)));
+    (!q || [r.seq, r.title, r.claimant, r.lot, r.darmo, r.brgy, r.verifier, r.remarks].join(" ").toLowerCase().includes(q)));
   const by = {}; rows.forEach(r => { (by[r.verifier || ""] = by[r.verifier || ""] || []).push(r); });
   const names = Object.keys(by).filter(Boolean).sort((a, b) => by[b].filter(r => SR_HELD.includes(r.status)).length - by[a].filter(r => SR_HELD.includes(r.status)).length || a.localeCompare(b));
   if (by[""]) names.push("");
@@ -724,6 +741,7 @@ $("main").addEventListener("click", e => {
   if (t.closest("[data-new]")) return openDrawer(null);
   const go = t.closest("[data-go]"); if (go) { e.preventDefault(); view = go.dataset.go; render(); if (view === "custody") pullCustody(false); return; }
   if (t.id === "cRefresh") return pullCustody(true);
+  const srRow = t.closest("[data-sr]"); if (srRow) return openSrDesk(srRow.dataset.sr);
   const dir = t.closest("[data-dir]"); if (dir) { filt.dir = dir.dataset.dir; return render(); }
   const who = t.closest("[data-who]"); if (who) { Object.assign(filt, { who: who.dataset.who, status: "Open", dir: "All", channel: "", q: "", when: "", from: "", to: "" }); view = "log"; return render(); }
   const act = t.closest("[data-act]");

@@ -1901,20 +1901,20 @@ const surveyShort = s => s ? s.replace("CONDUCTED INITIAL ", "").replace(" FOR A
 /* ---------- SR model: tracker row + saved record + this PC's unsynced change ---------- */
 function norm(d) { // version 1-3 names, from records or from changes saved on this PC before the upgrade
   if (Object.prototype.hasOwnProperty.call(OLD_STATUS, d.status)) { const old = d.status; d.status = OLD_STATUS[old]; if (!d.survey) d.survey = old === "Endorsed" ? AT_RPMO : AT_DARPO; }
-  d.status = d.status || ""; d.survey = d.survey || ""; d.overrides = d.overrides || {}; d.rpmoReceived = d.rpmoReceived || ""; d.vals = d.vals || {};
+  d.remarks = d.remarks || ""; d.status = d.status || ""; d.survey = d.survey || ""; d.overrides = d.overrides || {}; d.rpmoReceived = d.rpmoReceived || ""; d.vals = d.vals || {};
   d.statusDate = d.statusDate || (d.survey === AT_DARPO && isIso(d.received) ? d.received : d.survey === AT_RPMO ? d.rpmoReceived : "") || ""; // before version 7 these two dates were the only ones
   return d;
 }
 function fromRecord(rec, reg) {
   return norm({ verifier: rec.verifier || "", status: rec.status, survey: rec.survey || mapSurvey(reg.surveyStatus), route: rec.route || "",
     received: rec.received || "", decided: rec.decided || "", rpmoReceived: rec.rpmo_received || "", statusDate: rec.status_date || "", round: rec.round || 1,
-    ans: (rec.data && rec.data.ans) || {}, notes: (rec.data && rec.data.notes) || {}, overrides: rec.overrides || {},
+    ans: (rec.data && rec.data.ans) || {}, notes: (rec.data && rec.data.notes) || {}, remarks: (rec.data && rec.data.remarks) || "", overrides: rec.overrides || {},
     vals: (rec.data && rec.data.vals) || valsStore[rec.seq] || {} }); // a web app older than the page keeps no vals: this PC's copy is used
 }
 function defaults(reg) {
   const survey = mapSurvey(reg.surveyStatus);
   return { verifier: "", survey, status: survey === AT_DARPO ? "Pending" : "", route: "", received: isIso(reg.srReceived) ? reg.srReceived : "",
-    decided: "", rpmoReceived: "", statusDate: survey && isIso(reg.statusDate) ? reg.statusDate : "", round: 1, ans: {}, notes: {}, overrides: {}, vals: valsStore[reg.seq] || {} }; // SBA 3 has its own status date
+    decided: "", rpmoReceived: "", statusDate: survey && isIso(reg.statusDate) ? reg.statusDate : "", round: 1, ans: {}, notes: {}, remarks: "", overrides: {}, vals: valsStore[reg.seq] || {} }; // SBA 3 has its own status date
 }
 function srData(seq) {
   const q = state.queue[seq], rec = state.records[seq], reg = regBySeq[seq] || {};
@@ -1991,6 +1991,9 @@ async function syncNow(opts = {}) {
       j.results.forEach(res => {
         const q = state.queue[res.id];
         if (res.result === "saved") {
+          // Remarks need the SR Desk web app deployed with remarks (after v36); an older one drops them without an error (2026-12-03).
+          if (q && q.data && q.data.remarks && !(res.server && res.server.data && "remarks" in res.server.data))
+            toast("Remarks were not saved: the SR Desk web app (Apps Script) needs the update that keeps remarks.");
           state.records[res.id] = res.server;
           // Sheet checks: saved, but the Sheet (log or batch tracker) did not keep it; marked "Needs attention" until dismissed.
           if (res.check_error) state.conflicts[res.id] = { kind: "unverified", error: res.check_error, local: null, server: res.server || null, at: new Date().toISOString() };
@@ -2783,6 +2786,12 @@ function openSR(seq) {
             ${s.status === "Compliance" && canEdit(s) ? `<button class="btn" id="dw-resub">Compliance submitted by DARMO</button>` : ""}
           </div>
         </section>
+        <section class="sect"><h3>Remarks</h3>
+          <p class="hint">Anything the unit should know about this SR: what is still missing, who has the envelope, what was agreed. Saved to the Sheet with the SR; anyone can read it.</p>
+          <textarea id="dw-remarks" maxlength="2000" rows="3" aria-label="Remarks" placeholder="${canEdit(s) ? "e.g. Waiting for the DARMO's SPA; envelope with the Chief" : "No remarks"}" ${canEdit(s) ? "" : "readonly"}
+            style="width:100%;min-height:72px;resize:vertical;font:inherit;color:inherit;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);padding:8px 10px">${esc(s.remarks || "")}</textarea>
+          <div class="edit-log" data-kind="remarks">${editLogHtml(s, "remarks")}</div>
+        </section>
         <section class="sect"><h3>SR details</h3>
           <p class="hint">Compare these with the envelope before you start. Only the Admin can correct them.</p>
           ${admin && ui.editFields
@@ -2848,6 +2857,8 @@ function openSR(seq) {
   const pr = root.querySelector("#dw-practice-reset");
   if (pr) pr.onclick = () => { practice = null; try { localStorage.removeItem(STORE + "-practice"); } catch (e) {} delete docStore[PRACTICE]; saveDocs(); ui.step = null; openSR(seq); toast("Practice SR is back to the start"); };
   root.querySelector("#dw-ver").onchange = e => { edit(seq, d => { d.verifier = e.target.value; }); openSR(seq); };
+  const rm = root.querySelector("#dw-remarks");   // saved when the box is left (change), like the other fields
+  if (rm && !rm.readOnly) rm.onchange = e => { const v = e.target.value.trim(); if (v !== (srData(seq).remarks || "")) edit(seq, d => { d.remarks = v; }); };
   root.querySelector("#dw-route").onchange = e => { edit(seq, d => d.route = e.target.value); openSR(seq); };
   root.querySelector("#dw-survey").onchange = e => { const v = e.target.value; edit(seq, d => { if (d.survey !== v) d.statusDate = ""; d.survey = v;
     if (v === AT_DARPO) { if (!d.status) d.status = "Pending"; d.received = ""; } else d.status = "";
@@ -2939,11 +2950,16 @@ async function loadHistory(seq) {
 const clipText = (t, n) => { t = String(t || ""); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
 const MARK = { pass: "Pass", fail: "Fail", present: "Present", missing: "Missing", na: "N/A" };
 function editLogHtml(s, kind) {
+  if (kind === "remarks" && (isPractice(s.seq) || !state.cfg.url || !(histCache[s.seq] && histCache[s.seq].edits))) return ""; // quiet until there is a history to show
   if (isPractice(s.seq)) return `<p class="readonly-note">Practice SR: no edit log is kept.</p>`;
   const h = histCache[s.seq], q = state.queue[s.seq];
   if (!state.cfg.url) return `<p class="readonly-note">Shown when this PC is signed in.</p>`;
   if (!h || h.loading && !h.edits) return `<p class="readonly-note">Loading…</p>`;
   if (!h.edits) return `<p class="readonly-note">${h.error ? "Could not load the edit log: " + esc(h.error) : "The edit log needs the updated web app (SR Desk Apps Script)."}</p>`;
+  if (kind === "remarks") { // earlier remarks, newest first: who changed them and when (HISTORY column "checks", key "remarks")
+    const rs = []; h.edits.slice().reverse().forEach(e => (e.checks || []).forEach(x => { if (x.k === "remarks" && x.m) rs.push(`<div class="hist-row"><span class="when">${fmtTime(e.at)}</span><span>${x.m[1] ? "&ldquo;" + esc(clipText(x.m[1], 200)) + "&rdquo;" : "<i>cleared</i>"}</span><span class="sub">by ${esc(e.by)}</span></div>`); }));
+    return rs.length ? `<details class="more"><summary>Remarks history (${rs.length})</summary><div class="hist">${rs.join("")}</div></details>` : "";
+  }
   const names = {}; ROUTES.forEach(r => allKeys(r).forEach(k => { names[r + "|" + k.key] = k.kind === "doc" ? k.text : (k.doc ? k.doc + ": " : "") + k.text; }));
   const want = k => kind === "doc" ? /^d/.test(k) : /^g/.test(k), mk = v => v ? esc(MARK[v] || v) : "<i>blank</i>", nt = v => v ? "&ldquo;" + esc(v) + "&rdquo;" : "<i>none</i>";
   const rows = [];

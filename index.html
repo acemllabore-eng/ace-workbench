@@ -1005,13 +1005,17 @@ function endPeek(){
 }
 function peekSR(seq){
   const app = APPS.find(a => a.id === "sr");
-  let f = frames.sr, reloaded = false;
+  let f = frames.sr, reloaded = false, tries = 0;
   const ask = () => {
     let ok = false;
     const onAck = m => { if(m.source === f.contentWindow && m.data && m.data.type === "aw-open-sr-ok" && m.data.seq === seq){
       ok = true; removeEventListener("message", onAck);
       if(current === "sr") return;                       // the SR Desk is on screen anyway
-      if(m.data.found){ f.classList.add("peek"); f.hidden = false; } } };
+      if(m.data.found){ f.classList.add("peek"); f.hidden = false; return; }
+      // Not found: an SR Desk just loaded on this device may still be reading its register (Unit Desk SR custody,
+      // 2026-12-03). Ask again every 2 s for 30 s; then open the SR Desk itself with the request kept for it.
+      if(++tries < 15) setTimeout(ask, 2000);
+      else { try{ localStorage.setItem("srdesk-v1-open", JSON.stringify({ seq, t: Date.now() })); }catch(e){} location.hash = "sr"; } } };
     addEventListener("message", onAck);
     try{ f.contentWindow.postMessage({ type:"aw-open-sr", seq, peek: current !== "sr" }, location.origin); }catch(e){}
     setTimeout(() => {
