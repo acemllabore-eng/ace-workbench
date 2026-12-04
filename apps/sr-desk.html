@@ -409,7 +409,7 @@ button.fx-chip { font: inherit; font-size: 12px; cursor: pointer; } button.fx-ch
 .fx-rows { display: grid; gap: 4px; max-width: 460px; } .fx-row { display: flex; gap: 6px; align-items: center; } .fx-rn { width: 18px; text-align: right; font-size: 11.5px; color: var(--muted); }
 .fx-rows .fx-add { justify-self: start; }
 .fx-td { max-width: 520px; font-family: var(--mono, ui-monospace, Consolas, monospace); font-size: 12.5px; resize: vertical; }
-.fx-tdwrap { overflow-x: auto; } .fx-tdv { max-width: 640px; } .fx-tdv th { text-align: left; font-size: 11.5px; font-weight: 500; color: var(--muted); padding: 3px 6px; border-bottom: 1px solid var(--line); }
+.fx-e2c { margin-top: 6px; } .fx-tdwrap { overflow-x: auto; } .fx-tdv { max-width: 640px; } .fx-tdv th { text-align: left; font-size: 11.5px; font-weight: 500; color: var(--muted); padding: 3px 6px; border-bottom: 1px solid var(--line); }
 .fx-tdv td.num { text-align: right; font-variant-numeric: tabular-nums; } .fx-tdv td.mk { width: auto; white-space: nowrap; } .fx-tdv td.mk.ok { color: var(--pass); } .fx-tdv td.mk.bad, .fx-tdv td.bad { color: var(--fail); }
 .fx-res { font-weight: 500; } .fx-res.pass { color: var(--pass); } .fx-res.fail { color: var(--fail); }
 /* Document models in the Document checks tab (2026-11-22): model left, checks and data right; the glow moves to the field.
@@ -1400,7 +1400,10 @@ const FX_FIELDS = {
   titleNo: { label: "Title No.", kind: "title", src: { 1: fxG("title", "title_no"), 0: fxG("plan", "title_no"), 2: fxG("fnc", "title_no"), 5: fxG("profile", "title_no"), 6: fxG("joint", "title_no") } },
   cloa: { label: "CLOA / record No.", kind: "code", src: { 1: fxG("title", "cloa_no"), 0: () => undefined } },
   owner: { label: "Registered owner (lead name)", kind: "lead", src: { 1: D => D.title && fxLead(D.title.owners), 0: D => D.plan && fxLead(D.plan.in_favor_of), 2: fxG("fnc", "owner"), 3: fxG("boundary", "owner"), 5: fxG("profile", "landowner"), 6: fxG("joint", "landowner"), 7: () => undefined } },
-  owners: { label: "All registered owners", kind: "set", src: { 1: D => D.title && fxOwners(D.title.owners).join("; "), 0: D => D.plan && fxOwners(D.plan.in_favor_of).join("; ") } },
+  // Co-owners (2026-12-04, user: "cross check this to profile and other documents"): documents that print "LEAD, ET AL." are checked by
+  // lead name and by "et al." standing exactly when there are two or more owners (fxSame kind "set").
+  owners: { label: "All registered owners", kind: "set", src: { 1: D => D.title && fxOwners(D.title.owners).join("; "), 0: D => D.plan && fxOwners(D.plan.in_favor_of).join("; "),
+    2: fxG("fnc", "owner"), 3: fxG("boundary", "owner"), 5: fxG("profile", "landowner"), 6: fxG("joint", "landowner") } },
   lot: { label: "Lot No.", kind: "code", src: { 1: fxG("title", "lot"), 0: fxG("plan", "lot"), 2: fxG("fnc", "lot"), 3: fxG("boundary", "lot"), 5: fxG("profile", "lot"), 6: fxG("joint", "lot"), 7: () => undefined } },
   survNo: { label: "Survey / cadastre No.", kind: "code", src: { 1: fxG("title", "cadastre"), 0: fxG("plan", "cadastre"), 2: fxG("fnc", "cadastre"), 3: fxG("boundary", "cadastre"), 5: fxG("profile", "project_no"), 6: fxG("joint", "cadastre") } },
   // Survey symbol (Cad-843-D, Csd-12015) is the JSON's "cadastre" on every document: same sources as survNo, typed values shared (FX_TWIN).
@@ -1490,10 +1493,18 @@ const fxSame = (kind, a, b) => { if (kind === "location") { const x = String(a).
   if (kind === "decl") { const x = fxDecl(a), y = fxDecl(b); if (x && y) return Math.abs(x.deg - y.deg) <= 1 / 60 + 1e-9 && (x.ew === y.ew || x.deg === 0 || !x.ew || !y.ew); }
   if (kind === "tie") { const x = fxTieParse(a), y = fxTieParse(b); if (x && y) return XC._.bDiff(x.b, y.b) <= XC.TOL.min && Math.abs(x.d - y.d) <= 0.005; }
   if (kind === "sqm") { const x = parseFloat(String(a).replace(/,/g, "")), y = parseFloat(String(b).replace(/,/g, "")); if (!isNaN(x) && !isNaN(y)) return Math.abs(x - y) < 0.5; }
+  if (kind === "set") { const X = fxSet(a), Y = fxSet(b); if (X.bad || Y.bad) return false;
+    if (X.list.length && Y.list.length && (X.lead || Y.lead)) { const full = X.lead ? Y : X, lead = X.lead ? X : Y;
+      if (full.lead) return XC._.nName(X.list[0]) === XC._.nName(Y.list[0]) && X.etal === Y.etal; // both "LEAD, ET AL." forms
+      return XC._.nName(lead.list[0]) === XC._.nName(full.list[0]) && lead.etal === (full.list.length > 1); } }
   if (kind === "date") { const x = fxDates(a), y = fxDates(b); if (x.length && y.length) { const inR = (d, r) => d >= r[0] && d <= r[r.length - 1];
     if (x.length === 1 && y.length === 1) return x[0] === y[0]; if (x.length === 1) return inR(x[0], y); if (y.length === 1) return inR(y[0], x);
     return x[0] === y[0] && x[x.length - 1] === y[y.length - 1]; } }
   return fxNorm(kind, a) === fxNorm(kind, b); };
+// Owners in a value: a full list ("A; B; C", one name per row) or the lead form ("A, ET AL." / "A et al"). -> {list, lead, etal}
+const fxSet = v => { const s = String(fxRaw(v) ?? "").trim(), etal = /,?\s*ET\.?\s*AL\.?\s*$/i.test(s), list = s.replace(/,?\s*ET\.?\s*AL\.?\s*$/i, "").split(/\s*[;\n]\s*/).map(x => x.trim()).filter(Boolean);
+  // User, 2026-12-04: "when the co-owners name are there there should no be et al": names listed in full plus "et al." is wrong (bad).
+  return { list, etal, lead: list.length === 1, bad: etal && list.length > 1 }; };
 // Dates in a value, sorted, as YYYY-MM-DD in local time: "2026-07-10", "July 10, 2026", ranges "February 10 - March 27, 1989" and "February 10-27, 1989";
 // "... and approved on ..." is left out. A single date matches a range that holds it.
 const FX_MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
@@ -1533,6 +1544,7 @@ function fxCheck(s, di, text, D, key) {
   if (!res.shared) { res.status = here.v ? "Only on this document: no other document to compare with. Check it by hand." : "Only on this document. Type the value to keep it with the SR."; return res; }
   if (!here.v) { res.status = "No value for this document yet. Load its JSON (Cross-check tab) or type it."; return res; }
   if (here.unr) { res.status = "Unreadable on the scan: check the paper."; return res; }
+  if (f.kind === "set" && fxSet(here.v).bad) { res.v = "fail"; res.status = "The co-owners are named in full, so there should be no \"et al.\"."; res.note = `${f.label}: names listed and "et al." added (${here.v})`; return res; }
   res.near = []; others.forEach(o => { if (!o.v || o.unr) return; (fxSame(f.kind, here.v, o.v) ? res.agree : fxNear(f.kind, here.v, o.v) ? res.near : res.differ).push(o); });
   if (res.differ.length) { res.v = "fail"; res.status = `Differs from ${res.differ.map(o => FX_DOCS[o.di]).join(", ")}.`;
     res.note = f.kind === "td" ? "TD: " + res.differ.map(o => `vs ${FX_DOCS[o.di]}: ${fxTdDiff(here.v, o.v).slice(0, 4).join("; ")}`).join(" | ")
@@ -1609,11 +1621,93 @@ function fxTdBox(fx, off, editable, di) {
     return `<tr class="${bad ? "bad" : ""}"><td>${esc(p ? p.lab : (oth.find(o => o.rows[i]) || { rows: [] }).rows[i].lab)}</td>`
       + (p ? (p.ok ? `<td>${esc(fxFmtB(p.b))}</td><td class="num">${p.d.toFixed(2)}</td>` : `<td colspan="2" class="bad">Not understood: ${esc(p.raw)}</td>`) : `<td colspan="2" class="sub">not on this document</td>`) + cells + "</tr>"; }).join("");
   const tot = rows.filter(p => p.ok).reduce((t, p) => t + p.d, 0);
-  return `<div class="fx-here"><label>${esc(fx.label)} on this document</label>${inp}${src ? `<span class="sub">${src}</span>` : ""}${help}</div>`
+  const e2c = `<div class="fx-e2c"><button type="button" class="btn small" data-e2c="${di}" ${rows.some(p => p.ok) ? "" : "disabled"} title="Fill a copy of the E2C workbook (1241_E2C_light) with this document's TD, tie line and tie point, plus the title No., lot, survey symbol and area">Export to E2C Excel (.xlsm)</button></div>`;
+  return `<div class="fx-here"><label>${esc(fx.label)} on this document</label>${inp}${src ? `<span class="sub">${src}</span>` : ""}${help}${e2c}</div>`
     + (n ? `<div class="fx-tdwrap"><table class="fx-tab fx-tdv"><thead>${head}</thead><tbody>${body}</tbody></table><span class="sub">${rows.filter(p => p.ok).length} lines · perimeter ${tot.toFixed(2)} m</span></div>` : "")
     + `<div class="fx-res ${fx.v}">${fx.v === "pass" ? "✓ " : fx.v === "fail" ? "✗ " : ""}${esc(fx.status)}</div>`; }
 const fxEngList = (fx, eng) => { if (!eng.length) return ""; const sym = { pass: "✓", fail: "✗", warn: "!" }, list = eng.slice(0, 6);
   return `<div class="fx-eng"><span class="sub">${fx ? "Also computed" : "Computed"} from the JSON:</span><ul>${list.map(r => `<li class="${r.level}">${sym[r.level] || ""} ${esc(r.doc)}: ${esc(r.msg)}</li>`).join("")}${eng.length > 6 ? `<li class="sub">and ${eng.length - 6} more in the Cross-check tab</li>` : ""}</ul></div>`; };
+/* ---------- Export to E2C Excel (2026-12-04, user: "add here the export to e2c excel", on the TD box). Port of Title to Shapefile's
+   exportE2C (itself a port of SKILLS/scripts/e2c_fill.py): fills a copy of the clean E2C template (vendor/e2c-template.js) by editing
+   its sheet XML, so formulas, macros and styles are kept; Excel recalculates on open. Cells: Title Data B1 title No., B2 lot,
+   B5 survey symbol, B12 tie point, B13 area; E2C W16 title No. (text); row 19 tie line L dir, M DDMM, N distance x 100; BZ19 / CA19 tie
+   point N / E; rows 26-1003 L, M, N one row per TD line (old constants cleared). Values: this document's (typed, else JSON), and for
+   title No., lot, survey symbol and area the Title's when this document has none. Nothing is guessed: a bearing with seconds stops it.
+   The template and fflate sit in apps/vendor/ beside the app-hub copy; the public site leaves the template out (2026-11-16). ---------- */
+const E2C_FIRST = 26, E2C_LAST = 1003;
+const e2cRound = x => { const r = Math.round(x); return Math.abs(x % 1) === 0.5 && r % 2 !== 0 ? r - 1 : r; }; // Python round(): half to even
+const e2cLeg = (b, d, what) => { if (!b) throw new Error(`${what}: bearing not understood`);
+  const min = Math.round(b.min * 60) / 60; if (Math.abs(min - Math.round(min)) > 1e-6) throw new Error(`${what}: ${fxFmtB(b)} has seconds; E2C takes degrees and minutes only`);
+  const m = Math.round(min), dir = m === 0 ? (b.ns === "N" ? 8 : 2) : m === 5400 ? (b.ew === "E" ? 6 : 4) : ({ NE: 9, NW: 7, SE: 3, SW: 1 })[b.ns + b.ew];
+  return { dir, ddmm: m === 0 || m === 5400 ? 0 : Math.floor(m / 60) * 100 + m % 60, d100: e2cRound(d * 100) }; };
+const e2cColNum = s => [...s].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
+const e2cXmlEsc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const e2cVal = (v, forceText) => { if (v == null || String(v).trim() === "") return null; if (typeof v === "number") return { n: v };
+  const s = String(v).trim(); return !forceText && /^\d+(\.\d*)?$|^\d*\.\d+$/.test(s) ? { n: Number(s) } : { s }; };
+const e2cCell = (ref, attrs, val) => { const keep = (attrs.match(/\ss="\d+"/) || [""])[0]; if (!val) return `<c r="${ref}"${keep}/>`;
+  return "n" in val ? `<c r="${ref}"${keep}><v>${val.n}</v></c>` : `<c r="${ref}"${keep} t="inlineStr"><is><t xml:space="preserve">${e2cXmlEsc(val.s)}</t></is></c>`; };
+function e2cInsert(xml, ref, val) { const [, col, row] = ref.match(/^([A-Z]+)(\d+)$/), rm = new RegExp(`<row r="${row}"[^>]*?(?:/>|>([\\s\\S]*?)</row>)`).exec(xml);
+  if (!rm) throw new Error(`template has no row ${row} for ${ref}`); const rowXml = rm[0], cx = e2cCell(ref, "", val);
+  if (rowXml.endsWith("/>")) return xml.slice(0, rm.index) + rowXml.slice(0, -2) + ">" + cx + "</row>" + xml.slice(rm.index + rowXml.length);
+  let at = rowXml.length - 6; const re = /<c r="([A-Z]+)\d+"/g; let c; while ((c = re.exec(rowXml))) if (e2cColNum(c[1]) > e2cColNum(col)) { at = c.index; break; }
+  return xml.slice(0, rm.index) + rowXml.slice(0, at) + cx + rowXml.slice(at) + xml.slice(rm.index + rowXml.length); }
+function e2cEdit(xml, writes, clear) { const seen = new Set();
+  const out = xml.replace(/<c r="([A-Z]+)(\d+)"([^>]*?)(\/>|>([\s\S]*?)<\/c>)/g, (m, col, row, attrs, end, body) => { const ref = col + row;
+    if (writes.has(ref)) { seen.add(ref); return e2cCell(ref, attrs, writes.get(ref)); }
+    return clear && clear(col, +row) && !(body || "").includes("<f") ? e2cCell(ref, attrs, null) : m; });
+  return [...writes.keys()].filter(r => !seen.has(r) && writes.get(r)).reduce((x, ref) => e2cInsert(x, ref, writes.get(ref)), out); }
+function e2cSheets(files) { const dec = fflate.strFromU8, wb = dec(files["xl/workbook.xml"]), rels = dec(files["xl/_rels/workbook.xml.rels"]), out = {};
+  for (const m of wb.matchAll(/<sheet\b[^>]*?name="([^"]+)"[^>]*?r:id="([^"]+)"/g)) {
+    const t = new RegExp(`<Relationship\\b[^>]*?(?:Id="${m[2]}"[^>]*?Target="([^"]+)"|Target="([^"]+)"[^>]*?Id="${m[2]}")`).exec(rels);
+    const target = (t[1] || t[2]).replace(/^\//, ""); out[m[1].replace(/&amp;/g, "&")] = target.startsWith("xl/") ? target : "xl/" + target; }
+  return out; }
+function e2cRead(xml, ref) { const m = new RegExp(`<c r="${ref}"([^>]*?)(?:/>|>([\\s\\S]*?)</c>)`).exec(xml); if (!m || !m[2]) return null;
+  const t = m[2].match(/<t[^>]*>([\s\S]*?)<\/t>/), v = m[2].match(/<v>([\s\S]*?)<\/v>/);
+  if (/t="inlineStr"/.test(m[1]) && t) return t[1].replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+  return v && v[1] !== "" ? Number(v[1]) : null; }
+const e2cScript = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const el = document.createElement("script"); el.src = src;
+  el.onload = () => ok() ? res() : rej(new Error(`${src} loaded but did not set up`)); el.onerror = () => rej(new Error(`${src} is missing`)); document.head.appendChild(el); });
+async function e2cLoad() {
+  try { await e2cScript("vendor/fflate.js", () => !!window.fflate); await e2cScript("vendor/e2c-template.js", () => !!window.ACE_E2C_TEMPLATE); }
+  catch (e) { throw new Error(`The E2C template is not on this copy of SR Desk (${e.message}). Use the office PC copy (outputs/app-hub, or the offline package), where apps/vendor holds it; the public site leaves it out.`); }
+  const bin = atob(window.ACE_E2C_TEMPLATE.b64), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b; }
+// What goes into the workbook, from the SR: {cells: {title: Map, e2c: Map}, lines, name, notes}
+function e2cPlan(s, di) {
+  const D = fxDocs(s.seq), pick = key => { if (!FX_FIELDS[key]) return ""; const vs = fxValues(s, key, D), mine = vs.find(x => String(x.di) === String(di)), t = vs.find(x => String(x.di) === "1");
+    return (mine && mine.v && !mine.unr ? mine.v : "") || (t && t.v && !t.unr ? t.v : ""); };
+  const mine = key => { const v = fxValues(s, key, D).find(x => String(x.di) === String(di)); return v && v.v && !v.unr ? v.v : ""; };
+  const rows = fxTdParse(mine("td")), bad = rows.filter(p => !p.ok);
+  if (!rows.length) throw new Error("No TD lines on this document yet.");
+  if (bad.length) throw new Error(`TD line(s) not understood: ${bad.map(p => `${p.lab} "${p.raw}"`).join("; ")}`);
+  if (rows.length > E2C_LAST - E2C_FIRST + 1) throw new Error(`More than ${E2C_LAST - E2C_FIRST + 1} lines.`);
+  const legs = rows.map(p => e2cLeg(p.b, p.d, `Line ${p.lab}`)), notes = [];
+  const tieV = mine("tie") || pick("tie"), tieP = tieV ? fxTieParse(tieV) : null, tie = tieP ? e2cLeg(tieP.b, tieP.d, "Tie line") : null;
+  if (!tie) notes.push("no tie line: E2C row 19 left blank");
+  const pt = fxPtParse(mine("tiePt") || pick("tiePt")); if (isNaN(pt.n)) notes.push("no tie point N / E: BZ19 / CA19 left blank");
+  const titleNo = pick("titleNo"), lot = pick("lot"), sym = pick("survSym"), area = parseFloat(String(pick("area")).replace(/,/g, ""));
+  const tw = new Map([["B1", e2cVal(titleNo)], ["B2", e2cVal(lot)], ["B5", e2cVal(sym)], ["B12", e2cVal(pt.name)], ["B13", isNaN(area) ? null : { n: area }]]);
+  const ew = new Map([["W16", titleNo ? { s: titleNo } : null], ["L19", tie ? { n: tie.dir } : null], ["M19", tie ? { n: tie.ddmm } : null], ["N19", tie ? { n: tie.d100 } : null],
+    ["BZ19", isNaN(pt.n) ? null : { n: pt.n }], ["CA19", isNaN(pt.e) ? null : { n: pt.e }]]);
+  legs.forEach((l, i) => { const r = E2C_FIRST + i; ew.set("L" + r, { n: l.dir }); ew.set("M" + r, { n: l.ddmm }); ew.set("N" + r, { n: l.d100 }); });
+  const safe = x => String(x || "").replace(/[\\/:*?"<>|]+/g, "-").trim(), base = [lot ? "LOT" + safe(lot).replace(/^LOT\s*/i, "") : "", safe(titleNo), FX_DOCS[di].replace(/[^A-Za-z]+/g, "")].filter(Boolean).join("_");
+  return { tw, ew, lines: legs.length, notes, name: `${base || "SR" + s.seq}_E2C.xlsm` }; }
+function e2cBuild(plan, tpl) { const files = fflate.unzipSync(tpl), order = Object.keys(files), sp = e2cSheets(files), dec = fflate.strFromU8, enc = fflate.strToU8;
+  if (!sp["Title Data"] || !sp["E2C"]) throw new Error("The template has no Title Data or E2C sheet.");
+  files[sp["Title Data"]] = enc(e2cEdit(dec(files[sp["Title Data"]]), plan.tw, null));
+  files[sp["E2C"]] = enc(e2cEdit(dec(files[sp["E2C"]]), plan.ew, (col, row) => row >= E2C_FIRST && row <= E2C_LAST && ["A", "B", "L", "M", "N"].includes(col)));
+  const zipped = fflate.zipSync(Object.fromEntries(order.map(k => [k, files[k]])), { level: 6 }), back = fflate.unzipSync(zipped), errs = [];
+  const check = (part, w, sheet) => { const x = dec(back[part]); for (const [ref, v] of w) { const got = e2cRead(x, ref), want = v == null ? null : ("n" in v ? v.n : v.s);
+    if (!(got === want || (typeof got === "number" && typeof want === "number" && Math.abs(got - want) < 1e-9))) errs.push(`${sheet}!${ref}: wrote ${JSON.stringify(want)}, read ${JSON.stringify(got)}`); } };
+  check(sp["Title Data"], plan.tw, "Title Data"); check(sp["E2C"], plan.ew, "E2C");
+  if (!back["xl/vbaProject.bin"]) errs.push("macros (vbaProject.bin) missing");
+  return { bytes: zipped, errs }; }
+async function e2cExport(seq, di, btn) { const label = btn.textContent; btn.disabled = true; btn.textContent = "Filling the E2C workbook…";
+  try { const plan = e2cPlan(sr(seq), di), tpl = await e2cLoad(), r = e2cBuild(plan, tpl);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([r.bytes], { type: "application/vnd.ms-excel.sheet.macroEnabled.12" })); a.download = plan.name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast(r.errs.length ? `E2C saved, but the read-back found: ${r.errs.slice(0, 2).join("; ")}` : `${plan.name} saved to Downloads: ${plan.lines} lines${plan.notes.length ? "; " + plan.notes.join("; ") : ""}. Excel recalculates it on open.`); }
+  catch (e) { toast(e.message); }
+  btn.disabled = false; btn.textContent = label; }
 /* ---------- Check patterns (2026-12-04, user: "build all"). Each check gets the screen that suits it:
    A field list (one row per place on the document, a mark per row; the item's answer follows the rows), B one value against the
    other documents (fxBox), C line tables (TD, tie, coordinates), D calculations (sums, areas, award limit, dates), E rows (lots),
@@ -1713,6 +1807,25 @@ function calcSum(s, di, j, off, editable) { // boundary line = the sum of the su
   return `<div class="calc"><textarea class="fx-in fx-td" data-calc="${di}|${j}|rows" rows="${Math.max(3, rows.length + 1)}" spellcheck="false" ${roAttr(off, editable)} placeholder="One boundary line per row: line: parts = written&#10;1-2: 45.20 + 30.11 + 50.00 = 125.31">${esc(c.rows || "")}</textarea>
     ${rows.length ? `<table class="fx-tab calc-t"><tbody>${rows.map(r => `<tr class="${r.ok === false ? "bad" : ""}"><td>${esc(r.lab || "Line")}</td><td>${r.parts.map(x => fmtN(x)).join(" + ")} = <b>${fmtN(r.sum)}</b></td><td class="num">${isNaN(r.w) ? "no written figure" : "written " + fmtN(r.w)}</td><td class="mk">${okMk(r.ok)}</td></tr>`).join("")}</tbody></table>` : ""}
     ${resLine(v, !rows.length ? "Type each boundary line crossed by subdivision lines with its parts." : bad.length ? `${bad.length} line(s) do not add up: ${bad.map(r => r.lab).join(", ")}` : v ? "Every boundary line adds up." : "Add the written distance after \"=\".")}</div>`; }
+// Boundary line distances printed on the plan (2026-12-04, user: "I will input for example 5-1 234.37 ... check it against the TD filled
+// in from the title TD"): one row per boundary line, "line distance"; each is checked against that line of the title's TD (typed, else JSON).
+function bdryRows(s, di, j) { const c = jget(s, di, "calc." + j), D = fxDocs(s.seq), tv = (fxValues(s, "td", D).find(x => String(x.di) === "1") || {}).v || "", td = fxTdParse(tv);
+  const key = l => String(l).replace(/\s/g, ""), rev = l => key(l).split("-").reverse().join("-");
+  const rows = String(c.rows || "").split("\n").map(r => r.trim()).filter(Boolean).map(raw => { const m = raw.replace(/(\d),(\d)/g, "$1$2").match(/^(\d+\s*-\s*\d+)\s*[:=]?\s*(\d+(?:\.\d+)?)/);
+    if (!m) return { raw, lab: "", ok: false, msg: "not understood: type the line, then the distance (5-1 234.37)" };
+    const lab = key(m[1]), d = +m[2], t = td.find(p => p.ok && (key(p.lab) === lab || key(p.lab) === rev(lab)));
+    if (!td.length) return { raw, lab, d, ok: null, msg: "no title TD yet" };
+    if (!t) return { raw, lab, d, ok: false, msg: `the title TD has no line ${lab}` };
+    return { raw, lab, d, t: t.d, ok: Math.abs(d - t.d) < 0.005, msg: "" }; });
+  return { c, rows, td }; }
+function calcBdry(s, di, j, off, editable) { const { c, rows, td } = bdryRows(s, di, j), bad = rows.filter(r => r.ok === false), v = !rows.some(r => r.ok !== null) ? "" : bad.length ? "fail" : "pass";
+  return `<div class="calc"><div class="fx-here"><label>Boundary line distances printed on the plan</label><textarea class="fx-in fx-td" data-calc="${di}|${j}|rows" rows="${Math.max(3, rows.length + 1)}" spellcheck="false" ${roAttr(off, editable)} placeholder="One boundary line per row: line distance&#10;5-1 234.37">${esc(c.rows || "")}</textarea>
+    <span class="sub">Checked against the title's TD (check 1.12): ${td.length ? `${td.filter(p => p.ok).length} lines` : "not typed or loaded yet"}.</span></div>
+    ${rows.length ? `<table class="fx-tab calc-t"><thead><tr><th>Line</th><th>On the plan</th><th>Title TD</th><th></th></tr></thead><tbody>${rows.map(r => `<tr class="${r.ok === false ? "bad" : ""}"><td>${esc(r.lab || r.raw)}</td><td class="num">${r.d === undefined ? "" : fmtN(r.d)}</td><td class="num">${r.t === undefined ? `<span class="sub">${esc(r.msg)}</span>` : fmtN(r.t)}</td><td class="mk">${okMk(r.ok)}</td></tr>`).join("")}</tbody></table>` : ""}
+    ${resLine(v, !rows.length ? "Type each boundary line crossed by subdivision lines and the distance printed for it." : !td.length ? "Type or load the title's TD (check 1.12) to compare." : bad.length ? bdryNote(bad) : "Every distance agrees with the title's TD.")}</div>`; }
+const bdryNote = bad => "Differs from the title TD: " + bad.map(r => r.t === undefined ? `${r.lab || r.raw}: ${r.msg}` : `${r.lab} ${fmtN(r.d)} vs ${fmtN(r.t)}`).join("; ");
+function bdryResult(s, di, j) { const { rows } = bdryRows(s, di, j), bad = rows.filter(r => r.ok === false);
+  return !rows.some(r => r.ok !== null) ? null : bad.length ? { v: "fail", note: bdryNote(bad) } : { v: "pass", note: "" }; }
 function sumResult(s, di, j) { const c = jget(s, di, "calc." + j); if (!c.rows) return null; const bad = [], any = String(c.rows).split("\n").filter(r => r.includes("=")).map(r => { const [l, rt] = r.split("="), ps = (l.replace(/^\s*[\w-]+\s*:/, "").replace(/(\d),(\d)/g, "$1$2").match(/\d+(?:\.\d+)?/g) || []).map(Number), sum = ps.reduce((a, b) => a + b, 0), w = numOf(rt);
   if (!isNaN(w) && Math.abs(sum - w) >= 0.005) bad.push(`${(l.match(/^\s*([\w-]+)\s*:/) || [])[1] || "line"}: ${fmtN(sum)} vs written ${fmtN(w)}`); return 1; });
   return !any.length ? null : bad.length ? { v: "fail", note: "Sum of the parts: " + bad.join("; ") } : { v: "pass", note: "" }; }
@@ -1781,10 +1894,37 @@ function lotsResult(s, di, D, mode) { const L = lotsCompare(s, di, D); if (!L.ro
   const notes = []; L.rows.forEach((r, i) => L.oth.forEach((o, k) => { const x = L.cells[i][k]; if (x.ok === false) notes.push(`${r.lot} vs ${FX_DOCS[o.di]}: ${x.t}`); })); L.extra.forEach(x => notes.push(`${FX_DOCS[x.di]} also lists ${x.lots.join(", ")}`));
   if (!L.oth.length) return null; return notes.length ? { v: "fail", note: notes.slice(0, 5).join("; ") } : L.cells.flat().some(x => x.ok) ? { v: "pass", note: "" } : null; }
 
+/* ---- Conformity summary (2026-12-04, user: "all the check at the end should be a summary of checks with other documents to see which
+   are the ok and with discrepancy"). The closing "Entries should conform ..." item of the Plan, Title and LDC lists every field this
+   document shares with another one, with ✓ / ✗ / ≈ per document; nothing is typed here (each field is typed at its own check). ---- */
+function confRows(s, di, D) { const seen = new Set(), rows = [];
+  Object.keys(FX_FIELDS).forEach(k => { const f = FX_FIELDS[k]; if (!(di in f.src) || !fxShared(k) || seen.has(k) || seen.has(FX_TWIN[k])) return;
+    seen.add(k); const r = fxCheck(s, di, "", D, k); if (r) rows.push(r); });
+  return rows; }
+function confShort(kind, v) { if (!v) return ""; if (kind === "td") { const n = fxTdParse(v).length; return `${n} line${n === 1 ? "" : "s"}`; } const t = String(v).replace(/\n/g, "; "); return t.length > 48 ? t.slice(0, 46) + "…" : t; }
+function confBox(s, di, j, t, off, ed, D) { D = D || fxDocs(s.seq); const rows = confRows(s, di, D);
+  const docs = [...new Set(rows.flatMap(r => r.others.map(o => String(o.di))))].sort((a, b) => (a === "R") - (b === "R") || (+a) - (+b));
+  const mark = (r, d) => { const o = r.others.find(x => String(x.di) === d); if (!o) return `<td class="mk"></td>`;
+    const st = !r.here.v || r.here.unr ? "" : !o.v ? "·" : o.unr ? "?" : r.agree.includes(o) ? "✓" : r.differ.includes(o) ? "✗" : (r.near || []).includes(o) ? "≈" : "";
+    const tip = (o.v ? o.v : "no value") + " · open it on the " + FX_DOCS[d];
+    return `<td class="mk ${st === "✗" ? "bad" : st === "✓" ? "ok" : ""}"><button type="button" class="fx-go" data-fxgo="${d}|${r.key}" title="${esc(tip)}">${st || "·"}</button></td>`; };
+  const cls = r => r.differ.length ? "bad" : "";
+  const res = r => !r.here.v ? "no value here" : r.here.unr ? "unreadable" : r.differ.length ? "discrepancy" : (r.near || []).length ? "spelling: check" : r.agree.length ? "OK" : "nothing to compare";
+  const body = rows.map(r => `<tr class="${cls(r)}"><td>${esc(r.label)}</td><td title="${esc(r.here.v)}">${esc(confShort(r.kind, r.here.v)) || `<span class="sub">—</span>`}</td>${docs.map(d => mark(r, d)).join("")}<td class="${r.differ.length ? "bad" : ""}">${esc(res(r))}</td></tr>`).join("");
+  const sum = confResult(s, di, D), ok = rows.filter(r => !r.differ.length && r.agree.length).length, bad = rows.filter(r => r.differ.length).length, open = rows.length - ok - bad;
+  const head = `<tr><th>Field</th><th>This document</th>${docs.map(d => `<th class="mkh">${esc(FX_DOCS[d])}</th>`).join("")}<th>Result</th></tr>`;
+  return `<div class="fx-here"><label>Summary against the other documents</label><span class="sub">${ok} OK · ${bad} with discrepancy · ${open} not compared yet (no value on one side). ✓ agrees · ✗ differs · ≈ spelled differently · · no value. Click a mark to open that field.</span></div>`
+    + `<div class="fx-tdwrap"><table class="fx-tab fx-tdv conf-t"><thead>${head}</thead><tbody>${body}</tbody></table></div>`
+    + `<div class="fx-res ${sum ? sum.v : ""}">${sum ? (sum.v === "pass" ? "✓ Every compared field agrees." : "✗ " + esc(sum.note)) : "Nothing to compare yet: load the JSON or type the fields at their own checks."}</div>`; }
+function confResult(s, di, D) { const rows = confRows(s, di, D || fxDocs(s.seq)), bad = rows.filter(r => r.differ.length);
+  if (bad.length) return { v: "fail", note: (+di === 1 ? "Unless certified on the field notes cover: " : "") + bad.map(r => r.note || `${r.label} differs`).slice(0, 6).join(" | ") };
+  return rows.some(r => r.agree.length) && !rows.some(r => (r.near || []).length) ? { v: "pass", note: "" } : null; }
 /* ---- Which items use which pattern (LRA guide: 0 plan, 1 title, 2 field notes, 3 LDC, 4 ref. LDC/LDS, 5 profile, 6 joint cert., 7 award limit) ---- */
 const PAT = {
   "3|Northing, Easting": { box: neBox, suggest: neSuggest },
   "0|Sublots technical description": { box: subTdBox, suggest: subTdSuggest },
+  "0|Print distance of boundary line traversed by subdivision lines in black ink": { box: (s, di, j, t, off, ed) => calcBdry(s, di, j, off, ed), suggest: (s, di, j) => bdryResult(s, di, j) },
+  "0|Print distance of boundary line traversed by subdivision lines in red ink": { box: (s, di, j, t, off, ed) => calcBdry(s, di, j, off, ed), suggest: (s, di, j) => bdryResult(s, di, j) },
   "0|Check summation of distances of bdry. lines traversed by subd. lines": { box: (s, di, j, t, off, ed) => calcSum(s, di, j, off, ed), suggest: (s, di, j) => sumResult(s, di, j) },
   "3|Area": { box: (s, di, j, t, off, ed, D) => calcArea(s, di, j, off, ed, D), suggest: (s, di, j, D) => { const h = document.createElement("div"); h.innerHTML = calcArea(s, di, j, true, false, D); const r = h.querySelector(".fx-res"); return r && /pass|fail/.test(r.className) ? { v: r.classList.contains("fail") ? "fail" : "pass", note: r.classList.contains("fail") ? r.textContent.replace(/^✗ /, "") : "" } : null; } },
   "5|Check summation of aggregate area": { box: (s, di, j, t, off, ed, D) => calcAggregate(s, di, j, off, ed, D), suggest: aggResult },
@@ -1793,7 +1933,10 @@ const PAT = {
   "2|Date notarized": { box: (s, di, j, t, off, ed, D) => calcDate(s, di, j, t, off, ed, D), suggest: (s, di, j, D) => { const r = dateCheck(s, di, j, "Date notarized", D); return r.v ? { v: r.v, note: r.v === "fail" ? "Date notarized: " + r.msg : "" } : null; } },
   "0|Sublots: Lot No. and area": { box: (s, di, j, t, off, ed, D) => lotsBox(s, di, j, t, off, ed, D), suggest: (s, di, j, D) => lotsResult(s, di, D) },
   "5|Lot no., claimants, land use & area should conform with plan, title & ldc": { box: (s, di, j, t, off, ed, D) => lotsBox(s, di, j, t, off, ed, D), suggest: (s, di, j, D) => lotsResult(s, di, D) },
-  "5|Check status (carpable, non-carpable)": { box: (s, di, j, t, off, ed, D) => lotsBox(s, di, j, t, off, ed, D, "status"), suggest: (s, di, j, D) => lotsResult(s, di, D, "status") }
+  "5|Check status (carpable, non-carpable)": { box: (s, di, j, t, off, ed, D) => lotsBox(s, di, j, t, off, ed, D, "status"), suggest: (s, di, j, D) => lotsResult(s, di, D, "status") },
+  "0|Entries should conform with title, profile and ldc": { box: confBox, suggest: (s, di, j, D) => confResult(s, di, D) },
+  "1|Entries should conform with plan, otherwise certify on field notes cover": { box: confBox, suggest: (s, di, j, D) => confResult(s, di, D) },
+  "3|Entries should conform with plan": { box: confBox, suggest: (s, di, j, D) => confResult(s, di, D) }
 };
 const patOf = (s, di, t) => s.route === "LRA" ? PAT[`${di}|${t}`] || null : null;
 // What kind of screen an item gets: "pat" (C, D, E above), "fx" (B, and the C items kept in FX_ITEM), "parts" (A / F), "auto" (engine notes only), "".
@@ -1832,6 +1975,7 @@ function fxJump(seq, di, key) { const s = sr(seq), j = fxHome(s, +di, key), g = 
 // Live handlers for the pattern boxes (bound with the rest of the SR panel).
 function patBind(root, seq) {
   root.querySelectorAll("[data-fxgo]").forEach(b => b.onclick = e => { e.preventDefault(); const [di, key] = b.dataset.fxgo.split("|"); fxJump(seq, di, key); });
+  root.querySelectorAll("[data-e2c]").forEach(b => b.onclick = e => { e.preventDefault(); e2cExport(seq, b.dataset.e2c, b); });
   root.querySelectorAll("[data-parts]").forEach(box => { const [di, j] = box.dataset.parts.split("|").map(Number), st = () => jget(sr(seq), di, "parts." + j);
     box.querySelectorAll("[data-pm]").forEach(b => b.onclick = () => { const m = st(), id = b.dataset.pm, row = box.querySelector(`.pt-row[data-rg="${id}"] [data-pid]`);
       m[id] = m[id] || {}; m[id].m = m[id].m === b.dataset.mv ? "" : b.dataset.mv; if (row) m[id].v = row.value.trim(); if (!m[id].m && !m[id].v) delete m[id]; partsSave(seq, di, j, m); });
