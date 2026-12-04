@@ -89,6 +89,7 @@ form.compose .btn{height:40px}
 .dlg h2{font-size:16px;margin:0 0 4px}
 .dlg p{margin:0 0 12px;font-size:12.5px;color:var(--muted)}
 .dlg label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:500;margin-bottom:12px}
+.dlg label[hidden]{display:none}
 .dlg select,.dlg input[type=file]{border:1px solid var(--line);border-radius:8px;background:var(--field);padding:7px 9px;font-size:14px}
 .dlg .row{display:flex;gap:8px;justify-content:flex-end}
 .xfers{position:fixed;right:16px;bottom:76px;display:flex;flex-direction:column;gap:8px;z-index:20;width:min(360px,calc(100% - 32px))}
@@ -144,10 +145,11 @@ form.compose .btn{height:40px}
 <div class="xfers" id="xfers" aria-live="polite"></div>
 <div class="dlg" id="fdlg" hidden role="dialog" aria-modal="true" aria-labelledby="fdlgT">
   <form class="box" id="fform">
-    <h2 id="fdlgT">Send files</h2>
+    <h2 id="fdlgT">Send files or a folder</h2>
     <p>The files go straight from this computer to theirs and are saved there automatically, in the folder they chose. The files never go to the app or Google; only their names and sizes pass through to connect you. Both of you need Chatroom open until it finishes.</p>
     <label>To<select id="fTo" required></select></label>
-    <label>Files (pick one or several)<input type="file" id="fFile" multiple required></label>
+    <label>Files (pick one or several)<input type="file" id="fFile" multiple></label>
+    <label id="fDirL">Or a whole folder, with its subfolders<input type="file" id="fDir" webkitdirectory multiple></label>
     <div class="row"><button class="btn" type="button" id="fCancel">Cancel</button><button class="btn primary" type="submit">Send</button></div>
   </form>
 </div>
@@ -424,11 +426,26 @@ async function freeFile(dir, name) {
   throw new Error("Too many files named " + clean);
 }
 
+// Folders: each file of a picked folder carries its path inside it ("Plans/Lot 5/plan.pdf"); the receiver
+// rebuilds the folders. A path is cleaned of drive letters, "..", "." and characters Windows refuses.
+const segClean = s => String(s).replace(/[\\:*?"<>|\x00-\x1f]/g, "_").replace(/^[.\s]+|[.\s]+$/g, "").slice(0, 120);
+function cleanPath(p) {
+  const segs = String(p || "").split(/[\\/]+/).map(segClean).filter(Boolean).slice(-30);
+  return segs.length > 1 ? segs.join("/") : "";
+}
+// The one folder every file sits in, if they all came from one picked folder.
+function topOf(files) {
+  const t = files.length && files[0].path ? files[0].path.split("/")[0] : "";
+  return t && files.every(f => f.path && f.path.split("/")[0] === t) ? t : "";
+}
+const xfName = files => { const t = topOf(files); return t ? "folder " + t + " (" + plural(files.length, "file") + ")" : files.length === 1 ? files[0].name : plural(files.length, "file"); };
+const shown = f => f.saved || f.path || f.name;
+
 // Sender
 async function startSend(to, files) {
   const sid = "tx-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  const list = files.map(f => ({ name: f.name, size: f.size, type: f.type || "" }));
-  const x = xf[sid] = { sid, dir: "out", peer: to, files: list, blobs: files, name: files.length === 1 ? files[0].name : plural(files.length, "file"), size: list.reduce((a, f) => a + f.size, 0), done: 0, cur: 0, status: "connecting", text: "", t0: Date.now() };
+  const list = files.map(f => { const o = { name: f.name, size: f.size, type: f.type || "" }, p = cleanPath(f.webkitRelativePath); if (p) o.path = p; return o; });
+  const x = xf[sid] = { sid, dir: "out", peer: to, files: list, blobs: files, name: xfName(list), size: list.reduce((a, f) => a + f.size, 0), done: 0, cur: 0, status: "connecting", text: "", t0: Date.now() };
   renderXf();
   try {
     const pc = x.pc = new RTCPeerConnection(ICE), ch = x.ch = pc.createDataChannel("file", { ordered: true });
@@ -440,7 +457,9 @@ async function startSend(to, files) {
     await iceDone(pc);
     if (x.status !== "connecting") return;   // cancelled meanwhile
     // name / size / type stay for a Chatroom page from before several files could go in one transfer.
-    await signal(to, "offer", sid, JSON.stringify({ sdp: pc.localDescription.sdp, name: x.name, size: x.size, type: files.length === 1 ? list[0].type : "", files: list }));
+    const offer = JSON.stringify({ sdp: pc.localDescription.sdp, name: x.name, size: x.size, type: files.length === 1 ? list[0].type : "", files: list });
+    if (offer.length > 59000) return endXf(x, "failed", "Too many files or names too long for one transfer. Send the folder in smaller parts.");
+    await signal(to, "offer", sid, offer);
     x.status = "waiting"; renderXf(); sigLoop();
     setTimeout(() => { if (x.status === "waiting") { signal(to, "cancel", sid).catch(() => {}); endXf(x, "failed", to + "'s Chatroom did not answer in 3 minutes. It may be closed."); } }, OFFER_LIFE);
   } catch (e) { endXf(x, "failed", e.message || "Could not start the transfer"); }
@@ -469,9 +488,9 @@ async function pump(x) {
 // Saved on the other side: notice here, and a line in the direct message so both have a record of what was sent.
 function sentOk(x) {
   if (!live(x)) return;
-  const n = x.files.length, names = x.files.map(f => f.name).join(", ");
+  const n = x.files.length, top = topOf(x.files), names = top ? "folder " + top : x.files.map(f => f.name).join(", ");
   endXf(x, "done", (n === 1 ? "Saved" : plural(n, "file") + " saved") + " on " + x.peer + "'s computer");
-  toast(n === 1 ? x.files[0].name + " was sent to " + x.peer : plural(n, "file") + " were sent to " + x.peer);
+  toast(top ? "Folder " + top + " (" + plural(n, "file") + ") was sent to " + x.peer : n === 1 ? x.files[0].name + " was sent to " + x.peer : plural(n, "file") + " were sent to " + x.peer);
   if (state.me) {
     let text = "Sent " + (n === 1 ? "a file" : plural(n, "file")) + " (" + fmtSize(x.size) + ") straight to your computer: " + names;
     if (text.length > 1990) text = text.slice(0, 1985) + " …";
@@ -514,20 +533,49 @@ async function accept(x) {
 function beginFile(x, i) {
   if (i !== x.cur + 1 || i >= x.files.length) return endXf(x, "failed", "The files came out of order. Ask " + x.peer + " to send them again.");
   x.cur = i; x.curDone = 0; x.parts = null;
-  if (x.toDir) q(x, async () => { const h = await freeFile(x.toDir, x.files[i].name); x.w = await h.createWritable(); x.files[i].saved = h.name; });
+  if (x.toDir) q(x, async () => {
+    const f = x.files[i], segs = f.path ? f.path.split("/") : [], d = await subDir(x, segs.slice(0, -1));
+    const h = await freeFile(d.h, f.name); x.w = await h.createWritable(); f.saved = d.at ? d.at + "/" + h.name : h.name;
+  });
   else x.parts = [];
+}
+// The folder a file goes in, made if missing. The top folder of a transfer gets a free name
+// ("Plans", then "Plans (1)" …) so a second sending of the same folder never mixes with the first.
+async function subDir(x, segs) {
+  if (!segs.length) return { h: x.toDir, at: "" };
+  x.dirs = x.dirs || {};
+  const key = segs.join("/");
+  if (x.dirs[key]) return x.dirs[key];
+  let d;
+  if (segs.length === 1) {
+    for (let k = 0; k < 500 && !d; k++) {
+      const nm = k ? segs[0] + " (" + k + ")" : segs[0];
+      try { await x.toDir.getDirectoryHandle(nm); continue; }   // taken by a folder: try the next name
+      catch (e) {
+        if (e && e.name === "TypeMismatchError") continue;      // taken by a file
+        if (!(e && e.name === "NotFoundError")) throw e;
+      }
+      d = { h: await x.toDir.getDirectoryHandle(nm, { create: true }), at: nm };
+    }
+    if (!d) throw new Error("Too many folders named " + segs[0]);
+  } else {
+    const up = await subDir(x, segs.slice(0, -1)), nm = segs[segs.length - 1];
+    d = { h: await up.h.getDirectoryHandle(nm, { create: true }), at: up.at + "/" + nm };
+  }
+  return x.dirs[key] = d;
 }
 function endFile(x) {
   const f = x.files[x.cur];
   if (!f || x.curDone !== f.size) return endXf(x, "failed", (f ? f.name : "A file") + " came incomplete (" + fmtSize(x.curDone || 0) + " of " + fmtSize(f ? f.size : 0) + "). Not saved.");
   if (x.parts) {
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(x.parts, { type: f.type || "application/octet-stream" })); a.download = f.name;
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(x.parts, { type: f.type || "application/octet-stream" })); a.download = f.path ? f.path.split("/").join(" - ") : f.name;   // Downloads cannot hold folders: the path goes in the name
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     x.parts = null; x.saved++;
   } else q(x, async () => { await x.w.close(); x.w = null; x.saved++; renderXf(); });
   if (x.cur === x.files.length - 1) q(x, () => {
     try { x.ch.send("ok"); } catch (e) {}
-    const n = x.files.length, msg = (n === 1 ? x.files[0].name : plural(n, "file")) + " from " + x.peer + " saved in " + x.where;
+    const n = x.files.length, top = x.toDir && x.dirs && x.dirs[topOf(x.files)];
+    const msg = (topOf(x.files) ? "Folder " + (top ? top.at : topOf(x.files)) + " (" + plural(n, "file") + ")" : n === 1 ? x.files[0].name : plural(n, "file")) + " from " + x.peer + " saved in " + x.where;
     setTimeout(() => { endXf(x, "done", msg); toast(msg); if (!seen()) document.title = (n === 1 ? "File" : plural(n, "file")) + " from " + x.peer + " · Chatroom"; }, 300);
   });
 }
@@ -544,9 +592,9 @@ function onSignals(p) {
     if (s.kind === "offer" && !x) {
       if (p.sig_now - s.n > OFFER_LIFE) return;   // old offer from before this page opened
       let m = {}; try { m = JSON.parse(s.data); } catch (e) { return; }
-      const one = f => ({ name: String(f.name || "file").slice(0, 200), size: Math.max(0, Math.floor(Number(f.size) || 0)), type: String(f.type || "").slice(0, 100) });
+      const one = f => { const o = { name: String(f.name || "file").slice(0, 200), size: Math.max(0, Math.floor(Number(f.size) || 0)), type: String(f.type || "").slice(0, 100) }, p = cleanPath(f.path); if (p) o.path = p; return o; };
       const files = Array.isArray(m.files) && m.files.length ? m.files.slice(0, MAX_FILES).map(one) : [one(m)];
-      const nx = xf[s.sid] = { sid: s.sid, dir: "in", peer: s.from, files, name: files.length === 1 ? files[0].name : plural(files.length, "file"), size: files.reduce((a, f) => a + f.size, 0), sdp: String(m.sdp || ""), done: 0, status: "ask", seen: Date.now() - Math.max(0, p.sig_now - s.n) };
+      const nx = xf[s.sid] = { sid: s.sid, dir: "in", peer: s.from, files, name: xfName(files), size: files.reduce((a, f) => a + f.size, 0), sdp: String(m.sdp || ""), done: 0, status: "ask", seen: Date.now() - Math.max(0, p.sig_now - s.n) };
       if (!state.rxAsk) accept(nx);   // automatic: no Save click needed
       else if (!seen()) document.title = "File from " + s.from + " · Chatroom";
     } else if (x && x.peer === s.from) {
@@ -582,7 +630,7 @@ function renderXf() {
       confirm: "Sent. Waiting for " + x.peer + "'s computer to save it…"
     }[x.status] || x.text;
     const cls = x.status === "done" ? " ok" : ["failed", "declined", "cancelled"].includes(x.status) ? " bad" : "";
-    const names = n > 1 ? `<ul>${x.files.slice(0, 5).map(f => `<li title="${esc(f.saved || f.name)}">${esc(f.saved || f.name)} · ${fmtSize(f.size)}</li>`).join("")}${n > 5 ? `<li>and ${n - 5} more</li>` : ""}</ul>` : "";
+    const names = n > 1 ? `<ul>${x.files.slice(0, 5).map(f => `<li title="${esc(shown(f))}">${esc(shown(f))} · ${fmtSize(f.size)}</li>`).join("")}${n > 5 ? `<li>and ${n - 5} more</li>` : ""}</ul>` : "";
     const btns = x.status === "ask" ? `<button class="btn sm" data-xno="${esc(x.sid)}">Decline</button><button class="btn sm primary" data-xok="${esc(x.sid)}">Save to this computer</button>`
       : live(x) ? `<button class="btn sm" data-xcancel="${esc(x.sid)}">Cancel</button>` : `<button class="btn sm ghost" data-xclose="${esc(x.sid)}">Close</button>`;
     return `<div class="xf${cls}"><div class="fn" title="${esc(x.name)}">${out ? "To " + esc(x.peer) + ": " : "From " + esc(x.peer) + ": "}${esc(x.name)}</div>${names}<div class="st">${esc(st)}</div>${["sending", "receiving"].includes(x.status) ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ""}<div class="row">${btns}</div></div>`;
@@ -601,17 +649,18 @@ $("fileBtn").addEventListener("click", () => {
   const list = others();
   if (!list.length) return toast("No other members to send to yet.");
   const r = room();
-  $("fTo").innerHTML = list.map(p => `<option${r.dm && p.name === r.peer ? " selected" : ""}>${esc(p.name)}</option>`).join(""); $("fFile").value = "";
+  $("fTo").innerHTML = list.map(p => `<option${r.dm && p.name === r.peer ? " selected" : ""}>${esc(p.name)}</option>`).join(""); $("fFile").value = ""; $("fDir").value = "";
+  $("fDirL").hidden = !("webkitdirectory" in $("fDir")) || matchMedia("(pointer:coarse)").matches;   // phones cannot pick a folder
   $("fdlg").hidden = false; (r.dm ? $("fFile") : $("fTo")).focus();
 });
 $("fCancel").addEventListener("click", () => { $("fdlg").hidden = true; });
 $("fdlg").addEventListener("keydown", e => { if (e.key === "Escape") $("fdlg").hidden = true; });
 $("fform").addEventListener("submit", e => {
   e.preventDefault();
-  const all = Array.from($("fFile").files), to = $("fTo").value, files = all.filter(f => f.size > 0);
-  if (!all.length || !to) return;
-  if (!files.length) return toast(all.length === 1 ? "That file is empty." : "Those files are empty.");
-  if (files.length > MAX_FILES) return toast("Up to " + MAX_FILES + " files at a time.");
+  const all = Array.from($("fFile").files).concat(Array.from($("fDir").files)), to = $("fTo").value, files = all.filter(f => f.size > 0);
+  if (!to) return;
+  if (!all.length) return toast("Pick files or a folder first.");  if (!files.length) return toast(all.length === 1 ? "That file is empty." : "Those files are empty.");
+  if (files.length > MAX_FILES) return toast("Up to " + MAX_FILES + " files at a time (this has " + files.length + "). Send a big folder in parts.");
   if (files.length < all.length) toast(plural(all.length - files.length, "empty file") + " left out.");
   $("fdlg").hidden = true; startSend(to, files);
 });
