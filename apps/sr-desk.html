@@ -1403,15 +1403,17 @@ const FX_FIELDS = {
   owners: { label: "All registered owners", kind: "set", src: { 1: D => D.title && fxOwners(D.title.owners).join("; "), 0: D => D.plan && fxOwners(D.plan.in_favor_of).join("; ") } },
   lot: { label: "Lot No.", kind: "code", src: { 1: fxG("title", "lot"), 0: fxG("plan", "lot"), 2: fxG("fnc", "lot"), 3: fxG("boundary", "lot"), 5: fxG("profile", "lot"), 6: fxG("joint", "lot"), 7: () => undefined } },
   survNo: { label: "Survey / cadastre No.", kind: "code", src: { 1: fxG("title", "cadastre"), 0: fxG("plan", "cadastre"), 2: fxG("fnc", "cadastre"), 3: fxG("boundary", "cadastre"), 5: fxG("profile", "project_no"), 6: fxG("joint", "cadastre") } },
-  survSym: { label: "Survey symbol", kind: "code", src: { 1: () => undefined, 3: () => undefined } },
+  // Survey symbol (Cad-843-D, Csd-12015) is the JSON's "cadastre" on every document: same sources as survNo, typed values shared (FX_TWIN).
+  survSym: { label: "Survey symbol", kind: "code", src: { 1: fxG("title", "cadastre"), 0: fxG("plan", "cadastre"), 2: fxG("fnc", "cadastre"), 3: fxG("boundary", "cadastre"), 5: fxG("profile", "project_no"), 6: fxG("joint", "cadastre") } },
   brgy: { label: "Barangay", kind: "place", src: { 1: fxG("title", "barangay"), 0: fxG("plan", "barangay"), 2: fxG("fnc", "barangay"), 3: fxG("boundary", "barangay"), 5: fxG("profile", "barangay"), 6: fxG("joint", "barangay") } },
   mun: { label: "Municipality", kind: "place", src: { 1: fxG("title", "municipality"), 0: fxG("plan", "municipality"), 2: fxG("fnc", "municipality"), 3: fxG("boundary", "municipality"), 5: fxG("profile", "municipality"), 6: fxG("joint", "municipality") } },
   prov: { label: "Province", kind: "place", src: { 1: fxG("title", "province"), 0: fxG("plan", "province"), 2: fxG("fnc", "province"), 3: fxG("boundary", "province") } },
   island: { label: "Island", kind: "place", src: { 2: fxG("fnc", "island"), 0: () => undefined, 1: () => undefined } },
   location: { label: "Location (barangay, municipality, province)", kind: "location", src: { 1: fxLoc("title"), 0: fxLoc("plan"), 2: fxLoc("fnc"), 3: fxLoc("boundary"), 5: fxLoc("profile"), 6: fxLoc("joint") } },
   area: { label: "Area of the mother lot (m²)", kind: "sqm", src: { 1: fxG("title", "area_sqm"), 0: fxG("plan", "area_sqm"), 3: fxG("boundary", "area_sqm"), 5: fxG("profile", "area_sqm"), 6: fxHa("joint", "area_ha"), 7: fxHa("award", "total_ha") } },
-  origSurvey: { label: "Original survey", kind: "code", src: { 1: fxG("title", "original_survey"), 0: fxG("plan", "original_survey") } },
-  origDate: { label: "Date of the original survey", kind: "date", src: { 1: () => undefined, 3: fxG("boundary", "date_surveyed") } },
+  // Original survey dates: plan "Original survey", title "Date of survey", boundary LDC date surveyed (one field, typed values shared).
+  origSurvey: { label: "Original survey (dates)", kind: "date", src: { 1: fxG("title", "original_survey"), 0: fxG("plan", "original_survey"), 3: fxG("boundary", "date_surveyed") } },
+  origDate: { label: "Date of the original survey", kind: "date", src: { 1: fxG("title", "original_survey"), 0: fxG("plan", "original_survey"), 3: fxG("boundary", "date_surveyed") } },
   dateSurvey: { label: "Date of this survey", kind: "date", src: { 0: fxG("plan", "date_surveyed"), 2: fxG("fnc", "date_surveyed"), 5: fxG("profile", "date_of_survey"), 3: fxG("ldc", "date_surveyed") } },
   geOrig: { label: "GE of the original survey", kind: "name", src: { 1: fxG("title", "ge_original"), 3: fxG("boundary", "ge_name") } },
   geNow: { label: "GE of this survey", kind: "name", src: { 2: fxG("fnc", "ge_name"), 0: fxG("plan", "ge_name"), 6: fxG("joint", "ge_name") } },
@@ -1420,10 +1422,11 @@ const FX_FIELDS = {
   ne: { label: "Corners (northing, easting)", kind: "text", src: { 3: D => D.boundary && fxNeText(D.boundary.corners) } },
   lots: { label: "Lots", kind: "text", src: { 0: D => D.plan && lotsText(D.plan.lots), 5: D => D.profile && lotsText(D.profile.lots),
     3: (D, s) => lotsText(docsFor(s.seq).filter(d => d.doc_type === "ldc").map(d => ({ lot: d.fields.lot, owner: d.fields.owner, area_sqm: d.fields.area_sqm }))) } },
-  tiePt: { label: "Tie point (reference monument, northing, easting)", kind: "tiept", src: { 4: () => undefined, 3: D => D.boundary && fxRefPt(D.boundary.reference), 1: D => D.title && D.title.tie ? fxStr(D.title.tie.from) || undefined : undefined } },
+  tiePt: { label: "Tie point (reference monument, northing, easting)", kind: "tiept", src: { 4: () => undefined, 3: D => D.boundary && fxRefPt(D.boundary.reference), 1: D => D.title && D.title.tie ? fxStr(D.title.tie.from) || undefined : undefined,
+    0: D => { const td = D.plan && fxRaw(D.plan.tech_desc); if (!td || typeof td !== "object") return undefined; const k = Object.keys(td).find(x => /^(BDRY|BOUNDARY)/i.test(x)), t = k && td[k] && fxRaw(td[k].tie); return t && typeof t === "object" ? fxStr(t.from) || undefined : undefined; } } },
   decl: { label: "Declination", kind: "decl", src: { 1: fxG("title", "declination"), 2: fxG("fnc", "declination") } },
   tie: { label: "Tie line (bearing and distance to corner 1)", kind: "tie", src: { 1: D => D.title && fxTie(D.title.tie), 0: fxPlanTie, 3: D => D.boundary && fxTie(D.boundary.tie), 4: () => undefined } },
-  bearingGrid: { label: "Bearings (title and field notes: grid)", kind: "text", src: { 1: fxG("title", "bearings"), 2: fxG("fnc", "bearings") } },
+  bearingGrid: { label: "Bearings (grid / true)", kind: "text", src: { 1: fxG("title", "bearings"), 2: fxG("fnc", "bearings"), 0: fxG("plan", "bearings") } },
   address: { label: "Owner's address", kind: "place", src: { 2: fxG("fnc", "address"), 5: fxG("profile", "address") } },
   surveyType: { label: "Kind of survey", kind: "stype", src: { 2: fxG("fnc", "survey_class"), 0: fxG("plan", "survey_type"), 5: fxG("profile", "survey_type"), 6: fxG("joint", "survey_type") } },
   seqNo: { label: "Sequence No.", kind: "code", src: { 5: fxG("profile", "seq_no"), R: (D, s) => s.seq } },
@@ -1487,7 +1490,20 @@ const fxSame = (kind, a, b) => { if (kind === "location") { const x = String(a).
   if (kind === "decl") { const x = fxDecl(a), y = fxDecl(b); if (x && y) return Math.abs(x.deg - y.deg) <= 1 / 60 + 1e-9 && (x.ew === y.ew || x.deg === 0 || !x.ew || !y.ew); }
   if (kind === "tie") { const x = fxTieParse(a), y = fxTieParse(b); if (x && y) return XC._.bDiff(x.b, y.b) <= XC.TOL.min && Math.abs(x.d - y.d) <= 0.005; }
   if (kind === "sqm") { const x = parseFloat(String(a).replace(/,/g, "")), y = parseFloat(String(b).replace(/,/g, "")); if (!isNaN(x) && !isNaN(y)) return Math.abs(x - y) < 0.5; }
+  if (kind === "date") { const x = fxDates(a), y = fxDates(b); if (x.length && y.length) { const inR = (d, r) => d >= r[0] && d <= r[r.length - 1];
+    if (x.length === 1 && y.length === 1) return x[0] === y[0]; if (x.length === 1) return inR(x[0], y); if (y.length === 1) return inR(y[0], x);
+    return x[0] === y[0] && x[x.length - 1] === y[y.length - 1]; } }
   return fxNorm(kind, a) === fxNorm(kind, b); };
+// Dates in a value, sorted, as YYYY-MM-DD in local time: "2026-07-10", "July 10, 2026", ranges "February 10 - March 27, 1989" and "February 10-27, 1989";
+// "... and approved on ..." is left out. A single date matches a range that holds it.
+const FX_MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+const fxDates = v => { const s = String(fxRaw(v) ?? "").toUpperCase().replace(/\bAND\s+APPROVED\b.*$/, "").replace(/^\s*ON\s+/, "").trim(); if (!s) return [];
+  const pad = n => String(n).padStart(2, "0"), iso = s.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (iso) return [s];
+  const yrs = s.match(/\b(?:1[89]|20)\d{2}\b/g); if (!yrs) return []; const out = []; let mon = -1;
+  s.split(/\s*(?:[-–]|\bTO\b|&)\s*/).forEach(p => { const m = p.match(/\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\.?/); if (m) mon = FX_MON.indexOf(m[1]);
+    const y = (p.match(/\b(?:1[89]|20)\d{2}\b/) || [yrs[yrs.length - 1]])[0], d = p.replace(/\b(?:1[89]|20)\d{2}\b/, " ").match(/\b(\d{1,2})\b/);
+    if (mon >= 0 && d && +d[1] >= 1 && +d[1] <= 31) out.push(`${y}-${pad(mon + 1)}-${pad(+d[1])}`); });
+  return out.sort(); };
 // Spelling variants (up to 2 letters apart) in places and names: shown as ≈ and left for the verifier, as the cross-check engine does.
 const fxLev = (a, b) => { const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i]); for (let j = 1; j <= n; j++) d[0][j] = j;
   for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; };
@@ -1499,8 +1515,11 @@ const fxNear = (kind, a, b) => { if (!["place", "name", "lead", "location"].incl
 function fxDocs(seq) { const by = t => { const d = docsFor(seq).find(x => x.doc_type === t); return d ? d.fields : undefined; };
   return { title: by("title"), plan: by("plan"), fnc: by("fnc"), boundary: by("boundary"), ldc: by("ldc"), profile: by("profile"), joint: by("joint"), award: by("award") }; }
 // Every document's value of a field: typed first, else the JSON. -> [{di, v, from: "typed"|"JSON"|"", unr}]
+// Fields that are one value under two checklist names (2026-12-04, user: connect fields to the other documents): a value typed under either counts for both.
+const FX_TWIN = { survSym: "survNo", survNo: "survSym", origDate: "origSurvey", origSurvey: "origDate" };
 function fxValues(s, key, D) { const f = FX_FIELDS[key], typed = ((s.vals || {})[s.route] || {});
-  return Object.keys(f.src).map(di => { const t = (typed[di] || {})[key];
+  return Object.keys(f.src).map(di => { const td = typed[di] || {}; let t = td[key];
+    if ((t === undefined || String(t).trim() === "") && FX_TWIN[key]) t = td[FX_TWIN[key]];
     if (t !== undefined && String(t).trim() !== "") return { di, v: String(t).trim(), from: "typed", unr: false };
     const j = f.src[di](D, s); if (fxUnr(j)) return { di, v: fxStr(j), from: "JSON", unr: true };
     const v = fxStr(j); return { di, v, from: v ? "JSON" : "", unr: false }; }); }
