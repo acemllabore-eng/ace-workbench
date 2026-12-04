@@ -775,6 +775,10 @@ const DOC_GUIDE = {
   LRA: { "0.0": 0, "0.1": 1, "0.2": 2, "0.3": 3, "1.0": 4, "2.0": 5, "2.1": 6, "2.2": 7 }
 };
 const ROUTES = ["DENR", "LRA"];
+// Display order of the documents in Document checks (2026-12-04, user: "Title should be the first next the plan then as is").
+// Only the order shown changes; answer keys (d0.1, g1.x) keep the checklist's own positions, so saved checks stay put.
+const DOC_SHOW = { LRA: { 0: [1, 0, 2, 3] } };
+const shownItems = (route, gi, items) => ((DOC_SHOW[route] || {})[gi] || items.map((_, i) => i)).map((i, p) => ({ t: items[i], i, p }));
 const guideDoc = (route, di) => { const m = DOC_GUIDE[route] || {}; const k = Object.keys(m).find(x => m[x] === di); return k ? "d" + k : ""; };
 function allKeys(route) {
   const c = CL[route], keys = [];
@@ -3168,24 +3172,24 @@ function openSR(seq) {
   // Attachments tab: one Present/Missing/N/A row per document. Document checks tab: one block per document that has checks.
   const guideOf = (gi, i) => { const di = (DOC_GUIDE[s.route] || {})[`${gi}.${i}`]; return di === undefined ? null : di; };
   const attachRow = (gi, i, text) => `<div class="doc-card">${row(`d${gi}.${i}`, i + 1, text, "doc")}</div>`;
-  const checkBlock = (gi, i, text) => { const dk = `d${gi}.${i}`, di = guideOf(gi, i); if (di === null) return ""; const d = c.guide[di];
+  const checkBlock = (gi, i, text, p = i) => { const dk = `d${gi}.${i}`, di = guideOf(gi, i); if (di === null) return ""; const d = c.guide[di];
     const off = skipped(a, dk), mark = a[dk] === "present" ? "Present" : a[dk] === "missing" ? "Missing" : a[dk] === "na" ? "N/A" : "";
     const dmS = off ? "" : dmSide(s, di, d, a, FXD); // model of the document on the left, the checks and their data on the right
-    return `<div class="doc-card ${dmS ? "has-dm" : ""}"><div class="doc-head"><span class="no">${i + 1}</span><span class="tx">${esc(text)}</span><span class="att ${mark ? "is-" + a[dk] : "is-unset"}">${mark ? "Attachment: " + mark : "Attachment not marked yet"}</span></div>${dmS ? `<div class="dm-split">${dmS}` : ""}<div class="checks ${off ? "off" : ""}">
+    return `<div class="doc-card ${dmS ? "has-dm" : ""}"><div class="doc-head"><span class="no">${p + 1}</span><span class="tx">${esc(text)}</span><span class="att ${mark ? "is-" + a[dk] : "is-unset"}">${mark ? "Attachment: " + mark : "Attachment not marked yet"}</span></div>${dmS ? `<div class="dm-split">${dmS}` : ""}<div class="checks ${off ? "off" : ""}">
       <div class="checks-head"><span>Checks on this document</span><span class="count" id="vc-${di}"></span></div>
       ${off ? `<div class="checks-skip">Checks skipped: the attachment is marked ${mark}. Change it in the Attachments tab if the document is there.</div>` : `
       ${(() => { const ty = j => checkType(s.route, di, d.checks[j]), ord = checkOrder(s.route, di), au = ord.filter(j => ty(j) === "auto"), hand = ord.filter(j => ty(j) !== "auto"); let n = 0;
         const mdl = dmS && dmModelFor(d.doc), r = j => { n++; const t = d.checks[j], k = `g${di}.${j}`, rg = mdl ? dmIds(mdl, t).join(" ") : "";
-          return row(k, `${i + 1}.${n}`, t, "check", off, d.doc, ty(j)).replace('<div class="row', `<div data-rg="${rg}" class="row`)
+          return row(k, `${p + 1}.${n}`, t, "check", off, d.doc, ty(j)).replace('<div class="row', `<div data-rg="${rg}" class="row`)
             + chkBox(s, di, j, t, ty(j), off, editable, FXD, FXE).replace('<div class="fx"', `<div data-for="${k}" class="fx"`); };
         return au.length ? `<div class="grp-label">From the documents (Auto) · ${au.length}</div>${au.map(r).join("")}${hand.length ? `<div class="grp-label">Check by hand · ${hand.length}</div>${hand.map(r).join("")}` : ""}` : ord.map(r).join(""); })()}
       ${dis ? "" : `<div class="tools">${d.checks.some(t => checkType(s.route, di, t) === "auto") ? `<button class="btn small" data-fxmark="${di}">Mark the Auto items from the data</button>` : ""}<button class="btn small" data-passall="${di}">Pass the unchecked items</button></div>`}`}</div>${dmS ? "</div>" : ""}</div>`; };
   // Guided mode (2026-11-28): the same checks, the same answer keys and the same order as the list, shown one at a time.
   const gDocs = [], gSteps = [];
-  if (c) c.docGroups.forEach((g, gi) => g.items.forEach((text, i) => { const di = guideOf(gi, i); if (di === null) return; const dk = `d${gi}.${i}`, d = c.guide[di], off = skipped(a, dk);
+  if (c) c.docGroups.forEach((g, gi) => shownItems(s.route, gi, g.items).forEach(({ t: text, i, p }) => { const di = guideOf(gi, i); if (di === null) return; const dk = `d${gi}.${i}`, d = c.guide[di], off = skipped(a, dk);
     const ty = j => checkType(s.route, di, d.checks[j]), ord = checkOrder(s.route, di), au = ord.filter(j => ty(j) === "auto"), list = au.length ? au.concat(ord.filter(j => ty(j) !== "auto")) : ord;
     const D = { gi, i, di, dk, doc: text, off, mark: a[dk] === "missing" ? "Missing" : a[dk] === "na" ? "N/A" : "", first: gSteps.length, steps: [] }; gDocs.push(D);
-    if (!off) list.forEach((j, n) => { D.steps.push(gSteps.length); gSteps.push({ D, di, j, key: `g${di}.${j}`, n: `${i + 1}.${n + 1}`, t: d.checks[j], ty: ty(j) }); }); }));
+    if (!off) list.forEach((j, n) => { D.steps.push(gSteps.length); gSteps.push({ D, di, j, key: `g${di}.${j}`, n: `${p + 1}.${n + 1}`, t: d.checks[j], ty: ty(j) }); }); }));
   gdCur = { seq, steps: gSteps };
   const gHtml = () => {
     if (!gSteps.length) return `<div class="banner"><div>No checks to walk through: every document that has checks is marked Missing or N/A in Attachments.</div></div>`;
@@ -3329,7 +3333,7 @@ function openSR(seq) {
               ${c.notAnnotated.map(([x, y]) => `<tr style="cursor:default"><td>${x}</td><td>${y}</td></tr>`).join("")}</tbody></table></div>
           </div></details>
           ${gToggle}
-          ${ui.gMode === "guided" ? `<div class="gd">${gHtml()}</div>` : c.docGroups.map((g, gi) => { const blocks = g.items.map((t, i) => checkBlock(gi, i, t)).join(""); return blocks ? `<div class="group-label">${g.label}</div><div class="doc-list">${blocks}</div>` : ""; }).join("")}
+          ${ui.gMode === "guided" ? `<div class="gd">${gHtml()}</div>` : c.docGroups.map((g, gi) => { const blocks = shownItems(s.route, gi, g.items).map(({ t, i, p }) => checkBlock(gi, i, t, p)).join(""); return blocks ? `<div class="group-label">${g.label}</div><div class="doc-list">${blocks}</div>` : ""; }).join("")}
         </section>
         <section class="sect"><h3>Edit log</h3><div class="edit-log" data-kind="check">${editLogHtml(s, "check")}</div></section>`}
         </div>
