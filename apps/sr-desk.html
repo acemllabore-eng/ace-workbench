@@ -631,6 +631,15 @@ button.fx-chip { font: inherit; font-size: 12px; cursor: pointer; } button.fx-ch
 .gd-next { border-top: 1px dashed var(--line); padding-top: 10px; font-size: 13px; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
 .gd-next .no { font-weight: 700; font-variant-numeric: tabular-nums; }
 .gd-nav { position: sticky; bottom: -24px; display: flex; gap: 8px; padding: 10px 0 12px; background: linear-gradient(to top, var(--bg) 70%, transparent); z-index: 4; }
+/* Phone (2026-12-04, user: "the space for the work around is so small"): the whole drawer scrolls, so the SR header and Next step
+   scroll away and the check gets the screen; the part tabs stay on top, Back / Skip stays at the bottom, the footer sits at the end. */
+@media (max-width: 600px) {
+  .drawer { overflow-y: auto; overscroll-behavior: contain; }
+  .dw-body { flex: none; overflow: visible; }
+  .drawer > .steps { position: sticky; top: 0; z-index: 6; }
+  .gd-nav { bottom: 0; }
+  .gd { scroll-margin-top: 52px; }
+}
 .gd-back { flex: none; width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--surface-2); font-size: 20px; cursor: pointer; color: var(--fg); }
 .gd-back:disabled { opacity: .4; cursor: default; }
 .gd-go { flex: 1; display: flex; align-items: center; gap: 12px; height: 52px; border-radius: 999px; border: 0; background: var(--fg); color: var(--bg); padding: 0 22px 0 10px; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 0 0 3px var(--bg), 0 0 0 4.5px var(--fg); }
@@ -3122,7 +3131,7 @@ function showStep(step) {
   document.querySelectorAll(".pane").forEach(p => p.hidden = p.dataset.pane !== step);
   document.querySelectorAll(".step").forEach(b => b.setAttribute("aria-selected", String(b.dataset.step === step)));
   const dw = document.querySelector(".drawer"); if (dw) dw.classList.toggle("wide", step === "checks"); // room for the document models
-  const b = document.querySelector(".dw-body"); if (b) b.scrollTop = 0;
+  const b = dwScroller(); if (b) b.scrollTop = 0;
   stepIntoView();
   if (step === "checks") { const m = document.querySelector(".gd-mode"); if (m && document.querySelector(".gd-split")) m.scrollIntoView({ block: "start" });
     gdFocus(document.getElementById("drawer-root")); if (ui.open) gdSay(ui.open); } else gdHush();
@@ -3498,7 +3507,9 @@ function trackerLine(s) {
   const why = { formula: "the status cell holds a formula", not_found: "this SeqNo is not in that tracker", no_tracker: "the SR is in no batch tracker", error: esc(n.error || "error") }[n.result] || esc(n.result);
   return `<div class="banner" style="margin-top:10px"><div><b>Not written to the tracker</b> (${where}): ${why}. (${when})</div></div>`;
 }
-function rerender(seq) { const b = document.querySelector(".dw-body"), y = b ? b.scrollTop : 0; openSR(seq); const n = document.querySelector(".dw-body"); if (n) n.scrollTop = y; }
+// The element that scrolls the SR drawer: the body, or on phones the whole drawer (see the 600 px rule by .gd-nav).
+const dwScroller = () => { const b = document.querySelector(".dw-body"); return b && getComputedStyle(b).overflowY === "visible" ? document.querySelector(".drawer") : b; };
+function rerender(seq) { const b = dwScroller(), y = b ? b.scrollTop : 0; openSR(seq); const n = dwScroller(); if (n) n.scrollTop = y; }
 function refreshOpenDrawerMeta() { if (ui.open && document.getElementById("dw-coach")) refresh(ui.open); }
 function setAnswer(seq, key, v) {
   let bad = false;
@@ -3681,8 +3692,9 @@ function gdGo(seq, to) {
   ui.gPos[seq] = Math.max(0, Math.min(to, gdCur.steps.length)); rerender(seq);
   const s = sr(seq), a = (s.ans || {})[s.route] || {};
   if (prev && (!next || next.D !== prev.D) && prev.D.steps.every(k => a[gdCur.steps[k].key])) gdFlash(`✓ ${prev.D.doc}: all ${prev.D.steps.length} checked`);
-  const g = document.querySelector(".gd"), b = document.querySelector(".dw-body");
-  if (g && b && g.getBoundingClientRect().top < b.getBoundingClientRect().top) g.scrollIntoView({ block: "start" });
+  const g = document.querySelector(".gd"), b = dwScroller(), st = document.querySelector(".drawer > .steps");
+  const top = !b ? 0 : b.classList.contains("dw-body") ? b.getBoundingClientRect().top : st ? st.getBoundingClientRect().bottom : 0;
+  if (g && b && g.getBoundingClientRect().top < top) g.scrollIntoView({ block: "start" });
 }
 function gdMove(seq, dir) { if (gdCur && gdCur.seq === seq) { const ix = ui.gPos[seq] || 0, to = Math.max(0, Math.min(gdCur.steps.length, ix + dir)); if (to !== ix) gdGo(seq, to); } }
 function gdFlash(msg) { const box = document.querySelector(".gd-stage-box") || document.querySelector(".gd-finish"); if (!box) return;
