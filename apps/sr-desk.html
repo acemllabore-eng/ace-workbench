@@ -377,6 +377,14 @@ html.peek body::before, html.peek body::after { display: none !important; }
 .fx-in { border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius); padding: 5px 8px; min-width: 0; width: 100%; max-width: 420px; }
 .fx-tab { border-collapse: collapse; width: 100%; max-width: 520px; } .fx-tab td { padding: 3px 6px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; } .fx-tab td:first-child { color: var(--muted); white-space: nowrap; width: 1%; } .fx-tab .mk { width: 1%; text-align: center; font-weight: 600; }
 .fx-tab tr.ok .mk { color: var(--pass); } .fx-tab tr.bad td { color: var(--fail); }
+.fx-pt { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 6px; max-width: 560px; } .fx-pt .fx-in { max-width: none; }
+@media (max-width: 560px) { .fx-pt { grid-template-columns: 1fr 1fr; } .fx-pt .fx-pn { grid-column: 1 / -1; } }
+.fx-part { display: grid; gap: 6px; } .fx-part + .fx-part { border-top: 1px solid var(--line); padding-top: 8px; }
+.fx-rows { display: grid; gap: 4px; max-width: 460px; } .fx-row { display: flex; gap: 6px; align-items: center; } .fx-rn { width: 18px; text-align: right; font-size: 11.5px; color: var(--muted); }
+.fx-rows .fx-add { justify-self: start; }
+.fx-td { max-width: 520px; font-family: var(--mono, ui-monospace, Consolas, monospace); font-size: 12.5px; resize: vertical; }
+.fx-tdwrap { overflow-x: auto; } .fx-tdv { max-width: 640px; } .fx-tdv th { text-align: left; font-size: 11.5px; font-weight: 500; color: var(--muted); padding: 3px 6px; border-bottom: 1px solid var(--line); }
+.fx-tdv td.num { text-align: right; font-variant-numeric: tabular-nums; } .fx-tdv td.mk { width: auto; white-space: nowrap; } .fx-tdv td.mk.ok { color: var(--pass); } .fx-tdv td.mk.bad, .fx-tdv td.bad { color: var(--fail); }
 .fx-res { font-weight: 500; } .fx-res.pass { color: var(--pass); } .fx-res.fail { color: var(--fail); }
 /* Document models in the Document checks tab (2026-11-22): model left, checks and data right; the glow moves to the field.
    Redrawn from the user's reference copies: printed words as deco, the fields as regions over them. */
@@ -846,11 +854,12 @@ const LRA_ADD = [
     ["Sublots: Lot No. and area", "Each sublot shows its lot number and area. Compare them with the lot data computation and the profile."] ]],
   [1, [ // Title
     ["OCT / TCT No.", VS_PLAN], ["Registered owner, et al.", VS_PLAN], ["Barangay", VS_PLAN], ["Municipality", VS_PLAN], ["Province", VS_PLAN],
-    ["Island", VS_PLAN], ["Area", VS_PLAN], ["Lot No.", VS_PLAN], ["Survey symbol (Surv. Sym.)", VS_PLAN], ["Tie line", VS_PLAN],
+    ["Island", VS_PLAN], ["Area", VS_PLAN], ["Lot No.", VS_PLAN], ["Survey symbol (Surv. Sym.)", VS_PLAN], ["Tie line", "Type the tie point (which BLLM, with its N and E if known) and the tie line as the title writes it: bearing and distance from the reference monument to corner 1. The app compares it with the plan's boundary technical description and the boundary lot data computation."],
     ["Technical description (TD)", "Compare the title's bearings and distances with the plan and the boundary lot data computation."],
     ["Bearing", "The title uses grid bearings; the plan and the lot data computation use true (LRA note)."],
     ["Date of survey", "The date of the original survey on the title. " + VS_PLAN], ["GE", "The GE of the original survey on the title."],
-    ["Co-owners", "List every co-owner on the title. The plan and the profile show them as \"et al.\" after the lead name."] ]],
+    ["Co-owners", "List every co-owner on the title. The plan and the profile show them as \"et al.\" after the lead name."],
+    ["Declination", "Type the magnetic declination the title states (e.g. 0°40' E). The app compares it with the field notes cover."] ]],
   [2, [ // Field notes cover and certificate
     ["Class of survey", "Subd or Conso-Subd, as the survey is."], ["Owner, et al.", VS_TITLE], ["Address of registered owner", "The address of the registered owner."],
     ["Lot No.", VS_TITLE], ["Surv. No.", VS_TITLE],
@@ -899,6 +908,7 @@ const LRA_SAME_AS = {
        "Print distance of boundary line traversed by subdivision lines in black ink": "auto", "Check summation of distances of bdry. lines traversed by subd. lines": "auto",
        "Check footnotes": "auto" },
   1: { "Check annotation": "auto" },
+  4: { "Ref. LDC/LDS: check coordinates and Technical Description": "auto" },
   2: { "Signed & sealed by GE": "manual", "Documentary stamp": "manual" },
   5: { "Check signatures": "manual", "Check status (carpable, non-carpable)": "auto", "Lot no., claimants, land use & area should conform with plan, title & ldc": "auto" },
   6: { "Check signatures": "manual" } };
@@ -1278,7 +1288,7 @@ const XC = (() => {
           lots: [{ lot: "", area_sqm: 0, land_use: "", status: "", claimant: "" }], total_sqm: 0, signatures: { surveyed: true, validated: true, concurred: true, noted: true } })
       ] };
   }
-  return { TOL, TYPES, T, DOC_ROW, parse, run, plan, template, label, _: { bearing, course, area, words, nName, nTitle } };
+  return { TOL, TYPES, T, DOC_ROW, parse, run, plan, template, label, _: { bearing, bDiff, degs, course, area, words, nName, nTitle } };
 })();
 /* XC-END */
 
@@ -1286,7 +1296,7 @@ const XC = (() => {
    User: Auto items show the data (from the document JSON or typed in), and a field is checked only against the same field
    on the other documents (title against plan, and so on). A field found on one document only is shown, not judged.
    LRA guide index: 0 Plan, 1 Title, 2 Field notes, 3 LDC (boundary as per title; sublots), 5 Profile, 6 Joint cert., 7 Award limit. */
-const FX_DOCS = { 0: "Plan", 1: "Title", 2: "Field notes", 3: "LDC", 5: "Profile", 6: "Joint cert.", 7: "Award limit", R: "Register" };
+const FX_DOCS = { 0: "Plan", 1: "Title", 2: "Field notes", 3: "LDC", 4: "Ref. LDC/LDS", 5: "Profile", 6: "Joint cert.", 7: "Award limit", R: "Register" };
 const fxRaw = v => (v && typeof v === "object" && !Array.isArray(v) && "value" in v) ? v.value : v;
 const fxUnr = v => !!(v && typeof v === "object" && !Array.isArray(v) && v.unreadable);
 const fxStr = v => { v = fxRaw(v); if (v === null || v === undefined) return ""; if (Array.isArray(v)) return v.map(x => x && typeof x === "object" ? (x.name || JSON.stringify(x)) : x).join("; "); if (typeof v === "object") return JSON.stringify(v); return String(v).trim(); };
@@ -1296,6 +1306,56 @@ const fxOwners = list => (Array.isArray(fxRaw(list)) ? fxRaw(list) : []).map(o =
 const fxLead = list => { const o = fxOwners(list); return o.length ? o[0] + (o.length > 1 ? " ET AL." : "") : undefined; };
 const fxLoc = t => D => { const f = D[t]; if (!f) return undefined; const p = [f.barangay, f.municipality, f.province].map(fxStr).filter(Boolean); return p.length ? p.join(", ") : undefined; };
 const fxHa = (t, f) => D => { const v = D[t] && D[t][f]; if (fxUnr(v)) return v; const n = parseFloat(String(fxRaw(v) ?? "").replace(/,/g, "")); return isNaN(n) ? undefined : String(Math.round(n * 10000 * 100) / 100); };
+// Tie line: bearing and distance from the reference monument to corner 1 (typed or from the JSON), e.g. "N 45° 30' E 1,234.56 m".
+const fxTie = t => { t = fxRaw(t); if (!t || typeof t !== "object") return undefined;
+  const b = fxStr(t.bearing), d = fxStr(t.distance); if (!b && (!d || +d === 0)) return undefined;
+  const v = [b, d ? d + " m" : ""].filter(Boolean).join(" ") + (fxStr(t.from) ? ` (from ${fxStr(t.from)})` : "");
+  return fxUnr(t.bearing) || fxUnr(t.distance) ? { value: v, unreadable: true } : v; };
+const fxPlanTie = D => { const td = D.plan && fxRaw(D.plan.tech_desc); if (!td || typeof td !== "object") return undefined;
+  const k = Object.keys(td).find(x => /^(BDRY|BOUNDARY)/i.test(x)); return k ? fxTie(td[k] && td[k].tie) : undefined; };
+const fxTieParse = v => { const c = fxE2C(String(v ?? "").replace(/\(.*?\)/g, " ")); if (c) return c; const u = String(v ?? "").replace(/\(.*?\)/g, " ").toUpperCase().replace(/DEG\.?/g, "°"), m = u.match(/[NS][^A-Z]*[EW]/);
+  if (!m) return null; const b = XC._.bearing(m[0]), n = u.slice(m.index + m[0].length).replace(/,/g, "").match(/\d+(?:\.\d+)?/);
+  return b && n ? { b, d: +n[0] } : null; };
+// E2C input encoding (user, 2026-12-04; same as SKILLS/scripts/e2c_fill.py): one line per row, "<direction> <DDMM> <distance>",
+// direction on the numeric keypad (9 NE, 7 NW, 3 SE, 1 SW; 8 N, 2 S, 6 E, 4 W), DDMM = degrees and minutes (N 4 22 W -> 422),
+// distance x 100 (161.57 m -> 16157; a distance typed with a decimal point is read as metres). An optional "1-2" in front names the line.
+const FX_E2C_DIR = { 9: ["N", "E"], 7: ["N", "W"], 3: ["S", "E"], 1: ["S", "W"], 8: ["N", "E", 0], 2: ["S", "E", 0], 6: ["N", "E", 5400], 4: ["N", "W", 5400] };
+const fxE2C = row => { const m = String(row).trim().match(/^(?:(\d+\s*-\s*\d+)\s+)?([1-46-9])\s+(\d{1,4}(?:\.\d+)?)\s+(\d+(?:\.\d+)?)$/); if (!m) return null;
+  const dr = FX_E2C_DIR[m[2]], v = +m[3], min = dr[2] !== undefined ? dr[2] : Math.floor(v / 100) * 60 + (v % 100);
+  return { lab: m[1] ? m[1].replace(/\s/g, "") : "", b: { ns: dr[0], ew: dr[1], min }, d: /\./.test(m[4]) ? +m[4] : +m[4] / 100, e2c: true }; };
+const fxBrgDist = row => { const t = String(row).trim(), lm = t.match(/^(\d+\s*-\s*\d+)\s+/), r = lm ? t.slice(lm[0].length) : t;
+  const u = r.replace(/\(.*?\)/g, " ").toUpperCase().replace(/DEG\.?/g, "°"), m = u.match(/[NS][^A-Z]*[EW]/); if (!m) return null;
+  const b = XC._.bearing(m[0]), n = u.slice(m.index + m[0].length).replace(/,/g, "").match(/\d+(?:\.\d+)?/);
+  return b && n ? { lab: lm ? lm[1].replace(/\s/g, "") : "", b, d: +n[0] } : null; };
+const fxFmtB = b => { if (!b) return "?"; const t = Math.round(b.min * 60), d = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sc = t % 60;
+  return `${b.ns} ${String(d).padStart(2, "0")}°${String(m).padStart(2, "0")}'${sc ? String(sc).padStart(2, "0") + '"' : ""} ${b.ew}`; };
+const fxCourseSame = (x, y) => XC._.bDiff(x.b, y.b) <= XC.TOL.min && Math.abs(x.d - y.d) <= 0.005;
+// Technical description as rows: typed E2C rows or "1-2 N 70°26' W 161.57" rows (the JSON's lines). -> [{lab, b, d, raw, ok}]
+const fxTdParse = v => String(fxRaw(v) ?? "").split(/\n|;/).map(r => r.trim()).filter(Boolean).map((raw, i, all) => {
+  const c = fxE2C(raw) || fxBrgDist(raw); return c ? Object.assign(c, { raw, ok: true, lab: c.lab || `${i + 1}-${i + 2 > all.length ? 1 : i + 2}` }) : { raw, ok: false, lab: `${i + 1}-${i + 2 > all.length ? 1 : i + 2}` }; });
+const fxTdText = (lines, corners) => { const ls = fxRaw(lines); if (!Array.isArray(ls) || !ls.length) return undefined; const cs = fxRaw(corners) || [];
+  let unr = false; const rows = ls.map((l, i) => { if (fxUnr(l.bearing) || fxUnr(l.distance)) unr = true;
+    const f = l.from ?? (cs[i] || {}).label ?? i + 1, t = l.to ?? (cs[(i + 1) % cs.length] || {}).label ?? (i + 2 > ls.length ? 1 : i + 2);
+    return `${f}-${t} ${fxStr(l.bearing) || "?"} ${fxStr(l.distance) || "?"}`; }).join("\n");
+  return unr ? { value: rows, unreadable: true } : rows; };
+const fxPlanTd = D => { const td = D.plan && fxRaw(D.plan.tech_desc); if (!td || typeof td !== "object") return undefined;
+  const k = Object.keys(td).find(x => /^(BDRY|BOUNDARY)/i.test(x)); return k && td[k] ? fxTdText(td[k].lines) : undefined; };
+// Differences between two TDs, line by line (by position: both start at corner 1).
+const fxTdDiff = (a, b) => { const x = fxTdParse(a), y = fxTdParse(b), out = [];
+  if (x.length !== y.length) out.push(`${x.length} lines here, ${y.length} there`);
+  x.forEach((p, i) => { const q = y[i]; if (!q) return; if (!p.ok || !q.ok) { out.push(`${p.lab}: not understood ("${p.ok ? q.raw : p.raw}")`); return; }
+    const e = []; if (XC._.bDiff(p.b, q.b) > XC.TOL.min) e.push(`bearing ${fxFmtB(p.b)} vs ${fxFmtB(q.b)}`); if (Math.abs(p.d - q.d) > 0.005) e.push(`distance ${p.d.toFixed(2)} vs ${q.d.toFixed(2)}`);
+    if (e.length) out.push(`${p.lab}: ${e.join(", ")}`); });
+  return out; };
+// Declination: degrees (and minutes) east or west, e.g. "0°40' E", "0 deg. 40' W".
+const fxDecl = v => { const u = String(fxRaw(v) ?? "").toUpperCase(); if (!/\d/.test(u)) return null; const deg = XC._.degs(u); if (isNaN(deg)) return null;
+  const m = u.replace(/DEG\.?/g, " ").match(/\b(E|W|EAST|WEST)\b/); return { deg, ew: m ? m[1][0] : "" }; };
+// Tie point: the reference monument and its coordinates, e.g. "BLLM 1, Cad-000-D; N 1,000,000.000; E 500,000.000".
+const fxRefPt = r => { r = fxRaw(r); if (!r || typeof r !== "object") return undefined; const nm = fxStr(r.name), n = +fxRaw(r.n), e = +fxRaw(r.e);
+  const parts = [nm, n ? "N " + fxStr(r.n) : "", e ? "E " + fxStr(r.e) : ""].filter(Boolean); return parts.length ? parts.join("; ") : undefined; };
+const fxPtParse = v => { const t = String(fxRaw(v) ?? "").replace(/(\d),(\d)/g, "$1$2"), nums = [...t.matchAll(/\d{5,}(?:\.\d+)?/g)].map(m => +m[0]);
+  const nm = t.replace(/\b[NE]\s*[:=]?\s*\d{5,}(?:\.\d+)?/gi, " ").replace(/\d{5,}(?:\.\d+)?/g, " ").replace(/[;|]+/g, " ").replace(/\s+/g, " ").trim();
+  return { name: nm, key: nm.toUpperCase().replace(/\bNO\b\.?/g, "").replace(/[^A-Z0-9]/g, ""), n: nums.length >= 2 ? nums[nums.length - 2] : NaN, e: nums.length >= 2 ? nums[nums.length - 1] : NaN }; };
 const FX_FIELDS = {
   titleNo: { label: "Title No.", kind: "title", src: { 1: fxG("title", "title_no"), 0: fxG("plan", "title_no"), 2: fxG("fnc", "title_no"), 5: fxG("profile", "title_no"), 6: fxG("joint", "title_no") } },
   cloa: { label: "CLOA / record No.", kind: "code", src: { 1: fxG("title", "cloa_no"), 0: () => undefined } },
@@ -1316,6 +1376,10 @@ const FX_FIELDS = {
   geOrig: { label: "GE of the original survey", kind: "name", src: { 1: fxG("title", "ge_original"), 3: fxG("boundary", "ge_name") } },
   geNow: { label: "GE of this survey", kind: "name", src: { 2: fxG("fnc", "ge_name"), 0: fxG("plan", "ge_name"), 6: fxG("joint", "ge_name") } },
   geReg: { label: "GE registration No.", kind: "code", src: { 2: fxG("fnc", "ge_reg_no"), 0: fxG("plan", "ge_reg_no") } },
+  td: { label: "Technical description (lines, bearings, distances)", kind: "td", src: { 1: D => D.title && fxTdText(D.title.lines), 0: fxPlanTd, 3: D => D.boundary && fxTdText(D.boundary.lines, D.boundary.corners), 4: () => undefined } },
+  tiePt: { label: "Tie point (reference monument, northing, easting)", kind: "tiept", src: { 4: () => undefined, 3: D => D.boundary && fxRefPt(D.boundary.reference), 1: D => D.title && D.title.tie ? fxStr(D.title.tie.from) || undefined : undefined } },
+  decl: { label: "Declination", kind: "decl", src: { 1: fxG("title", "declination"), 2: fxG("fnc", "declination") } },
+  tie: { label: "Tie line (bearing and distance to corner 1)", kind: "tie", src: { 1: D => D.title && fxTie(D.title.tie), 0: fxPlanTie, 3: D => D.boundary && fxTie(D.boundary.tie), 4: () => undefined } },
   bearingGrid: { label: "Bearings (title and field notes: grid)", kind: "text", src: { 1: fxG("title", "bearings"), 2: fxG("fnc", "bearings") } },
   address: { label: "Owner's address", kind: "place", src: { 2: fxG("fnc", "address"), 5: fxG("profile", "address") } },
   surveyType: { label: "Kind of survey", kind: "stype", src: { 2: fxG("fnc", "survey_class"), 0: fxG("plan", "survey_type"), 5: fxG("profile", "survey_type"), 6: fxG("joint", "survey_type") } },
@@ -1341,7 +1405,7 @@ const FX_ITEM = {};
     "Urban code": "urban", "Barangay": "brgy", "Municipality": "mun", "Province": "prov", "Island": "island", "Area": "area", "Original survey": "origSurvey",
     "Signatories' names and titles": "signatories", "A.O. for Administrator": "ao", "Additional info": "addInfo", "Verification date": "verifDate" }],
  [1, { "OCT / TCT No.": "titleNo", "Registered owner, et al.": "owner", "Barangay": "brgy", "Municipality": "mun", "Province": "prov", "Island": "island", "Area": "area", "Lot No.": "lot",
-    "Survey symbol (Surv. Sym.)": "survSym", "Bearing": "bearingGrid", "Date of survey": "origDate", "GE": "geOrig", "Co-owners": "owners" }],
+    "Survey symbol (Surv. Sym.)": "survSym", "Tie line": "tie", "Technical description (TD)": "td", "Bearing": "bearingGrid", "Date of survey": "origDate", "GE": "geOrig", "Co-owners": "owners", "Declination": "decl" }],
  [2, { "Class of survey": "surveyType", "Owner, et al.": "owner", "Address of registered owner": "address", "Lot No.": "lot", "Surv. No.": "survNo", "Land: Barangay": "brgy",
     "Land: Municipality": "mun", "Land: Province": "prov", "Land: Island": "island", "Bearing": "bearingGrid", "Date of survey": "dateSurvey", "GE": "geNow", "Address of GE": "geAddress",
     "Nature": "nature", "Certificate of these notes": "certNotes", "Instrument details": "instrument", "Instrument man": "transitman", "Registration Cert. No.": "geReg" }],
@@ -1351,6 +1415,10 @@ const FX_ITEM = {};
  [6, { "Landowner": "owner", "Location": "location", "Lot No.": "lot", "Surv. No.": "survNo", "Title No.": "titleNo", "Area": "area" }],
  [7, { "Registered owner's name": "owner", "Lot No.": "lot", "Area": "area" }]
 ].forEach(([di, m]) => Object.keys(m).forEach(t => { FX_ITEM[`${di}|${t}`] = m[t]; }));
+// Several fields under one item (2026-12-04, user): the reference LDC/LDS gets its tie point, tie line and TD typed in (TD in E2C form).
+FX_ITEM["1|Tie line"] = ["tiePt", "tie"]; // title: which monument (BLLM ...) with optional N, E, then the tie line
+FX_ITEM["4|Ref. LDC/LDS: check coordinates and Technical Description"] = ["tiePt", "tie", "td"];
+const fxKeys = (di, text) => [].concat(FX_ITEM[`${di}|${text}`] || []);
 const fxShared = key => Object.keys(FX_FIELDS[key].src).length > 1;
 // Comparison by kind of field.
 const fxNorm = (kind, v) => { const s = String(v ?? "").toUpperCase().replace(/\s+/g, " ").trim(); if (!s) return "";
@@ -1368,6 +1436,12 @@ const fxNorm = (kind, v) => { const s = String(v ?? "").toUpperCase().replace(/\
   } };
 const fxSame = (kind, a, b) => { if (kind === "location") { const x = String(a).split(","), y = String(b).split(","), n = Math.min(x.length, y.length);
     for (let i = 0; i < n; i++) if (fxNorm("place", x[i]) !== fxNorm("place", y[i])) return false; return n > 0; }
+  if (kind === "td") { const x = fxTdParse(a), y = fxTdParse(b); return x.length === y.length && x.every((p, i) => p.ok && y[i].ok && fxCourseSame(p, y[i])); }
+  if (kind === "tiept") { const x = fxPtParse(a), y = fxPtParse(b);
+    if (!isNaN(x.n) && !isNaN(y.n)) return Math.abs(x.n - y.n) <= 0.01 && Math.abs(x.e - y.e) <= 0.01;
+    return !!x.key && !!y.key && (x.key.startsWith(y.key) || y.key.startsWith(x.key)); }
+  if (kind === "decl") { const x = fxDecl(a), y = fxDecl(b); if (x && y) return Math.abs(x.deg - y.deg) <= 1 / 60 + 1e-9 && (x.ew === y.ew || x.deg === 0 || !x.ew || !y.ew); }
+  if (kind === "tie") { const x = fxTieParse(a), y = fxTieParse(b); if (x && y) return XC._.bDiff(x.b, y.b) <= XC.TOL.min && Math.abs(x.d - y.d) <= 0.005; }
   if (kind === "sqm") { const x = parseFloat(String(a).replace(/,/g, "")), y = parseFloat(String(b).replace(/,/g, "")); if (!isNaN(x) && !isNaN(y)) return Math.abs(x - y) < 0.5; }
   return fxNorm(kind, a) === fxNorm(kind, b); };
 // Spelling variants (up to 2 letters apart) in places and names: shown as ≈ and left for the verifier, as the cross-check engine does.
@@ -1387,8 +1461,8 @@ function fxValues(s, key, D) { const f = FX_FIELDS[key], typed = ((s.vals || {})
     const j = f.src[di](D, s); if (fxUnr(j)) return { di, v: fxStr(j), from: "JSON", unr: true };
     const v = fxStr(j); return { di, v, from: v ? "JSON" : "", unr: false }; }); }
 // Result for one Auto item on one document.
-function fxCheck(s, di, text, D) {
-  const key = FX_ITEM[`${di}|${text}`]; if (!key) return null;
+function fxCheck(s, di, text, D, key) {
+  key = key || fxKeys(di, text)[0]; if (!key) return null;
   D = D || fxDocs(s.seq);
   const f = FX_FIELDS[key], vals = fxValues(s, key, D), here = vals.find(x => String(x.di) === String(di)) || { v: "" };
   const others = vals.filter(x => x !== here), jsonHere = f.src[di] ? fxStr(f.src[di](D, s)) : "";
@@ -1398,7 +1472,8 @@ function fxCheck(s, di, text, D) {
   if (here.unr) { res.status = "Unreadable on the scan: check the paper."; return res; }
   res.near = []; others.forEach(o => { if (!o.v || o.unr) return; (fxSame(f.kind, here.v, o.v) ? res.agree : fxNear(f.kind, here.v, o.v) ? res.near : res.differ).push(o); });
   if (res.differ.length) { res.v = "fail"; res.status = `Differs from ${res.differ.map(o => FX_DOCS[o.di]).join(", ")}.`;
-    res.note = `${f.label}: ${here.v} here; ` + res.differ.map(o => `${FX_DOCS[o.di]} ${o.v}`).join("; "); }
+    res.note = f.kind === "td" ? "TD: " + res.differ.map(o => `vs ${FX_DOCS[o.di]}: ${fxTdDiff(here.v, o.v).slice(0, 4).join("; ")}`).join(" | ")
+      : `${f.label}: ${here.v} here; ` + res.differ.map(o => `${FX_DOCS[o.di]} ${o.v}`).join("; "); }
   else if (res.near.length) res.status = `Spelled differently on ${res.near.map(o => `${FX_DOCS[o.di]} (${o.v})`).join(", ")}: check it by hand.`;
   else if (res.agree.length) { res.v = "pass"; res.status = `Consistent with ${res.agree.map(o => FX_DOCS[o.di]).join(", ")}.`; }
   else res.status = "No other document has this field yet: nothing to compare with.";
@@ -1412,17 +1487,33 @@ function fxEngine(s) { const docs = docsFor(s.seq); if (!docs.length) return {};
   return fxEngineCache.res; }
 // What the data says for an Auto item: {v: "pass"|"fail", note} or null (nothing to go on).
 function fxSuggest(s, di, j, D, E) { const t = CL[s.route].guide[di].checks[j], key = `g${di}.${j}`;
-  if (FX_ITEM[`${di}|${t}`]) { const fx = fxCheck(s, di, t, D); return fx && fx.v ? { v: fx.v, note: fx.v === "fail" ? fx.note : "" } : null; }
+  const ks = fxKeys(di, t);
+  if (ks.length === 1) { const fx = fxCheck(s, di, t, D); return fx && fx.v ? { v: fx.v, note: fx.v === "fail" ? fx.note : "" } : null; }
+  if (ks.length) { const rs = ks.map(k => fxCheck(s, di, t, D, k)).filter(r => r && r.v), bad = rs.filter(r => r.v === "fail");
+    if (bad.length) return { v: "fail", note: bad.map(r => r.note).join(" | ") }; return rs.length === ks.length ? { v: "pass", note: "" } : null; }
   const e = (E || {})[key]; if (!e || !e.length) return null;
   const bad = e.filter(r => r.level === "fail");
   if (bad.length) return { v: "fail", note: bad.slice(0, 3).map(r => `${r.doc}: ${r.msg}`).join("; ") };
   return e.some(r => r.level === "pass") && !e.some(r => r.level === "warn") ? { v: "pass", note: "" } : null; }
 // The data box under an Auto item in the SR panel.
-function fxBox(s, di, j, text, off, editable, D, E) {
-  const fx = fxCheck(s, di, text, D), eng = (E || {})[`g${di}.${j}`] || [];
+function fxBox(s, di, j, text, off, editable, D, E, key) {
+  const ks = fxKeys(di, text);
+  if (!key && ks.length > 1) { const eng = (E || {})[`g${di}.${j}`] || [];
+    return `<div class="fx">${ks.map(k => fxBox(s, di, j, text, off, editable, D, null, k).replace(/^<div class="fx">/, '<div class="fx-part">')).join("")}${fxEngList(true, eng)}</div>`; }
+  const fx = fxCheck(s, di, text, D, key), eng = (E || {})[`g${di}.${j}`] || [];
   if (!fx && !eng.length) return `<div class="fx"><span class="sub">${docsFor(s.seq).length ? "No result from the loaded JSON for this item: check it by hand." : "No data yet: load the documents' JSON in the Cross-check tab."}</span></div>`;
   let h = "";
-  if (fx) { const inp = `<input class="fx-in" data-fx="${di}|${fx.key}" data-json="${esc(fx.jsonHere)}" ${editable && !off ? "" : "disabled"} value="${esc(fx.here.v)}" placeholder="Type the value on this document">`;
+  if (fx && fx.kind === "td") return `<div class="fx">${fxTdBox(fx, off, editable, di)}${fxEngList(fx, eng)}</div>`;
+  if (fx && fx.kind === "set") { const ro = !(editable && !off), names = fx.here.v ? String(fx.here.v).split(/;/).map(x => x.trim()).filter(Boolean) : [];
+    const row = (n, i) => `<div class="fx-row"><span class="fx-rn">${i + 1}</span><input class="fx-in fx-ri" ${ro ? "disabled" : ""} value="${esc(n)}" placeholder="Name of the co-owner">${ro ? "" : `<button type="button" class="btn small fx-del" title="Remove this row">✕</button>`}</div>`;
+    var inpSet = `<div class="fx-rows" data-fxrows>${(names.length ? names : [""]).map(row).join("")}${ro ? "" : `<button type="button" class="btn small fx-add">+ Add row</button>`}`
+      + `<input type="hidden" data-fx="${di}|${fx.key}" data-json="${esc(fx.jsonHere)}" value="${esc(fx.here.v)}"></div>`; }
+  if (fx && fx.kind === "tiept") { const ro = !(editable && !off) ? "disabled" : "", pt = fx.here.v ? fxPtParse(fx.here.v) : { name: "", n: NaN, e: NaN };
+    var inpPt = `<div class="fx-pt" data-fxpt><input class="fx-in fx-pn" ${ro} value="${esc(pt.name)}" placeholder="Monument, e.g. BLLM No. 1, Cad-000-D">`
+      + `<input class="fx-in fx-pc" data-c="n" ${ro} inputmode="decimal" value="${isNaN(pt.n) ? "" : pt.n}" placeholder="N (optional)">`
+      + `<input class="fx-in fx-pc" data-c="e" ${ro} inputmode="decimal" value="${isNaN(pt.e) ? "" : pt.e}" placeholder="E (optional)">`
+      + `<input type="hidden" data-fx="${di}|${fx.key}" data-json="${esc(fx.jsonHere)}" value="${esc(fx.here.v)}"></div>`; }
+  if (fx) { const inp = inpSet || inpPt || `<input class="fx-in" data-fx="${di}|${fx.key}" data-json="${esc(fx.jsonHere)}" ${editable && !off ? "" : "disabled"} value="${esc(fx.here.v)}" placeholder="${fx.kind === "tiept" ? "e.g. BLLM 1, Cad-000-D; N 1,000,000.000; E 500,000.000" : fx.kind === "decl" ? "e.g. 0°40' E" : fx.kind === "tie" ? "Bearing and distance, e.g. N 45° 30' E 1,234.56" : "Type the value on this document"}">`;
     const src = fx.here.from === "typed" ? (fx.jsonHere ? `Typed (the JSON says ${esc(fx.jsonHere)})` : "Typed") : fx.here.from === "JSON" ? "From the JSON. Type over it to correct it." : "";
     const rows = fx.shared ? fx.others.map(o => { const st = !o.v ? "—" : o.unr ? "unreadable" : !fx.here.v ? "" : fxSame(fx.kind, fx.here.v, o.v) ? "✓" : fxNear(fx.kind, fx.here.v, o.v) ? "≈" : "✗";
       return `<tr class="${st === "✗" ? "bad" : st === "✓" ? "ok" : ""}"><td>${esc(FX_DOCS[o.di])}</td><td>${o.v ? esc(o.v) : '<span class="sub">no value</span>'}</td><td class="mk">${st}</td></tr>`; }).join("") : "";
@@ -1432,6 +1523,26 @@ function fxBox(s, di, j, text, off, editable, D, E) {
   if (eng.length) { const sym = { pass: "✓", fail: "✗", warn: "!" }, list = eng.slice(0, 6);
     h += `<div class="fx-eng"><span class="sub">${fx ? "Also computed" : "Computed"} from the JSON:</span><ul>${list.map(r => `<li class="${r.level}">${sym[r.level] || ""} ${esc(r.doc)}: ${esc(r.msg)}</li>`).join("")}${eng.length > 6 ? `<li class="sub">and ${eng.length - 6} more in the Cross-check tab</li>` : ""}</ul></div>`; }
   return `<div class="fx">${h}</div>`; }
+// The TD box: E2C input on the left of the reading, the lines decoded into Line / Bearing / Distance, each checked against the other documents.
+function fxTdBox(fx, off, editable, di) {
+  const rows = fxTdParse(fx.here.v), oth = fx.others.filter(o => o.v && !o.unr).map(o => ({ di: o.di, rows: fxTdParse(o.v) }));
+  const inp = `<textarea class="fx-in fx-td" data-fx="${di}|td" data-json="${esc(fx.jsonHere)}" rows="${Math.min(14, Math.max(4, rows.length + 1))}" spellcheck="false" ${editable && !off ? "" : "disabled"} placeholder="One line per row, E2C style: direction DDMM distance&#10;7 7026 16157   (N 70°26' W, 161.57 m)&#10;3 1512 8834.5 (S 15°12' E, 8834.50 m)">${esc(fx.here.v)}</textarea>`;
+  const src = fx.here.from === "typed" ? (fx.jsonHere ? "Typed (the JSON's lines are listed when the box is cleared)" : "Typed") : fx.here.from === "JSON" ? "From the JSON. Type over it to correct it." : "";
+  const help = `<span class="sub">E2C keys: direction 9 NE · 7 NW · 3 SE · 1 SW (8 N · 2 S · 6 E · 4 W), bearing DDMM, distance × 100 (or metres with a decimal point). "1-2 N 70°26' W 161.57" also works.</span>`;
+  const head = `<tr><th>Line</th><th>Bearing</th><th>Distance (m)</th>${oth.map(o => `<th>${esc(FX_DOCS[o.di])}</th>`).join("")}</tr>`;
+  const n = Math.max(rows.length, ...oth.map(o => o.rows.length), 0);
+  const body = Array.from({ length: n }, (_, i) => { const p = rows[i];
+    const cells = oth.map(o => { const q = o.rows[i]; if (!q) return `<td class="mk bad" title="No such line there">—</td>`; if (!p || !p.ok || !q.ok) return `<td class="mk">${q.ok ? esc(fxFmtB(q.b) + " " + q.d.toFixed(2)) : "?"}</td>`;
+      return fxCourseSame(p, q) ? `<td class="mk ok">✓</td>` : `<td class="mk bad">✗ ${esc(fxFmtB(q.b))} ${q.d.toFixed(2)}</td>`; }).join("");
+    const bad = p && p.ok && oth.some(o => o.rows[i] && o.rows[i].ok && !fxCourseSame(p, o.rows[i]));
+    return `<tr class="${bad ? "bad" : ""}"><td>${esc(p ? p.lab : (oth.find(o => o.rows[i]) || { rows: [] }).rows[i].lab)}</td>`
+      + (p ? (p.ok ? `<td>${esc(fxFmtB(p.b))}</td><td class="num">${p.d.toFixed(2)}</td>` : `<td colspan="2" class="bad">Not understood: ${esc(p.raw)}</td>`) : `<td colspan="2" class="sub">not on this document</td>`) + cells + "</tr>"; }).join("");
+  const tot = rows.filter(p => p.ok).reduce((t, p) => t + p.d, 0);
+  return `<div class="fx-here"><label>${esc(fx.label)} on this document</label>${inp}${src ? `<span class="sub">${src}</span>` : ""}${help}</div>`
+    + (n ? `<div class="fx-tdwrap"><table class="fx-tab fx-tdv"><thead>${head}</thead><tbody>${body}</tbody></table><span class="sub">${rows.filter(p => p.ok).length} lines · perimeter ${tot.toFixed(2)} m</span></div>` : "")
+    + `<div class="fx-res ${fx.v}">${fx.v === "pass" ? "✓ " : fx.v === "fail" ? "✗ " : ""}${esc(fx.status)}</div>`; }
+const fxEngList = (fx, eng) => { if (!eng.length) return ""; const sym = { pass: "✓", fail: "✗", warn: "!" }, list = eng.slice(0, 6);
+  return `<div class="fx-eng"><span class="sub">${fx ? "Also computed" : "Computed"} from the JSON:</span><ul>${list.map(r => `<li class="${r.level}">${sym[r.level] || ""} ${esc(r.doc)}: ${esc(r.msg)}</li>`).join("")}${eng.length > 6 ? `<li class="sub">and ${eng.length - 6} more in the Cross-check tab</li>` : ""}</ul></div>`; };
 // Group order inside a document: Auto first, then the items checked by hand; each keeps its key (g<doc>.<index>).
 const checkOrder = (route, di) => { const g = CL[route].guide[di], auto = j => checkType(route, di, g.checks[j]) === "auto", js = g.checks.map((_, j) => j);
   return [...js.filter(auto), ...js.filter(j => !auto(j))]; };
@@ -1542,7 +1653,7 @@ const DM_MODELS = [
       deco: [["box", 1, 0.5, 98, 99, "", "frame"], ["t", 30, 4.2, 40, 1.9, "DESCRIPTION OF THE LAND", "c sm"], ["t", 30, 49.8, 40, 1.9, "A N N O T A T I O N", "c u sm"],
         ["t", 8, 88.6, 70, 1.6, "(Continued on Page B, ____________________)", "i xs"]],
       regions: [["lotA", "Lot No.", 32, 7.9, 13, 2.4, "Lot 0000-A,", "lot", "r"], ["survA", "Survey symbol (Surv. Sym.)", 45.5, 7.9, 16, 2.4, "Csd-00000", "survSym"],
-        ["tie", "Tie line (point 1 from the reference monument)", 6, 10.5, 86, 3.8, "Beginning at a point marked \"1\" of Lot 0000-A, on plan Csd-00000, being N. 00-00'E., 0000.00 m. from BLLM # 1, Pls-000-D, thence", null, "m"],
+        ["tie", "Tie line (point 1 from the reference monument)", 6, 10.5, 86, 3.8, "Beginning at a point marked \"1\" of Lot 0000-A, on plan Csd-00000, being N. 00-00'E., 0000.00 m. from BLLM # 1, Pls-000-D, thence", "tie", "m"],
         ["td", "Technical description: bearings and distances", 6, 14.5, 86, 9.2, "S. 00 deg. 00'E., 00.00m. to point 2;  S. 00 deg. 00'W., 00.00m. to point 3;\nS. 00 deg. 00'W., 00.00m. to point 4;  S. 00 deg. 00'W., 00.00m. to point 5;\n…\nN. 00 deg. 00'W., 00.00m. to point 12;  N. 00 deg. 00'E., 000.00m. to point 1;\npoint of beginning.", null, "m"],
         ["areaA", "Area (containing an area of)", 6, 24.6, 86, 2.8, "Containing an area of TWO HUNDRED … (000,000) SQUARE METERS. All points referred to are indicated on the", "area", "m"],
         ["bounds", "Bounded on … (adjoining lots and roads)", 6, 27.5, 62, 5.2, "plan and are marked on the ground by Old points. Bounded on the E., and SE., along lines 1-2-3-4-5-6-7 by Road; on SE., along line 7-8 by Lot 0000-B …", null, "m"],
@@ -1561,7 +1672,7 @@ const DM_MODELS = [
         ["nothing", "Later annotations (after \"nothing follows\")", 6, 57.2, 86, 7, "N O T H I N G   F O L L O W S\nSubsequent annotations shall be stored in electronic form in the PHILARIS.", null, "m c"]] }],
     on: { "OCT / TCT No.": ["titleNo", "orig"], "Registered owner, et al.": ["owner", "awardee"], "Barangay": ["brgy"], "Municipality": ["mun"], "Province": ["prov"], "Island": ["island"],
       "Area": ["area", "areaA"], "Lot No.": ["lotA"], "Survey symbol (Surv. Sym.)": ["survA"], "Tie line": ["tie"], "Technical description (TD)": ["tie", "td", "areaA"], "Bearing": ["bearing"],
-      "Date of survey": ["origDate"], "GE": ["geOrig"], "Co-owners": ["coref", "coowners"], "Check annotation": ["annot", "nothing", "entry2"],
+      "Date of survey": ["origDate"], "GE": ["geOrig"], "Co-owners": ["coref", "coowners"], "Declination": ["bearing"], "Check annotation": ["annot", "nothing", "entry2"],
       "Entries should conform with plan, otherwise certify on field notes cover": ["owner", "lotA", "areaA", "td"] } },
   { id: "fnc", match: /Field Notes Cover/i, font: "serif", pages: [
     { name: "Cover", img: "fnc1", ar: 0.78, fs: 1.05,
@@ -1807,7 +1918,7 @@ function dmBind(root) {
     root.querySelectorAll(".dm-split").forEach(sp => sp.querySelectorAll(".dm[data-page]").forEach(p => { const f = p.querySelector(".dm-focus");
       dmZoom(p, p.classList.contains("has-focus") ? [parseFloat(f.style.left), parseFloat(f.style.top), parseFloat(f.style.left) + parseFloat(f.style.width), parseFloat(f.style.top) + parseFloat(f.style.height)] : null); })); });
   // Typing a value shows it on the model at once, as a card form does.
-  root.querySelectorAll(".dm-split .fx-in").forEach(inp => inp.addEventListener("input", () => { const key = inp.dataset.fx.split("|")[1], sp = inp.closest(".dm-split");
+  root.querySelectorAll(".dm-split .fx-in[data-fx]").forEach(inp => inp.addEventListener("input", () => { const key = inp.dataset.fx.split("|")[1], sp = inp.closest(".dm-split");
     sp.querySelectorAll(`.dm-r[data-fxk="${key}"] .v`).forEach(v => { const t = inp.value.trim(); v.textContent = t || v.dataset.ph; v.classList.toggle("ph", !t); v.classList.toggle("is-val", !!t); }); }));
 }
 
@@ -2907,6 +3018,23 @@ function openSR(seq) {
     edit(seq, d => { d.vals = d.vals || {}; const r = d.vals[d.route] = d.vals[d.route] || {}, m = r[di] = r[di] || {};
       if (v) m[key] = v; else delete m[key]; valsStore[seq] = JSON.parse(JSON.stringify(d.vals)); });
     saveVals(); rerender(seq); });
+  // Co-owner rows (2026-12-04): rows are added and removed in place; the list is saved, "; "-joined, when the focus leaves it.
+  root.querySelectorAll("[data-fxrows]").forEach(box => { const hid = box.querySelector("[data-fx]");
+    const commit = () => { const v = [...box.querySelectorAll(".fx-ri")].map(x => x.value.trim()).filter(Boolean).join("; "); if (v === hid.value) return; hid.value = v; if (hid.onchange) hid.onchange(); };
+    const renum = () => box.querySelectorAll(".fx-rn").forEach((x, i) => { x.textContent = i + 1; });
+    const addRow = after => { const r = box.querySelector(".fx-row").cloneNode(true); r.querySelector(".fx-ri").value = "";
+      (after ? after.after(r) : box.querySelector(".fx-add").before(r)); bindRow(r); renum(); r.querySelector(".fx-ri").focus(); };
+    const bindRow = r => { const inp = r.querySelector(".fx-ri"), del = r.querySelector(".fx-del");
+      inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); addRow(r); } };
+      if (del) { del.onmousedown = e => e.preventDefault(); del.onclick = () => { if (box.querySelectorAll(".fx-row").length > 1) r.remove(); else inp.value = ""; renum(); commit(); }; } };
+    box.querySelectorAll(".fx-row").forEach(bindRow);
+    const add = box.querySelector(".fx-add"); if (add) { add.onmousedown = e => e.preventDefault(); add.onclick = () => addRow(null); }
+    box.addEventListener("focusout", e => { if (!box.contains(e.relatedTarget)) commit(); }); });
+  // Tie point (2026-12-04): monument, optional N and E; saved as "name; N ...; E ..." when the focus leaves the three boxes.
+  root.querySelectorAll("[data-fxpt]").forEach(box => { const hid = box.querySelector("[data-fx]");
+    box.addEventListener("focusout", e => { if (box.contains(e.relatedTarget)) return; const nm = box.querySelector(".fx-pn").value.trim(),
+      n = box.querySelector('[data-c="n"]').value.trim(), ee = box.querySelector('[data-c="e"]').value.trim();
+      const v = [nm, n ? "N " + n : "", ee ? "E " + ee : ""].filter(Boolean).join("; "); if (v === hid.value) return; hid.value = v; if (hid.onchange) hid.onchange(); }); });
   root.querySelectorAll("[data-fxmark]").forEach(b => b.onclick = () => { // unanswered Auto items only; answers already given are kept
     const di = +b.dataset.fxmark, cur = sr(seq), D = fxDocs(seq), E = fxEngine(cur), a0 = (cur.ans || {})[cur.route] || {}, todo = [];
     CL[cur.route].guide[di].checks.forEach((t, j) => { const k = `g${di}.${j}`; if (a0[k] || checkType(cur.route, di, t) !== "auto") return;
