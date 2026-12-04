@@ -910,7 +910,7 @@ const LRA_ADD = [
     ["Area", "Compute the area from the coordinates and from the bearings and distances; both must agree with the written area."] ]],
   [5, [ // CARP survey profile
     ["Owner", VS_TITLE], ["Address", "The owner's address."], ["Location of property", VS_TITLE],
-    ["Land type", "Allowed values: LKK / GOL / VLT / CA (the workbook marks this list with a question mark).", true],
+    ["Land type", "Allowed values: KKK / GOL / VLT / CA (the workbook marks this list with a question mark).", true],
     ["Land size", "Bands 0-24 and 24-50, as written in the workbook.", true],
     ["Title", VS_TITLE], ["Lot No.", VS_TITLE], ["Surv. No.", VS_TITLE], ["Area of the title", "In square metres. " + VS_TITLE],
     ["Sequence No.", "Compare it with the SeqNo of this SR in the register."], ["Survey type", "Check it against the field notes cover (class of survey)."],
@@ -1548,7 +1548,10 @@ function fxBox(s, di, j, text, off, editable, D, E, key) {
       + `<input class="fx-in fx-pc" data-c="n" ${ro} inputmode="decimal" value="${isNaN(pt.n) ? "" : pt.n}" placeholder="N (optional)">`
       + `<input class="fx-in fx-pc" data-c="e" ${ro} inputmode="decimal" value="${isNaN(pt.e) ? "" : pt.e}" placeholder="E (optional)">`
       + `<input type="hidden" data-fx="${di}|${fx.key}" data-json="${esc(fx.jsonHere)}" value="${esc(fx.here.v)}"></div>`; }
-  if (fx) { const inp = inpSet || inpPt || `<input class="fx-in" data-fx="${di}|${fx.key}" data-json="${esc(fx.jsonHere)}" ${editable && !off ? "" : "disabled"} value="${esc(fx.here.v)}" placeholder="${fx.kind === "tiept" ? "e.g. BLLM 1, Cad-000-D; N 1,000,000.000; E 500,000.000" : fx.kind === "decl" ? "e.g. 0°40' E" : fx.kind === "tie" ? "Bearing and distance, e.g. N 45° 30' E 1,234.56" : "Type the value on this document"}">`;
+  // Survey type is a dropdown (2026-12-04): SUBDIVISION or CONSOLIDATION-SUBDIVISION; an older typed value stays listed so it is not lost.
+  const inpSel = fx && fx.kind === "stype" ? (() => { const cur = String(fx.here.v || "").trim(), opts = ["SUBDIVISION", "CONSOLIDATION-SUBDIVISION"], extra = cur && !opts.includes(cur.toUpperCase()) ? [cur] : [];
+    return `<select class="fx-in" data-fx="${di}|${fx.key}" data-json="${esc(fx.jsonHere)}" ${editable && !off ? "" : "disabled"}><option value="" ${cur ? "" : "selected"}>Choose the kind of survey</option>${[...opts, ...extra].map(o => `<option value="${esc(o)}" ${cur.toUpperCase() === o.toUpperCase() ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`; })() : "";
+  if (fx) { const inp = inpSet || inpPt || inpSel || `<input class="fx-in" data-fx="${di}|${fx.key}" data-json="${esc(fx.jsonHere)}" ${editable && !off ? "" : "disabled"} value="${esc(fx.here.v)}" placeholder="${fx.kind === "tiept" ? "e.g. BLLM 1, Cad-000-D; N 1,000,000.000; E 500,000.000" : fx.kind === "decl" ? "e.g. 0°40' E" : fx.kind === "tie" ? "Bearing and distance, e.g. N 45° 30' E 1,234.56" : "Type the value on this document"}">`;
     const src = fx.here.from === "typed" ? (fx.jsonHere ? `Typed (the JSON says ${esc(fx.jsonHere)})` : "Typed") : fx.here.from === "JSON" ? "From the JSON. Type over it to correct it." : "";
     const rows = fx.shared ? fx.others.map(o => { const st = !o.v ? "—" : o.unr ? "unreadable" : !fx.here.v ? "" : fxSame(fx.kind, fx.here.v, o.v) ? "✓" : fxNear(fx.kind, fx.here.v, o.v) ? "≈" : "✗";
       const tag = o.di === "R" ? "span" : "button", sk = o.di === "R" ? "" : docSkip(s, o.di);
@@ -1729,7 +1732,7 @@ function lotsCompare(s, di, D) { const vs = fxValues(s, "lots", D), here = vs.fi
   const extra = oth.map(o => ({ di: o.di, lots: o.rows.filter(q => !rows.some(r => r.k === q.k)).map(q => q.lot) })).filter(x => x.lots.length);
   return { here, rows, oth, cells, extra }; }
 function lotsBox(s, di, j, t, off, editable, D, mode) {
-  const L = lotsCompare(s, di, D), ro = roAttr(off, editable), full = String(di) === "5", cols = full ? [["Lot", 0], ["Claimant", 1], ["Land use", 2], ["Area m²", 3], ["Status", 4]] : [["Lot", 0], ["Area m²", 3]];
+  const L = lotsCompare(s, di, D), ro = roAttr(off, editable), full = String(di) === "5", cols = full ? [["Lot", 0], ["Area m²", 3], ["Land use", 2], ["Status", 4], ["Claimant", 1]] : [["Lot", 0], ["Area m²", 3]];
   if (mode === "status") { const rs = L.rows.map(r => ({ r, ok: statusOk(r) })), bad = rs.filter(x => x.ok === false);
     return `<table class="fx-tab fx-tdv"><thead><tr><th>Lot</th><th>Land use</th><th>Status</th><th>Expected</th><th></th></tr></thead><tbody>${rs.map(({ r, ok }) => `<tr class="${ok === false ? "bad" : ""}"><td>${esc(r.lot)}</td><td>${esc(r.use)}</td><td>${esc(r.status)}</td><td class="sub">${r.use ? (NONCARP_RX.test(r.use) ? "non-carpable" : "carpable") : ""}</td><td class="mk">${okMk(ok)}</td></tr>`).join("")}</tbody></table>`
       + resLine(!rs.length || rs.every(x => x.ok === null) ? "" : bad.length ? "fail" : "pass", !rs.length ? "Fill the lot table in the item above (land use and status)." : bad.length ? `Status does not follow the land use: ${bad.map(x => x.r.lot).join(", ")}.` : `Non-carpable: ${NONCARPABLE}.`); }
