@@ -667,6 +667,82 @@ button.fx-chip { font: inherit; font-size: 12px; cursor: pointer; } button.fx-ch
 @media (prefers-reduced-motion: reduce) { .gd-card.enter, .gd-answer .seg button.pop, .gd-medal, .gd-done-flash span, .gd-confetti i { animation: none; } .gd-confetti { display: none; } }
 @media (max-width: 900px) { .dm-split.gd-split { grid-template-columns: minmax(0, 1fr); } .gd-split .dm-pages { flex-wrap: wrap; } .gd-bar { gap: 1px; } .gd-tick.gap { margin-left: 3px; } .gd-split .dm-side { position: static; } .gd-lens { --L: 128px; } .gd-num { font-size: 36px; } .gd-title { font-size: 18px; } .gd-stats { grid-template-columns: repeat(2, 1fr); } }
 @media print { .gd-mode, .gd { display: none; } }
+/* Label scans (2026-12-04): full-screen labeller over the SR drawer. Desktop: pages | page | box panel. Phone: pages strip on top, box panel as a bottom sheet. */
+html.lb-on, html.lb-on body { overflow: hidden; }
+.lb { position: fixed; inset: 0; z-index: 9000; background: var(--bg); color: var(--fg); display: flex; flex-direction: column; }
+.lb-top { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--surface); flex-wrap: wrap; }
+.lb-ttl { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; flex: 1; }
+.lb-ttl .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.lb-tabs button, .lb-tools .seg button { padding: 4px 12px; }
+.lb-busy { padding: 6px 12px; background: var(--warn-bg); color: var(--warn); font-size: 13px; }
+.lb-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 168px 1fr 320px; }
+.lb-pages { overflow: auto; border-right: 1px solid var(--line); background: var(--surface); padding: 8px; display: flex; flex-direction: column; gap: 10px; }
+.lb-pi { display: flex; flex-direction: column; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius); }
+.lb-pi.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-bg); }
+.lb-th { position: relative; border: 0; padding: 0; background: #fff; cursor: pointer; display: block; }
+.lb-th img { width: 100%; display: block; max-height: 150px; object-fit: contain; }
+.lb-th span { position: absolute; left: 4px; top: 4px; background: var(--fg); color: var(--bg); font-size: 11px; padding: 0 5px; border-radius: 3px; }
+.lb-pi select { font: inherit; font-size: 12px; width: 100%; }
+.lb-pn { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-stage { position: relative; overflow: hidden; background: var(--surface-2); touch-action: none; user-select: none; cursor: grab; }
+.lb-page { position: absolute; left: 0; top: 0; transform-origin: 0 0; box-shadow: 0 2px 14px rgba(0,0,0,.25); background: #fff; --k: 1; }
+.lb-page img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.lb-box { position: absolute; border: calc(2px * var(--k)) solid var(--pass); background: color-mix(in srgb, var(--pass) 12%, transparent); cursor: pointer; }
+.lb-box span { position: absolute; left: 0; bottom: 100%; font-size: calc(12px * var(--k)); line-height: 1.3; padding: 0 calc(4px * var(--k)); background: var(--pass); color: #fff; white-space: nowrap; max-width: calc(260px * var(--k)); overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.lb-far .lb-box:not(.sel) span { display: none; }
+.lb-box.sugg { border-style: dashed; border-color: var(--warn); background: color-mix(in srgb, var(--warn) 8%, transparent); }
+.lb-box.sugg span { background: var(--warn); }
+.lb-box.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); cursor: move; z-index: 2; }
+.lb-box.sel span { background: var(--accent); }
+.lb-h { position: absolute; width: calc(16px * var(--k)); height: calc(16px * var(--k)); background: var(--surface); border: calc(2px * var(--k)) solid var(--accent); border-radius: 50%; }
+.lb-h.nw { left: calc(-9px * var(--k)); top: calc(-9px * var(--k)); cursor: nwse-resize; } .lb-h.ne { right: calc(-9px * var(--k)); top: calc(-9px * var(--k)); cursor: nesw-resize; }
+.lb-h.sw { left: calc(-9px * var(--k)); bottom: calc(-9px * var(--k)); cursor: nesw-resize; } .lb-h.se { right: calc(-9px * var(--k)); bottom: calc(-9px * var(--k)); cursor: nwse-resize; }
+.lb-tools { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 6px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 5px; box-shadow: 0 2px 8px rgba(0,0,0,.15); flex-wrap: wrap; }
+.lb-tools:empty { display: none; }
+.lb-chk { font-size: 12.5px; display: flex; gap: 4px; align-items: center; }
+.lb-side { overflow: auto; border-left: 1px solid var(--line); background: var(--surface); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.lb-sh { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.lb-crop { width: 100%; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); min-height: 40px; }
+.lb-f { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.lb-f select, .lb-f input, .lb-f textarea { font: inherit; font-size: 14px; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 7px 9px; }
+.lb-btns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.lb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.lb-list button { width: 100%; text-align: left; display: flex; justify-content: space-between; gap: 8px; border: 1px solid var(--line); border-left: 3px solid var(--pass); background: var(--surface); border-radius: var(--radius); padding: 6px 8px; cursor: pointer; font: inherit; color: inherit; }
+.lb-list li.sugg button { border-left: 3px dashed var(--warn); color: var(--muted); }
+.lb-list span { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 55%; }
+.lb-cmp label { font-size: 12.5px; color: var(--muted); }
+.lb-cmp ul { list-style: none; margin: 4px 0 0; padding: 0; font-size: 13px; }
+.lb-cmp li { padding: 3px 0; border-bottom: 1px solid var(--line); }
+.lb-cmp .mk, .lb-xct .mk { display: inline-block; width: 1.2em; font-weight: 700; }
+.lb-cmp li.ok .mk, .lb-xct td.ok .mk { color: var(--pass); } .lb-cmp li.bad, .lb-xct td.bad { color: var(--fail); } .lb-cmp li.near .mk, .lb-xct td.near .mk { color: var(--warn); }
+.lb-xc { flex: 1; overflow: auto; padding: 12px; }
+.lb-xcwrap { overflow: auto; }
+.lb-xct { border-collapse: collapse; font-size: 13px; min-width: 100%; }
+.lb-xct th, .lb-xct td { border: 1px solid var(--line); padding: 0; text-align: left; vertical-align: top; }
+.lb-xct thead th { padding: 6px 8px; background: var(--surface-2); position: sticky; top: 0; }
+.lb-xct tbody th { padding: 6px 8px; font-weight: 600; background: var(--surface); position: sticky; left: 0; min-width: 140px; }
+.lb-xct td button { all: unset; display: block; padding: 6px 8px; cursor: pointer; min-width: 90px; max-width: 220px; overflow-wrap: anywhere; }
+.lb-xct td button:focus-visible { outline: 2px solid var(--accent); }
+.lb-xct td.bad { background: var(--fail-bg); } .lb-xct td.ok { background: var(--pass-bg); } .lb-xct td.na { background: var(--surface-2); }
+.lb-xct td.none button { color: var(--muted); }
+.lb-xct .bx { font-style: normal; color: var(--accent); margin-left: 4px; }
+@media (max-width: 760px) {
+  .lb-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
+  .lb-pages { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 6px; gap: 6px; }
+  .lb-pi { min-width: 112px; max-width: 112px; padding: 4px; gap: 2px; flex-direction: column; }
+  .lb-th img { max-height: 40px; }
+  .lb-pn { display: none; }
+  .lb-pi .btn.link { padding: 0; font-size: 11.5px; }
+  .lb-top { padding: 6px 8px; gap: 6px; }
+  .lb-side { border-left: 0; border-top: 1px solid var(--line); max-height: 36vh; padding: 10px; box-shadow: 0 -4px 12px rgba(0,0,0,.12); }
+  .lb-cam { display: inline-block; }
+  .lb-h { width: calc(26px * var(--k)); height: calc(26px * var(--k)); }
+  .lb-h.nw, .lb-h.sw { left: calc(-14px * var(--k)); } .lb-h.ne, .lb-h.se { right: calc(-14px * var(--k)); }
+  .lb-h.nw, .lb-h.ne { top: calc(-14px * var(--k)); } .lb-h.sw, .lb-h.se { bottom: calc(-14px * var(--k)); }
+}
+@media (min-width: 761px) { .lb-cam { display: none; } }
+@media print { .lb { display: none; } }
 </style>
 <!--SRD-HOSTED-->
 </head>
@@ -3470,7 +3546,7 @@ function openSR(seq) {
         </section>
         <section class="sect"><h3>Status history <span id="hist-when"></span></h3><div id="hist-body">${histHtml(s)}</div></section>
         </div>
-        ${isOpen(s) ? `<div class="pane" data-pane="xc" ${hid("xc")}>${xcSection(s, editable)}</div>` : ""}
+        ${isOpen(s) ? `<div class="pane" data-pane="xc" ${hid("xc")}>${lbSection(s)}${xcSection(s, editable)}</div>` : ""}
         <div class="pane" data-pane="attach" ${hid("attach")}>
         ${!c ? noRoute : `
         <section class="sect"><h3>Attachments <span id="dw-doc-count"></span></h3>
@@ -3590,6 +3666,7 @@ function openSR(seq) {
   const p = root.querySelector("#dw-primary");
   if (p) p.onclick = () => decide(seq);
   xcBind(seq, root);
+  lbSectBind(seq, root);
   dmBind(root);
   gdBind(root, seq);
   loadHistory(seq);
@@ -3841,6 +3918,334 @@ function xcBind(seq, root) {
     rerender(seq);
   };
 }
+/* ---------- Label scans (2026-12-04, user: the SR's own scanned documents as the map; draw a box, pick what it is, type what it really
+   says, like labelling in the Lot Finder; the scans stay on the device and only the typed values and box positions are synced; the same
+   field is cross-checked across documents). LRA route only: the field list (FX_FIELDS) is keyed by the LRA guide's document index.
+   Scans: IndexedDB "srdesk-scans", one record per page {id, seq, n, di, mp, name, w, h, blob}; di = guide document (-1 not assigned),
+   mp = page of that document's model (DM_MODELS). Nothing in IndexedDB is synced.
+   Boxes: saved with the SR in vals[route][di]["box.<rid>"] = JSON {mp, x, y, w, h (% of the page), l (label, own labels only), v (value,
+   only for a spot with no field key)}. rid = model region id, "f.<field key>" for a field with no spot on the model, "x.<label>" for an
+   own label. The value of a spot with a field key is the typed value of that field, the same one the checks and the summary read.
+   Suggested boxes for a page, in order: this device's last box for that spot on a page of the same shape, the reference copy's spot (DM_IMG), the model's region.
+   Positions differ between offices and form years, so a suggestion is a starting point to drag into place, never a reading. ---------- */
+const LB_MAX = 2400; // longest side of a stored page, px
+const LB_TPL_STORE = STORE + "-lbtpl";
+let lbTplCache = null;
+const lbTpl = () => { if (!lbTplCache) { try { lbTplCache = JSON.parse(localStorage.getItem(LB_TPL_STORE)) || {}; } catch (e) { lbTplCache = {}; } } return lbTplCache; };
+const lbTplSave = () => { try { localStorage.setItem(LB_TPL_STORE, JSON.stringify(lbTpl())); } catch (e) {} };
+let lbDbP = null;
+function lbDb() { return lbDbP || (lbDbP = new Promise((res, rej) => { const r = indexedDB.open("srdesk-scans", 1);
+  r.onupgradeneeded = () => { const os = r.result.createObjectStore("pages", { keyPath: "id" }); os.createIndex("seq", "seq"); };
+  r.onsuccess = () => res(r.result); r.onerror = () => { lbDbP = null; rej(r.error); }; })); }
+async function lbTx(mode, fn) { const db = await lbDb();
+  return new Promise((res, rej) => { const t = db.transaction("pages", mode), q = fn(t.objectStore("pages")); let out;
+    if (q) q.onsuccess = () => { out = q.result; }; t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); }
+const lbPagesOf = seq => lbTx("readonly", os => os.index("seq").getAll(String(seq))).then(l => (l || []).sort((a, b) => a.n - b.n));
+const lbPut = rec => lbTx("readwrite", os => os.put(rec));
+const lbDelPage = id => lbTx("readwrite", os => os.delete(id));
+const lbGuide = () => (CL.LRA || { guide: [] }).guide;
+const lbModel = di => { const g = lbGuide()[di]; return g ? dmModelFor(g.doc) : null; };
+const lbKeyOk = (key, di) => !!(key && FX_FIELDS[key] && (di in FX_FIELDS[key].src));
+const lbPageName = (di, mp) => { if (!(di >= 0)) return "Not assigned"; const m = lbModel(di), pg = m && m.pages[mp];
+  return FX_DOCS[di] + (m && m.pages.length > 1 && pg ? " · " + pg.name : ""); };
+const lbR = x => Math.round(x * 100) / 100;
+// Spots of one model page: [{rid, label, key, box: [x, y, w, h], from}]
+function lbSpots(di, mp, ar) { const m = lbModel(di), pg = m && m.pages[mp]; if (!pg) return [];
+  const sc = pg.img && DM_IMG[pg.img], tpl = lbTpl();
+  return pg.regions.map(([rid, label, x, y, w, h, , key]) => { const t = ar && tpl[`${di}|${mp}|${rid}|${ar}`], r = sc && sc.spots[rid];
+    return { rid, label, key: lbKeyOk(key, di) ? key : null, box: (t || r || [x, y, w, h]).map(Number), from: t ? "your last box" : r ? "the reference copy" : "the model" }; }); }
+// Suggestions for one scanned page (2026-12-04, tested on a real certified true copy, CLOA O-1946, legal size, values in one column).
+// Moving the suggestions to fit the boxes already saved on the page was tried and measured: a shift-and-scale on two boxes, then the
+// offset of the nearest saved box. Both made the later spots worse (Date surveyed: reference 39 %, true 39.9 %, moved 42 % then 47 %),
+// because a CTC is a different layout, not a shifted copy. So nothing is moved: a page takes the boxes last saved on a page of the
+// same shape (lbAr), else on any page of that document, else the reference copy, else the model. The first SR of a new layout is
+// boxed by hand; the next one of that layout starts from those boxes.
+const lbAr = pg => (Math.round(pg.w / pg.h * 20) / 20).toFixed(2); // page shape: a legal-size CTC (0.60) and a letter-size original (0.72) differ
+const lbSugg = pg => pg && pg.di >= 0 ? lbSpots(pg.di, pg.mp, lbAr(pg)) : [];
+// Saved boxes of an SR (any device): [{di, rid, mp, x, y, w, h, l, v}]
+function lbBoxes(s) { const V = ((s.vals || {}).LRA) || {}, out = [];
+  Object.keys(V).forEach(di => Object.keys(V[di] || {}).forEach(k => { if (!k.startsWith("box.")) return; let b = null; try { b = JSON.parse(V[di][k]); } catch (e) {}
+    if (b && typeof b === "object") out.push(Object.assign({ di: +di, rid: k.slice(4) }, b)); }));
+  return out; }
+function lbMeta(di, rid, l) {
+  if (rid.startsWith("f.")) { const k = rid.slice(2); return { label: FX_FIELDS[k] ? FX_FIELDS[k].label : k, key: lbKeyOk(k, di) ? k : null }; }
+  if (rid.startsWith("x.")) return { label: l || rid.slice(2), key: null };
+  const m = lbModel(di); for (const pg of (m ? m.pages : [])) { const g = pg.regions.find(r => r[0] === rid); if (g) return { label: g[1], key: lbKeyOk(g[7], di) ? g[7] : null }; }
+  return { label: l || rid, key: null }; }
+// Value of a box: typed value of its field, else the JSON's (marked), else the value kept in the box.
+function lbValueOf(s, di, meta, b, D) { if (!meta.key) return { v: (b && b.v) || "", from: (b && b.v) ? "typed" : "" };
+  const x = fxValues(s, meta.key, D || fxDocs(s.seq)).find(o => String(o.di) === String(di)); return x ? { v: x.v, from: x.from } : { v: "", from: "" }; }
+const lbGuess = name => { const n = String(name).toLowerCase();
+  return /title|cloa|tct|oct/.test(n) ? 1 : /field ?notes|fnc/.test(n) ? 2 : /ldc|lot data/.test(n) ? 3 : /lds|cad(astral)? ?map|ref/.test(n) ? 4 : /profile/.test(n) ? 5 : /joint/.test(n) ? 6 : /award/.test(n) ? 7 : /plan/.test(n) ? 0 : -1; };
+const lbVendor = p => (HOSTED ? "https://acemllabore-eng.github.io/ace-workbench/apps/" : "") + "vendor/" + p;
+let lbPdfP = null;
+function lbPdf() { if (!lbPdfP) lbPdfP = import(new URL(lbVendor("pdfjs/pdf.min.mjs"), location.href).href)
+  .then(m => { m.GlobalWorkerOptions.workerSrc = new URL(lbVendor("pdfjs/pdf.worker.min.mjs"), location.href).href; return m; })
+  .catch(e => { lbPdfP = null; throw e; }); return lbPdfP; }
+const lbBlob = cv => new Promise(res => cv.toBlob(res, "image/jpeg", 0.85));
+async function lbFromFile(f, say) { const out = [];
+  if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) {
+    const pdfjs = await lbPdf(), doc = await pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+    for (let i = 1; i <= doc.numPages; i++) { say(`Reading ${f.name}: page ${i} of ${doc.numPages}`);
+      const pg = await doc.getPage(i), v1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: Math.min(4, LB_MAX / Math.max(v1.width, v1.height)) });
+      const cv = document.createElement("canvas"); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+      const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
+      await pg.render({ canvasContext: cx, viewport: vp }).promise; out.push({ blob: await lbBlob(cv), w: cv.width, h: cv.height, name: `${f.name} p.${i}` }); pg.cleanup(); }
+    await doc.destroy(); return out; }
+  say(`Reading ${f.name}`);
+  const bm = await createImageBitmap(f, { imageOrientation: "from-image" }), k = Math.min(1, LB_MAX / Math.max(bm.width, bm.height));
+  const cv = document.createElement("canvas"); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k);
+  cv.getContext("2d").drawImage(bm, 0, 0, cv.width, cv.height); bm.close && bm.close();
+  out.push({ blob: await lbBlob(cv), w: cv.width, h: cv.height, name: f.name || "Camera photo" }); return out; }
+
+/* Drawer section (Cross-check tab) */
+function lbSection(s) {
+  if (s.route !== "LRA") return `<section class="sect" id="lb-sect"><h3>Label scans</h3><p class="readonly-note" style="margin:0">Labelling works on SRs for approval by LRA: the field list the labels use is the LRA document set. ${s.route ? "This SR is for DENR." : "Choose <b>For approval by</b> first."}</p></section>`;
+  const n = lbBoxes(s).length;
+  return `<section class="sect" id="lb-sect"><h3>Label scans <span>${n} box${n === 1 ? "" : "es"} labelled</span></h3>
+    <p class="readonly-note" style="margin:0 0 8px">Open the SR's own scans or phone photos, box each field and type what it really says. Suggested boxes are placed for you: drag them into place and confirm. The scans stay on this device; only the values and box positions are saved with the SR, so the same field is cross-checked across documents on every device.</p>
+    <div class="xc-tools"><button class="btn small primary" id="lb-open">Open the labeller</button><span class="sub" id="lb-local"></span></div></section>`; }
+function lbSectBind(seq, root) { const b = root.querySelector("#lb-open"); if (!b) return; b.onclick = () => lbOpen(seq);
+  lbPagesOf(seq).then(l => { const el = root.querySelector("#lb-local"); if (el) el.textContent = l.length ? `${l.length} page${l.length === 1 ? "" : "s"} of scans on this device` : "No scans on this device yet"; })
+    .catch(() => { const el = root.querySelector("#lb-local"); if (el) el.textContent = "This browser cannot keep scans (storage blocked)"; }); }
+
+/* The labeller */
+let lb = null;
+async function lbOpen(seq) { const s = sr(seq); if (!s || s.route !== "LRA") return;
+  let pages = []; try { pages = await lbPagesOf(seq); } catch (e) { toast("This browser cannot keep scans: " + (e && e.message || e)); }
+  lb = { seq: String(seq), pages, cur: 0, ed: null, view: "label", mode: "move", sugg: true, z: 1, tx: 0, ty: 0, urls: {}, ptr: new Map(), busy: "" };
+  let host = document.getElementById("lb-root"); if (!host) { host = document.createElement("div"); host.id = "lb-root"; document.body.appendChild(host); }
+  lb.back = document.activeElement; document.documentElement.classList.add("lb-on");
+  lbRender(); lbFit(); }
+function lbClose() { if (!lb) return; if (lb.ed && lb.ed.dirty && !confirm("Close without saving the box you are working on?")) return;
+  Object.values(lb.urls).forEach(u => URL.revokeObjectURL(u)); const seq = lb.seq, back = lb.back; lb = null;
+  const host = document.getElementById("lb-root"); if (host) host.innerHTML = ""; document.documentElement.classList.remove("lb-on");
+  if (ui.open === seq) rerender(seq); else if (back && back.focus) back.focus(); }
+const lbUrl = p => lb.urls[p.id] || (lb.urls[p.id] = URL.createObjectURL(p.blob));
+const lbPg = () => lb && lb.pages[lb.cur];
+const lbCanEdit = () => { const s = sr(lb.seq); return !!s && canEdit(s) && canCheck(s); };
+function lbRender() { const host = document.getElementById("lb-root"); if (!host || !lb) return;
+  const s = sr(lb.seq), pg = lbPg(), ed = lbCanEdit();
+  host.innerHTML = `<div class="lb" role="dialog" aria-modal="true" aria-label="Label scans">
+    <header class="lb-top"><button class="btn small" data-lb="close">Close</button>
+      <div class="lb-ttl"><b>Label scans</b><span class="sub">SeqNo ${esc(lb.seq)} · ${esc(s.title || "")}</span></div>
+      <div class="seg lb-tabs" role="group"><button type="button" data-lbv="label" aria-pressed="${lb.view === "label"}">Label</button><button type="button" data-lbv="xc" aria-pressed="${lb.view === "xc"}">Cross-check</button></div>
+      <span class="lb-acts"><label class="btn small">Add scans<input type="file" id="lb-file" accept="application/pdf,image/*" multiple hidden></label>
+      <label class="btn small lb-cam">Camera<input type="file" id="lb-cam" accept="image/*" capture="environment" hidden></label>
+      <button class="btn small" data-lb="export">Export</button></span></header>
+    ${lb.busy ? `<div class="lb-busy">${esc(lb.busy)}</div>` : ""}
+    ${lb.view === "xc" ? `<div class="lb-xc">${lbXcHtml(s)}</div>` : `<div class="lb-body">
+      <aside class="lb-pages" aria-label="Pages">${lb.pages.length ? lb.pages.map((p, i) => `<div class="lb-pi${i === lb.cur ? " on" : ""}">
+        <button type="button" class="lb-th" data-lbpg="${i}" aria-label="Page ${i + 1}: ${esc(lbPageName(p.di, p.mp))}"><img src="${lbUrl(p)}" alt=""><span>${i + 1}</span></button>
+        <select data-lbas="${i}" aria-label="Document of page ${i + 1}">${lbAsOpts(p)}</select>
+        <span class="lb-pn" title="${esc(p.name)}">${esc(p.name)}</span><button type="button" class="btn small link" data-lbrm="${i}">Remove</button></div>`).join("")
+        : `<p class="sub" style="margin:8px">No scans of this SR on this device. Use <b>Add scans</b> (PDF or images) or <b>Camera</b>. They stay on this device.</p>`}</aside>
+      <main class="lb-stage" id="lb-stage">${pg ? `<div class="lb-page" id="lb-page" style="width:${pg.w}px;height:${pg.h}px"><img src="${lbUrl(pg)}" alt="" draggable="false">${lbBoxesHtml(s, pg)}</div>` : ""}
+        <div class="lb-tools">${pg ? `<div class="seg" role="group"><button type="button" data-lbm="move" aria-pressed="${lb.mode === "move"}" title="Drag to move around the page">Move</button><button type="button" data-lbm="draw" aria-pressed="${lb.mode === "draw"}" ${ed && pg.di >= 0 ? "" : "disabled"} title="Drag on the page to draw a box">Draw box</button></div>
+          <button type="button" class="btn small" data-lb="zout" aria-label="Zoom out">−</button><button type="button" class="btn small" data-lb="zin" aria-label="Zoom in">+</button><button type="button" class="btn small" data-lb="fit">Fit</button>
+          <label class="lb-chk"><input type="checkbox" id="lb-sugg" ${lb.sugg ? "checked" : ""}> Suggested</label>` : ""}</div></main>
+      <aside class="lb-side" id="lb-side">${lbSideHtml(s, pg, ed)}</aside></div>`}</div>`;
+  lbBind(); lbXf(); }
+function lbAsOpts(p) { const o = [`<option value="-1|0"${p.di >= 0 ? "" : " selected"}>Not assigned</option>`];
+  lbGuide().forEach((g, di) => { const m = lbModel(di), n = m ? m.pages.length : 1;
+    for (let mp = 0; mp < n; mp++) o.push(`<option value="${di}|${mp}"${p.di === di && p.mp === mp ? " selected" : ""}>${esc(lbPageName(di, mp))}</option>`); });
+  return o.join(""); }
+const lbBoxStyle = (x, y, w, h) => `left:${x}%;top:${y}%;width:${w}%;height:${h}%`;
+function lbBoxesHtml(s, pg) { if (!(pg.di >= 0)) return "";
+  const saved = lbBoxes(s).filter(b => b.di === pg.di && (b.mp || 0) === pg.mp), have = new Set(saved.map(b => b.rid)), e = lb.ed, D = fxDocs(s.seq);
+  const sel = rid => e && e.rid === rid && e.di === pg.di;
+  let h = saved.filter(b => !sel(b.rid)).map(b => { const m = lbMeta(b.di, b.rid, b.l), v = lbValueOf(s, b.di, m, b, D).v;
+    return `<div class="lb-box" data-lbbox="${esc(b.rid)}" style="${lbBoxStyle(b.x, b.y, b.w, b.h)}" title="${esc(m.label + (v ? ": " + v : ""))}"><span>${esc(m.label)}</span></div>`; }).join("");
+  if (lb.sugg) h += lbSugg(pg).filter(p => !have.has(p.rid) && !sel(p.rid)).map(p => `<div class="lb-box sugg" data-lbsug="${esc(p.rid)}" style="${lbBoxStyle(...p.box)}" title="Suggested from ${esc(p.from)}: ${esc(p.label)}"><span>${esc(p.label)}</span></div>`).join("");
+  if (e && e.di === pg.di && e.mp === pg.mp) h += `<div class="lb-box sel" id="lb-sel" style="${lbBoxStyle(e.x, e.y, e.w, e.h)}"><span>${esc(e.rid ? lbMeta(e.di, e.rid, e.l).label : "New box")}</span>${["nw", "ne", "sw", "se"].map(c => `<i class="lb-h ${c}" data-lbh="${c}"></i>`).join("")}</div>`;
+  return h; }
+// Field list for a box on this page: the spots of this page, the document's other fields, an own label.
+function lbFieldOpts(di, mp, rid) { const spots = lbSpots(di, mp), keys = new Set(spots.map(p => p.key).filter(Boolean)), opt = (v, l) => `<option value="${esc(v)}"${v === rid ? " selected" : ""}>${esc(l)}</option>`;
+  const others = Object.keys(FX_FIELDS).filter(k => lbKeyOk(k, di) && !keys.has(k));
+  const m = lbModel(di), elsewhere = (m ? m.pages : []).flatMap((pg, i) => i === mp ? [] : pg.regions.map(g => [g[0], `${g[1]} (${pg.name})`]));
+  return `<option value=""${rid ? "" : " selected"}>Choose what this box is…</option>`
+    + (spots.length ? `<optgroup label="On this page">${spots.map(p => opt(p.rid, p.label)).join("")}</optgroup>` : "")
+    + (others.length ? `<optgroup label="Other fields of the ${esc(FX_DOCS[di])}">${others.map(k => opt("f." + k, FX_FIELDS[k].label)).join("")}</optgroup>` : "")
+    + (elsewhere.length ? `<optgroup label="Spots on the document's other pages">${elsewhere.map(([r, l]) => opt(r, l)).join("")}</optgroup>` : "")
+    + `<optgroup label="Not in the list">${opt(rid && rid.startsWith("x.") ? rid : "x.", "Own label (type it)")}</optgroup>`; }
+function lbSideHtml(s, pg, ed) {
+  if (!pg) return `<p class="sub">Add the SR's scans to start. Each page is then assigned to its document (Plan, Title page A, …) so the suggested boxes and the field list fit it.</p>`;
+  if (!(pg.di >= 0)) return `<p><b>Which document is this page?</b></p><p class="sub">Choose it in the list under the page on the left. The suggested boxes and the field list follow the document.</p>`;
+  const e = lb.ed, D = fxDocs(s.seq);
+  if (!e || e.di !== pg.di || e.mp !== pg.mp) { const saved = lbBoxes(s).filter(b => b.di === pg.di && (b.mp || 0) === pg.mp), have = new Set(saved.map(b => b.rid)), sp = lbSpots(pg.di, pg.mp).filter(p => !have.has(p.rid));
+    return `<div class="lb-sh"><b>${esc(lbPageName(pg.di, pg.mp))}</b><span class="sub">${saved.length} labelled · ${sp.length} suggested left</span></div>
+      ${ed ? `<button type="button" class="btn small primary" data-lb="next" ${sp.length ? "" : "disabled"}>Check the next suggested box</button>` : `<p class="readonly-note">Read only: you cannot edit this SR's checks.</p>`}
+      <p class="sub">Tap a box on the page to check it. Dashed boxes are suggestions: drag them onto the spot, read the value and save. <b>Draw box</b> adds one anywhere.</p>
+      <ul class="lb-list">${saved.map(b => { const m = lbMeta(b.di, b.rid, b.l), v = lbValueOf(s, b.di, m, b, D).v; return `<li><button type="button" data-lbpick="${esc(b.rid)}"><b>${esc(m.label)}</b><span>${esc(v || "no value")}</span></button></li>`; }).join("")}
+        ${sp.map(p => `<li class="sugg"><button type="button" data-lbpick="${esc(p.rid)}"><b>${esc(p.label)}</b><span>suggested</span></button></li>`).join("")}</ul>`; }
+  const meta = e.rid ? lbMeta(e.di, e.rid, e.l) : null, ro = ed ? "" : "disabled";
+  let cmp = "";
+  if (meta && meta.key && fxShared(meta.key)) { const f = FX_FIELDS[meta.key], vals = fxValues(s, meta.key, D).filter(o => String(o.di) !== String(e.di)), here = e.v.trim();
+    cmp = `<div class="lb-cmp"><label>Same field on the other documents</label><ul>${vals.map(o => { const st = !o.v ? "none" : o.unr ? "unr" : !here ? "" : fxSame(f.kind, here, o.v) ? "ok" : fxNear(f.kind, here, o.v) ? "near" : "bad";
+      return `<li class="${st}"><span class="mk">${{ ok: "✓", bad: "✗", near: "≈", unr: "?", none: "·" }[st] || "·"}</span><b>${esc(FX_DOCS[o.di])}</b> <span>${esc(o.v ? confShort(f.kind, o.v) : "no value")}</span>${o.from === "JSON" ? ` <span class="sub">(JSON)</span>` : ""}</li>`; }).join("")}</ul></div>`; }
+  const json = meta && meta.key ? fxStr(FX_FIELDS[meta.key].src[e.di](D, s)) : "";
+  return `<div class="lb-sh"><b>${e.isNew ? "New box" : "Box"} · ${esc(lbPageName(e.di, e.mp))}</b><span class="pill st-received"${e.dirty ? "" : ' style="visibility:hidden"'}>not saved</span></div>
+    <canvas class="lb-crop" id="lb-crop" aria-label="Close-up of the box"></canvas>
+    <label class="lb-f">What it is<select id="lb-field" ${ro}>${lbFieldOpts(e.di, e.mp, e.rid)}</select></label>
+    ${e.rid && e.rid.startsWith("x.") ? `<label class="lb-f">Own label<input id="lb-own" value="${esc(e.l || "")}" placeholder="e.g. Entry No. of the annotation" ${ro}></label>` : ""}
+    <label class="lb-f">What it really says<textarea id="lb-val" rows="3" placeholder="Type it exactly as printed" ${ro}>${esc(e.v)}</textarea></label>
+    ${json ? `<p class="sub">From the JSON: ${esc(confShort(FX_FIELDS[meta.key].kind, json))}${json.trim() === e.v.trim() ? "" : ` <button type="button" class="btn small link" data-lb="usejson">Use it</button>`}</p>` : ""}
+    ${meta && !meta.key && e.rid && !e.rid.startsWith("x.") ? `<p class="sub">This spot is not one of the cross-checked fields: the value is kept with the box and exported.</p>` : ""}
+    ${cmp}
+    ${ed ? `<div class="lb-btns"><button type="button" class="btn primary" data-lb="save" ${e.rid ? "" : "disabled"}>Save${lbSpots(e.di, e.mp).length ? " and next" : ""}</button>
+      <button type="button" class="btn" data-lb="cancel">Cancel</button>${e.isNew ? "" : `<button type="button" class="btn small link armed" data-lb="del">Remove box</button>`}</div>` : `<div class="lb-btns"><button type="button" class="btn" data-lb="cancel">Close</button></div>`}`; }
+function lbXcHtml(s) { const D = fxDocs(s.seq), boxes = lbBoxes(s), docs = lbGuide().map((_, di) => di).filter(di => Object.keys(FX_FIELDS).some(k => lbKeyOk(k, di) && fxShared(k)));
+  const keys = Object.keys(FX_FIELDS).filter(k => fxShared(k) && k !== FX_TWIN[k] && !(FX_TWIN[k] && Object.keys(FX_FIELDS).indexOf(FX_TWIN[k]) < Object.keys(FX_FIELDS).indexOf(k)));
+  let nBad = 0, nOk = 0;
+  const rows = keys.map(k => { const f = FX_FIELDS[k], vals = fxValues(s, k, D), ref = vals.find(o => String(o.di) === "1" && o.v && !o.unr) || vals.find(o => o.v && !o.unr);
+    let bad = false; const cells = docs.map(di => { if (!(di in f.src)) return `<td class="na"></td>`; const o = vals.find(x => String(x.di) === String(di)) || { v: "" };
+      const st = !o.v ? "none" : o.unr ? "unr" : !ref || o === ref ? "ref" : fxSame(f.kind, ref.v, o.v) ? "ok" : fxNear(f.kind, ref.v, o.v) ? "near" : "bad"; if (st === "bad") bad = true;
+      const bx = boxes.some(b => b.di === di && lbMeta(di, b.rid, b.l).key === k);
+      return `<td class="${st}"><button type="button" data-lbgo="${di}|${esc(k)}" title="${esc(FX_DOCS[di] + ": " + (o.v || "no value") + (o.from ? " (" + o.from + ")" : ""))}"><span class="mk">${{ ok: "✓", bad: "✗", near: "≈", unr: "?", none: "", ref: "" }[st]}</span>${esc(o.v ? confShort(f.kind, o.v) : "—")}${bx ? `<i class="bx" title="Boxed on the scan">▣</i>` : ""}</button></td>`; }).join("");
+    if (bad) nBad++; else if (vals.filter(o => o.v && !o.unr).length > 1) nOk++;
+    return `<tr class="${bad ? "bad" : ""}"><th scope="row">${esc(f.label)}</th>${cells}</tr>`; }).join("");
+  return `<p class="sub">Each field against the Title (or the first document that has it when the Title has none). ✓ agrees · ✗ differs · ≈ spelled differently · · no value · ▣ boxed on a scan. Values typed in the labeller or at the checks count first, then the JSON. Tap a cell to open that spot on the scan.</p>
+    <div class="xc-sum"><span class="pill st-returned">${nBad} field${nBad === 1 ? "" : "s"} with a discrepancy</span><span class="pill" style="background:var(--pass-bg);color:var(--pass)">${nOk} agree</span></div>
+    <div class="lb-xcwrap"><table class="lb-xct"><thead><tr><th>Field</th>${docs.map(di => `<th>${esc(FX_DOCS[di])}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`; }
+
+/* Viewport: pan and zoom the page inside the stage */
+function lbXf() { const el = document.getElementById("lb-page"); if (!el || !lb) return; el.style.transform = `translate(${lb.tx}px, ${lb.ty}px) scale(${lb.z})`; el.style.setProperty("--k", 1 / lb.z);
+  const pg = lbPg(); el.classList.toggle("lb-far", !!pg && pg.w * lb.z < 900); }
+function lbFit() { const st = document.getElementById("lb-stage"), pg = lbPg(); if (!st || !pg) return; const W = st.clientWidth, H = st.clientHeight;
+  lb.z = Math.min(W / pg.w, H / pg.h) * 0.96; lb.tx = (W - pg.w * lb.z) / 2; lb.ty = (H - pg.h * lb.z) / 2; lbXf(); }
+function lbZoomAt(k, cx, cy) { const st = document.getElementById("lb-stage"); if (!st) return; const r = st.getBoundingClientRect(), z = Math.max(0.05, Math.min(8, lb.z * k));
+  const px = cx - r.left, py = cy - r.top; lb.tx = px - (px - lb.tx) * z / lb.z; lb.ty = py - (py - lb.ty) * z / lb.z; lb.z = z; lbXf(); }
+function lbZoomTo(b) { const st = document.getElementById("lb-stage"), pg = lbPg(); if (!st || !pg) return; const W = st.clientWidth, H = st.clientHeight, bw = b.w / 100 * pg.w, bh = b.h / 100 * pg.h;
+  lb.z = Math.max(Math.min(W / pg.w, H / pg.h) * 0.96, Math.min(3, Math.min(W / (bw * 2.4), H / (bh * 3)))); lb.tx = W / 2 - (b.x + b.w / 2) / 100 * pg.w * lb.z; lb.ty = H / 2 - (b.y + b.h / 2) / 100 * pg.h * lb.z; lbXf(); }
+function lbPct(cx, cy) { const el = document.getElementById("lb-page"), r = el.getBoundingClientRect(); return [(cx - r.left) / r.width * 100, (cy - r.top) / r.height * 100]; }
+const lbClamp = b => { b.w = Math.max(0.4, Math.min(100, b.w)); b.h = Math.max(0.4, Math.min(100, b.h)); b.x = Math.max(0, Math.min(100 - b.w, b.x)); b.y = Math.max(0, Math.min(100 - b.h, b.y)); return b; };
+function lbSelMove() { const e = lb.ed, el = document.getElementById("lb-sel"); if (!e || !el) return; el.setAttribute("style", lbBoxStyle(e.x, e.y, e.w, e.h)); lbCrop(); }
+function lbCrop() { const e = lb && lb.ed, cv = document.getElementById("lb-crop"), img = document.querySelector("#lb-page img"), pg = lbPg(); if (!e || !cv || !img || !pg || !img.complete) return;
+  const sx = e.x / 100 * pg.w, sy = e.y / 100 * pg.h, sw = Math.max(1, e.w / 100 * pg.w), sh = Math.max(1, e.h / 100 * pg.h), W = cv.clientWidth || 260, k = Math.min(3, W / sw);
+  cv.width = Math.round(sw * k); cv.height = Math.round(Math.min(sh * k, 220)); const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
+  cx.drawImage(img, sx, sy, sw, Math.min(sh, cv.height / k), 0, 0, cv.width, cv.height); }
+
+/* Editing a box */
+function lbEdit(rid, box) { const s = sr(lb.seq), pg = lbPg(); if (!pg || !(pg.di >= 0)) return;
+  const saved = lbBoxes(s).find(b => b.di === pg.di && b.rid === rid), sp = !saved && lbSugg(pg).find(p => p.rid === rid);
+  const b = saved || (sp ? { x: sp.box[0], y: sp.box[1], w: sp.box[2], h: sp.box[3] } : box);
+  const meta = rid ? lbMeta(pg.di, rid, saved && saved.l) : null, val = meta ? lbValueOf(s, pg.di, meta, saved).v : "";
+  if (saved && (saved.mp || 0) !== pg.mp) { const at = lb.pages.findIndex(p => p.di === pg.di && p.mp === (saved.mp || 0)); if (at >= 0) { lb.cur = at; } }
+  lb.ed = lbClamp({ rid: rid || "", orig: saved ? rid : "", di: pg.di, mp: saved ? (saved.mp || 0) : pg.mp, x: b.x, y: b.y, w: b.w, h: b.h, l: saved ? saved.l || "" : "", v: val, isNew: !saved, dirty: !saved && !sp });
+  lbRender(); lbZoomTo(lb.ed); }
+function lbSaveEd() { const e = lb.ed; if (!e || !e.rid || !lbCanEdit()) return false;
+  if (e.rid.startsWith("x.")) { const l = (e.l || "").trim(); if (!l) { toast("Type the label first"); return false; } e.rid = "x." + l.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40); e.l = l; }
+  const meta = lbMeta(e.di, e.rid, e.l), v = e.v.trim(), b = { mp: e.mp, x: lbR(e.x), y: lbR(e.y), w: lbR(e.w), h: lbR(e.h) };
+  if (!meta.key && v) b.v = v; if (e.rid.startsWith("x.")) b.l = e.l;
+  edit(lb.seq, d => { d.vals = d.vals || {}; const r = d.vals[d.route] = d.vals[d.route] || {}, m = r[e.di] = r[e.di] || {};
+    if (e.orig && e.orig !== e.rid) delete m["box." + e.orig]; // relabelled: the box moves to its new field
+    m["box." + e.rid] = JSON.stringify(b); if (meta.key) { if (v) m[meta.key] = v; else delete m[meta.key]; }
+    valsStore[lb.seq] = JSON.parse(JSON.stringify(d.vals)); });
+  saveVals(); if (!e.rid.startsWith("x.") && !e.rid.startsWith("f.")) { const t = lbTpl(), pg = lb.pages.find(q => q.di === e.di && q.mp === e.mp); if (pg) t[`${e.di}|${e.mp}|${e.rid}|${lbAr(pg)}`] = [b.x, b.y, b.w, b.h]; lbTplSave(); }
+  return true; }
+function lbNext() { const s = sr(lb.seq), pg = lbPg(); if (!pg || !(pg.di >= 0)) return; const have = new Set(lbBoxes(s).filter(b => b.di === pg.di).map(b => b.rid));
+  const p = lbSpots(pg.di, pg.mp).find(x => !have.has(x.rid)); if (p) lbEdit(p.rid); else { lb.ed = null; lbRender(); lbFit(); toast("Every suggested box on this page is labelled"); } }
+async function lbAdd(files) { const seq = lb.seq; let n = lb.pages.length ? Math.max(...lb.pages.map(p => p.n)) + 1 : 0, added = 0; const errs = [];
+  for (const f of files) { try { const list = await lbFromFile(f, m => { if (lb) { lb.busy = m; const b = document.querySelector(".lb-busy"); if (b) b.textContent = m; else lbRender(); } });
+      let di = lbGuess(f.name); if (di === 1 && list[0] && list[0].w > list[0].h * 1.15) di = 0; /* a landscape "CLOA T-…" file is the plan: titles are portrait (2026-12-04, real SR files) */ let mp = di >= 0 && lb ? lb.pages.filter(p => p.di === di).length : 0; const nm = lbModel(di) ? lbModel(di).pages.length : 1;
+      for (const p of list) { const rec = Object.assign(p, { id: `${seq}|${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, seq, n: n++, di, mp: di >= 0 ? Math.min(mp++, nm - 1) : 0 });
+        await lbPut(rec); if (lb && lb.seq === seq) lb.pages.push(rec); added++; } }
+    catch (e) { errs.push(`${f.name}: ${e && e.message || e}`); } }
+  if (!lb) return; lb.busy = ""; if (added) lb.cur = lb.pages.length - added; lb.ed = null; lbRender(); lbFit();
+  toast(errs.length ? "Not read: " + errs.join("; ") : `${added} page${added === 1 ? "" : "s"} added. Check the document of each page on the left.`); }
+async function lbExport() { const s = sr(lb.seq), D = fxDocs(s.seq), boxes = lbBoxes(s), files = {}, enc = new TextEncoder(), pages = [], labels = [];
+  try { await e2cScript(lbVendor("fflate.js"), () => !!window.fflate); } catch (e) { toast("Export needs vendor/fflate.js, which could not be loaded"); return; }
+  const pad = i => String(i + 1).padStart(2, "0"), imgs = {};
+  for (let i = 0; i < lb.pages.length; i++) { const p = lb.pages[i], file = `pages/p${pad(i)}.jpg`; files[file] = new Uint8Array(await p.blob.arrayBuffer());
+    pages.push({ file, doc: p.di >= 0 ? FX_DOCS[p.di] : null, doc_index: p.di >= 0 ? p.di : null, page: p.di >= 0 ? lbPageName(p.di, p.mp) : null, model_page: p.mp, width: p.w, height: p.h, source: p.name }); }
+  for (const b of boxes) { const m = lbMeta(b.di, b.rid, b.l), v = lbValueOf(s, b.di, m, b, D), at = lb.pages.findIndex(p => p.di === b.di && p.mp === (b.mp || 0)), p = lb.pages[at];
+    const L = { doc: FX_DOCS[b.di], doc_index: b.di, page: lbPageName(b.di, b.mp || 0), field_key: m.key, spot: b.rid, label: m.label, value: v.v, value_from: v.from || null, box_pct: [b.x, b.y, b.w, b.h], page_file: p ? pages[at].file : null, box_px: null, crop: null };
+    if (p) { L.box_px = [Math.round(b.x / 100 * p.w), Math.round(b.y / 100 * p.h), Math.round(b.w / 100 * p.w), Math.round(b.h / 100 * p.h)];
+      const im = imgs[p.id] || (imgs[p.id] = await createImageBitmap(p.blob)), cv = document.createElement("canvas"), [x, y, w, h] = L.box_px; cv.width = Math.max(1, w); cv.height = Math.max(1, h);
+      cv.getContext("2d").drawImage(im, x, y, w, h, 0, 0, cv.width, cv.height); const c = await new Promise(r => cv.toBlob(r, "image/png"));
+      L.crop = `crops/${FX_DOCS[b.di].replace(/[^A-Za-z0-9]+/g, "-")}_${b.rid.replace(/[^A-Za-z0-9.]+/g, "-")}.png`; files[L.crop] = new Uint8Array(await c.arrayBuffer()); }
+    labels.push(L); }
+  files["labels.json"] = enc.encode(JSON.stringify({ format: "sr-desk-labels/1", seq: lb.seq, title: s.title || "", route: s.route, exported: new Date().toISOString(),
+    note: "box_pct: x, y, width, height in % of the page; box_px: the same on the page image. value: what the verifier typed (value_from typed) or the JSON reading (value_from JSON) when nothing was typed.", pages, labels }, null, 2));
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([fflate.zipSync(files, { level: 0 })], { type: "application/zip" })); a.download = `SR-${lb.seq}-labels.zip`;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  toast(`Exported ${labels.length} label${labels.length === 1 ? "" : "s"} and ${pages.length} page${pages.length === 1 ? "" : "s"}`); }
+function lbGo(di, key) { const s = sr(lb.seq), saved = lbBoxes(s).find(b => b.di === di && lbMeta(di, b.rid, b.l).key === key);
+  const mp = saved ? (saved.mp || 0) : (() => { const m = lbModel(di); if (!m) return 0; const i = m.pages.findIndex(pg => pg.regions.some(g => g[7] === key)); return i < 0 ? 0 : i; })();
+  const at = lb.pages.findIndex(p => p.di === di && p.mp === mp), any = at >= 0 ? at : lb.pages.findIndex(p => p.di === di);
+  if (any < 0) { toast(`No scan of the ${FX_DOCS[di]} on this device${saved ? ": the box was drawn on another device" : ""}. Add it to see the spot.`); return; }
+  lb.view = "label"; lb.cur = any; lb.ed = null; const pg = lbPg();
+  const rid = saved ? saved.rid : (lbSugg(pg).find(p => p.key === key) || {}).rid || (lbKeyOk(key, di) ? "f." + key : "");
+  if (saved || lbSpots(pg.di, pg.mp).some(p => p.rid === rid)) lbEdit(rid);
+  else { lbRender(); lbFit(); lb.ed = { rid, di: pg.di, mp: pg.mp, x: 40, y: 45, w: 20, h: 5, l: "", v: lbValueOf(s, di, lbMeta(di, rid), null).v, isNew: true, dirty: true }; lbRender(); lbFit(); toast("No suggested spot for this field: drag the box onto it"); } }
+function lbBind() { const host = document.getElementById("lb-root"); if (!host || !lb) return;
+  const q = sel => host.querySelector(sel), qa = sel => host.querySelectorAll(sel);
+  qa("[data-lb]").forEach(b => b.onclick = async () => { const a = b.dataset.lb, e = lb.ed;
+    if (a === "close") lbClose(); else if (a === "fit") lbFit(); else if (a === "zin" || a === "zout") { const r = q("#lb-stage").getBoundingClientRect(); lbZoomAt(a === "zin" ? 1.25 : 0.8, r.left + r.width / 2, r.top + r.height / 2); }
+    else if (a === "export") { b.disabled = true; try { await lbExport(); } catch (x) { toast("Export failed: " + (x && x.message || x)); } b.disabled = false; }
+    else if (a === "next") lbNext();
+    else if (a === "cancel") { lb.ed = null; lbRender(); lbFit(); }
+    else if (a === "usejson" && e) { const m = lbMeta(e.di, e.rid, e.l); e.v = fxStr(FX_FIELDS[m.key].src[e.di](fxDocs(lb.seq), sr(lb.seq))); e.dirty = true; const t = q("#lb-val"); if (t) t.value = e.v; lbRender(); }
+    else if (a === "save" && e) { if (lbSaveEd()) { toast(`Saved: ${lbMeta(e.di, e.rid, e.l).label}`); lb.ed = null; lbNext(); } }
+    else if (a === "del" && e) { if (!confirm("Remove this box? The value typed for the field stays.")) return;
+      edit(lb.seq, d => { const m = ((d.vals || {})[d.route] || {})[e.di]; if (m) delete m["box." + e.rid]; valsStore[lb.seq] = JSON.parse(JSON.stringify(d.vals || {})); }); saveVals(); lb.ed = null; lbRender(); } });
+  qa("[data-lbv]").forEach(b => b.onclick = () => { lb.view = b.dataset.lbv; lbRender(); if (lb.view === "label") lbFit(); });
+  qa("[data-lbm]").forEach(b => b.onclick = () => { lb.mode = b.dataset.lbm; qa("[data-lbm]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+  qa("[data-lbpg]").forEach(b => b.onclick = () => { if (lb.ed && lb.ed.dirty && !confirm("Leave the box you are working on without saving it?")) return; lb.cur = +b.dataset.lbpg; lb.ed = null; lbRender(); lbFit(); });
+  qa("[data-lbas]").forEach(sl => sl.onchange = async () => { const p = lb.pages[+sl.dataset.lbas], [di, mp] = sl.value.split("|").map(Number); p.di = di; p.mp = mp; lb.ed = null;
+    try { await lbPut(p); } catch (e) { toast("Could not keep the change on this device"); } lbRender(); lbFit(); });
+  qa("[data-lbrm]").forEach(b => b.onclick = async () => { const i = +b.dataset.lbrm, p = lb.pages[i]; if (!confirm(`Remove page ${i + 1} (${p.name}) from this device? Its labels stay with the SR.`)) return;
+    try { await lbDelPage(p.id); } catch (e) {} if (lb.urls[p.id]) { URL.revokeObjectURL(lb.urls[p.id]); delete lb.urls[p.id]; } lb.pages.splice(i, 1); lb.cur = Math.min(lb.cur, Math.max(0, lb.pages.length - 1)); lb.ed = null; lbRender(); lbFit(); });
+  qa("[data-lbpick]").forEach(b => b.onclick = () => lbEdit(b.dataset.lbpick));
+  qa("[data-lbgo]").forEach(b => b.onclick = () => { const [di, k] = b.dataset.lbgo.split("|"); lbGo(+di, k); });
+  [q("#lb-file"), q("#lb-cam")].forEach(fi => { if (fi) fi.onchange = () => { const fs = [...fi.files]; fi.value = ""; if (fs.length) lbAdd(fs); }; });
+  const sg = q("#lb-sugg"); if (sg) sg.onchange = () => { lb.sugg = sg.checked; lbRender(); lbXf(); };
+  const fd = q("#lb-field"); if (fd) fd.onchange = () => { const e = lb.ed, s = sr(lb.seq); e.rid = fd.value; e.dirty = true;
+    if (e.rid && !e.rid.startsWith("x.")) { const saved = lbBoxes(s).find(b => b.di === e.di && b.rid === e.rid); if (saved && !confirm(`"${lbMeta(e.di, e.rid).label}" already has a box${(saved.mp || 0) !== e.mp ? " on " + lbPageName(e.di, saved.mp || 0) : ""}. Saving moves it here.`)) { fd.value = ""; e.rid = ""; }
+      else if (!e.v.trim()) e.v = lbValueOf(s, e.di, lbMeta(e.di, e.rid), saved).v; }
+    lbRender(); lbXf(); };
+  const own = q("#lb-own"); if (own) own.oninput = () => { lb.ed.l = own.value; lb.ed.dirty = true; };
+  const tv = q("#lb-val"); if (tv) tv.oninput = () => { lb.ed.v = tv.value; lb.ed.dirty = true; const side = q("#lb-side"), cmp = side && side.querySelector(".lb-cmp");
+    if (cmp) { const pos = tv.selectionStart; const tmp = document.createElement("div"); tmp.innerHTML = lbSideHtml(sr(lb.seq), lbPg(), lbCanEdit()); const n = tmp.querySelector(".lb-cmp"); if (n) cmp.replaceWith(n); tv.setSelectionRange(pos, pos); } };
+  const img = q("#lb-page img"); if (img) { if (img.complete) lbCrop(); else img.onload = lbCrop; }
+  const st = q("#lb-stage"); if (!st) return;
+  st.onwheel = e => { e.preventDefault(); lbZoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); };
+  let act = null; // {kind: pan|draw|move|size|pinch, ...}
+  st.onpointerdown = e => { if (e.target.closest(".lb-tools")) return; const pg = lbPg(); if (!pg) return; st.setPointerCapture(e.pointerId); lb.ptr.set(e.pointerId, [e.clientX, e.clientY]);
+    if (lb.ptr.size === 2) { const [a, b] = [...lb.ptr.values()]; const g = document.getElementById("lb-ghost"); if (g) g.remove(); act = { kind: "pinch", d: Math.hypot(a[0] - b[0], a[1] - b[1]), c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; return; }
+    if (lb.ptr.size > 2) return;
+    const h = e.target.closest("[data-lbh]"), sel = e.target.closest("#lb-sel"), box = e.target.closest("[data-lbbox], [data-lbsug]"), ed = lbCanEdit(), [px, py] = lbPct(e.clientX, e.clientY);
+    if (h && ed) { act = { kind: "size", c: h.dataset.lbh, o: Object.assign({}, lb.ed), p: [px, py] }; return; }
+    if (sel && ed) { act = { kind: "move", o: Object.assign({}, lb.ed), p: [px, py], moved: false }; return; }
+    if (box) { act = { kind: "tap", rid: box.dataset.lbbox || box.dataset.lbsug, p: [e.clientX, e.clientY], o: [lb.tx, lb.ty] }; return; }
+    if (lb.mode === "draw" && ed && pg.di >= 0) { act = { kind: "draw", p: [px, py] }; return; }
+    act = { kind: "pan", p: [e.clientX, e.clientY], o: [lb.tx, lb.ty] }; };
+  st.onpointermove = e => { if (!lb.ptr.has(e.pointerId) || !act) return; lb.ptr.set(e.pointerId, [e.clientX, e.clientY]);
+    if (act.kind === "pinch") { if (lb.ptr.size < 2) return; const [a, b] = [...lb.ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      lb.tx += c[0] - act.c[0]; lb.ty += c[1] - act.c[1]; lbZoomAt(d / act.d, c[0], c[1]); act.d = d; act.c = c; return; }
+    if (act.kind === "pan" || act.kind === "tap") { const dx = e.clientX - act.p[0], dy = e.clientY - act.p[1]; if (act.kind === "tap" && Math.hypot(dx, dy) < 6) return; act.kind = "pan"; lb.tx = act.o[0] + dx; lb.ty = act.o[1] + dy; lbXf(); return; }
+    const [px, py] = lbPct(e.clientX, e.clientY), dx = px - act.p[0], dy = py - act.p[1];
+    if (act.kind === "move") { Object.assign(lb.ed, lbClamp({ x: act.o.x + dx, y: act.o.y + dy, w: act.o.w, h: act.o.h })); lb.ed.dirty = act.moved = true; lbSelMove(); return; }
+    if (act.kind === "size") { const o = act.o, c = act.c; let x1 = o.x, y1 = o.y, x2 = o.x + o.w, y2 = o.y + o.h;
+      if (c.includes("w")) x1 += dx; else x2 += dx; if (c.includes("n")) y1 += dy; else y2 += dy;
+      Object.assign(lb.ed, lbClamp({ x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1) })); lb.ed.dirty = true; lbSelMove(); return; }
+    if (act.kind === "draw") { const b = lbClamp({ x: Math.min(px, act.p[0]), y: Math.min(py, act.p[1]), w: Math.abs(dx), h: Math.abs(dy) });
+      let g = document.getElementById("lb-ghost"); if (!g) { g = document.createElement("div"); g.id = "lb-ghost"; g.className = "lb-box sel"; document.getElementById("lb-page").appendChild(g); }
+      g.setAttribute("style", lbBoxStyle(b.x, b.y, b.w, b.h)); act.b = b; } };
+  const up = e => { if (!lb.ptr.has(e.pointerId)) return; lb.ptr.delete(e.pointerId); if (!act) return;
+    if (act.kind === "pinch") { if (lb.ptr.size === 0) act = null; else act = { kind: "none" }; return; }
+    if (lb.ptr.size) return;
+    const a = act; act = null;
+    if (a.kind === "tap") { if (lb.ed && lb.ed.dirty && !confirm("Leave the box you are working on without saving it?")) return; lbEdit(a.rid); return; }
+    if (a.kind === "draw") { const g = document.getElementById("lb-ghost"); if (g) g.remove(); if (!a.b || a.b.w < 0.6 || a.b.h < 0.4) return;
+      if (lb.ed && lb.ed.dirty && !confirm("Leave the box you are working on without saving it?")) return;
+      const pg = lbPg(); lb.ed = Object.assign({ rid: "", di: pg.di, mp: pg.mp, l: "", v: "", isNew: true, dirty: true }, a.b); lb.mode = "move"; lbRender(); if (pg.w * lb.z * lb.ed.w / 100 < 160) lbZoomTo(lb.ed); const f = q("#lb-field") || document.getElementById("lb-field"); if (f) f.focus(); return; }
+    if (a.kind === "move" || a.kind === "size") { const keep = [lb.z, lb.tx, lb.ty], v = document.getElementById("lb-val"), side = document.getElementById("lb-side");
+      if (side) { const tmp = document.createElement("div"); tmp.innerHTML = lbSideHtml(sr(lb.seq), lbPg(), lbCanEdit()); const pill = side.querySelector(".lb-sh"); if (pill && tmp.querySelector(".lb-sh")) pill.replaceWith(tmp.querySelector(".lb-sh")); }
+      [lb.z, lb.tx, lb.ty] = keep; if (v) v.value = lb.ed.v; } };
+  st.onpointerup = up; st.onpointercancel = up; }
+window.addEventListener("keydown", e => { if (!lb) return; if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); if (lb.ed) { if (lb.ed.dirty && !confirm("Leave the box without saving it?")) return; lb.ed = null; lbRender(); lbFit(); } else lbClose(); } }, true);
+window.addEventListener("resize", () => { if (lb && lb.view === "label") lbXf(); });
 function decide(seq) {
   const s = sr(seq), t = tally(s); if (!CL[s.route] || t.left) return;
   edit(seq, d => { if (t.fail) d.status = "Compliance"; else { d.survey = AT_RPMO; d.status = ""; d.statusDate = ""; d.rpmoReceived = ""; } d.decided = today(); if (!d.verifier && state.me && state.me.role !== "admin") d.verifier = state.me.name; });
