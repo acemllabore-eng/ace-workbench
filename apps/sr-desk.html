@@ -383,6 +383,14 @@ html.peek body::before, html.peek body::after { display: none !important; }
 .tr-wrap { overflow-x: auto; padding: 0 16px; } .tr-t { width: 100%; border-collapse: collapse; font-size: 13px; } .tr-t th, .tr-t td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; } .tr-t th { font-size: 12px; color: var(--muted); font-weight: 600; }
 .tr-t .r { text-align: right; } .tr-t tr.on td { background: var(--surface-2); } .tr-t .tr-ge { padding: 3px 6px; width: 160px; } .tr-ok { color: var(--pass); } .tr-bad { color: var(--fail); }
 .tr-sum { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 16px; } .tr-sum .btn { margin-left: auto; }
+/* Printed transmittals list and viewer (2026-12-05) */
+.tr-log { padding: 4px 0 12px; border-top: 1px solid var(--line); } .tr-log h3 { margin: 10px 16px 8px; font-size: 15px; } .tr-log h3 .sub { display: block; font-weight: 400; font-size: 12px; margin-top: 2px; }
+.tr-t tr.tr-void td { color: var(--muted); } .tr-t tr.tr-void td:nth-child(n+2):nth-child(-n+7) { text-decoration: line-through; }
+.tr-acts { text-align: right; white-space: nowrap; } .tr-acts .btn { margin-left: 4px; }
+.tr-prob { margin: 0 16px 8px; padding: 8px 10px; border: 1px solid var(--fail); border-radius: 6px; background: var(--fail-bg); font-size: 13px; }
+.tr-viewer { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.55); display: flex; flex-direction: column; padding: 16px; gap: 8px; }
+.tr-vbar { display: flex; gap: 8px; align-items: center; background: var(--surface); color: var(--fg); padding: 8px 12px; border-radius: 8px; } .tr-vbar .grow { flex: 1; }
+.tr-viewer iframe { flex: 1; width: 100%; border: 0; border-radius: 8px; background: #e9ece8; }
 .tr-cfg { padding: 0 16px 12px; } .tr-cfg summary { cursor: pointer; font-weight: 600; padding: 6px 0; } .tr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
 .tr-grid textarea { width: 100%; font: inherit; } .tr-prev { padding: 0 16px 16px; } .tr-frame { width: 100%; min-height: 600px; border: 1px solid var(--line); border-radius: var(--radius); background: #e9ece8; }
 .pt-list { display: grid; gap: 2px; } .pt-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 4px; } .pt-tools .sub { flex: 1 1 200px; }
@@ -2719,7 +2727,9 @@ async function syncNow(opts = {}) {
       const bad = j.results.filter(r => r.result !== "saved").length;
       if (bad) toast(`${bad} change${bad > 1 ? "s were" : " was"} refused. Open the SR marked "Needs attention".`);
     }
+    await trFlush(); // printed transmittals waiting on this PC
     const p = await api("GET", "pull");
+    if (Array.isArray(p.transmittals)) { trLog = p.transmittals; trKeep(TR_LOG, trLog); } // a web app older than 2026-12-05 sends none: keep the copy
     state.me = p.me; state.register = p.register.filter(inBatch); state.sources = p.sources || []; state.registerBuilt = p.register_built || ""; state.verifiers = p.verifiers; state.pulledAt = p.server_time;
     state.records = {}; p.records.forEach(r => state.records[r.seq] = r);
     indexRegister();
@@ -3034,7 +3044,10 @@ const trSave = () => { try { localStorage.setItem(TR_STORE, JSON.stringify(trCfg
 // Ticks the verifier changed: seq -> true / false. Any other SR is ticked when it is fully checked.
 let trPick = {}; try { trPick = JSON.parse(localStorage.getItem(TR_STORE + "-pick")) || {}; } catch (e) { trPick = {}; }
 const trSaveSel = () => { try { localStorage.setItem(TR_STORE + "-pick", JSON.stringify(trPick)); } catch (e) {} };
-const trOn = s => trPick[s.seq] !== undefined ? trPick[s.seq] : trFull(s);
+// Not ticked by default once it is on a printed transmittal that is not voided (trSent, refreshed at each render of the tab)
+let trSent = {};
+const trDefault = s => trFull(s) && !trSent[s.seq];
+const trOn = s => trPick[s.seq] !== undefined ? trPick[s.seq] : trDefault(s);
 const TR_ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"],
   TR_TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
 function trWords(n) { if (n < 20) return TR_ONES[n] || "Zero"; if (n < 100) return TR_TENS[Math.floor(n / 10)] + (n % 10 ? "-" + TR_ONES[n % 10] : "");
@@ -3043,10 +3056,18 @@ const trFull = s => { const t = tally(s); return t.total > 0 && t.left === 0 && 
 const trGe = s => { const D = fxDocs(s.seq), v = fxValues(s, "geNow", D).find(x => x.v); return (trCfg.geTyped || {})[s.seq] || (v ? v.v : ""); };
 const trArea = s => { const n = parseFloat(String(s.area ?? "").replace(/,/g, "")); return isNaN(n) ? NaN : n; };
 const trCands = () => allSRs().filter(s => s.survey === AT_DARPO && s.route).sort((a, b) => String(a.mun || a.darmo || "").localeCompare(String(b.mun || b.darmo || "")) || String(a.brgy || "").localeCompare(String(b.brgy || "")) || (Number(a.seq) - Number(b.seq)));
-function trLetter(list, route) { // one letter, as printed
-  const ge = true /* GE column always printed (user, 2026-12-04) */, n = list.length, tot = list.reduce((t, s) => t + (isNaN(trArea(s)) ? 0 : trArea(s)), 0);
-  const d = trGet("date") || today(), lines = t => esc(t).split("\n"), to = lines(trGet("to")), at = lines(trGet("attn"));
-  const rows = list.map((s, i) => `<tr><td class="c">${i + 1}</td><td class="c">${esc(s.seq)}</td><td class="c">${esc(s.title)}</td><td>${esc(s.mun || s.darmo)}</td>${ge ? `<td>${esc(trGe(s))}</td>` : ""}<td class="r">${isNaN(trArea(s)) ? "" : trArea(s).toFixed(4)}</td></tr>`).join("");
+// A letter as data (2026-12-05, printed transmittals): the letter details and the SR rows at the time of printing. The same snapshot is
+// printed, logged on the Sheet, and later viewed or printed again, so a reprint is the letter as it went out, not as the SRs read now.
+const TR_LETTER_KEYS = ["to", "attn", "salute", "sign", "pos", "auth", "authLine", "sign2", "pos2", "foot"];
+const trSnap = (list, route) => ({ route, date: trGet("date") || today(), cfg: Object.fromEntries(TR_LETTER_KEYS.map(k => [k, trGet(k)])),
+  rows: list.map(s => ({ seq: String(s.seq), title: String(s.title || ""), mun: String(s.mun || s.darmo || ""), ge: trGe(s), area: isNaN(trArea(s)) ? null : trArea(s) })) });
+const trLetter = (list, route) => trLetterSnap(trSnap(list, route));
+function trLetterSnap(L) { // one letter, as printed
+  const C = Object.assign({}, TR_DEF, L.cfg || {}), get = k => C[k], list = L.rows || [], route = L.route;
+  const ge = true /* GE column always printed (user, 2026-12-04) */, n = list.length, num = s => (s.area === null || s.area === "" || isNaN(+s.area) ? NaN : +s.area), tot = list.reduce((t, s) => t + (isNaN(num(s)) ? 0 : num(s)), 0);
+  const d = L.date || today(), lines = t => esc(t).split("\n"), to = lines(get("to")), at = lines(get("attn"));
+  const trGet = get; // the letter below reads the snapshot's details
+  const rows = list.map((s, i) => `<tr><td class="c">${i + 1}</td><td class="c">${esc(s.seq)}</td><td class="c">${esc(s.title)}</td><td>${esc(s.mun)}</td>${ge ? `<td>${esc(s.ge)}</td>` : ""}<td class="r">${isNaN(num(s)) ? "" : num(s).toFixed(4)}</td></tr>`).join("");
   return `<section class="letter">
   <header><div class="ll"><img src="${TR_LOGOS.dar}" alt="DAR"><img src="${TR_LOGOS.bp}" alt="Bagong Pilipinas"></div><div class="hd"><div class="rp">REPUBLIC OF THE PHILIPPINES</div><div class="dp">DEPARTMENT OF AGRARIAN REFORM</div><div class="tg">Tunay na Pagbabago sa Repormang Agraryo</div></div><div class="rl"><img src="${TR_LOGOS.split}" alt="SPLIT"><img src="${TR_LOGOS.iso}" alt="ISO 9001:2015 certified"></div></header>
   <p class="dt">${esc(fmtLong(d))}</p>
@@ -3069,11 +3090,52 @@ header { display: grid; grid-template-columns: 116px 1fr 116px; align-items: cen
 p { margin: 0 0 12px; line-height: 1.3; } .dt { margin-bottom: 18px; } .at { display: grid; grid-template-columns: 90px 18px 1fr; margin-bottom: 18px; }
 table { width: 100%; border-collapse: collapse; margin: 4px 0 14px; font-size: 10.5pt; } th, td { border: 1px solid #000; padding: 2px 6px; } th { font-weight: 700; text-align: center; }
 td.c { text-align: center; } td.r { text-align: right; } .tot td { border-top: 1px solid #000; } .sg { margin-top: 36px; } .au { margin-top: 26px; } .sg2 { margin-top: 34px; margin-bottom: 18px; } .ft { font-style: italic; font-size: 9pt; }`;
-const trDoc = (groups, prev) => `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Transmittal to DARRO</title><style>${TR_CSS}${prev ? " body { background: #e9ece8; padding: 12px 0; } .letter { background: #fff; padding: 14mm 16mm; margin: 0 auto 12px; box-shadow: 0 1px 4px rgba(0,0,0,.25); }" : ""}</style></head><body>${groups.map(g => trLetter(g.list, g.route)).join("")}</body></html>`;
-function trPrint(groups) { const w = window.open("", "_blank"); if (!w) { toast("The print window was blocked. Allow pop-ups for this page."); return; }
-  w.document.write(trDoc(groups, false));
-  w.document.close(); const go = () => { try { w.focus(); w.print(); } catch (e) {} }; if (w.document.readyState === "complete") setTimeout(go, 300); else w.onload = go; }
+// snaps: letters as data (trSnap); a voided letter is printed with a VOIDED mark across it
+const trDoc = (snaps, prev, voided) => `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Transmittal to DARRO</title><style>${TR_CSS}${prev ? " body { background: #e9ece8; padding: 12px 0; } .letter { background: #fff; padding: 14mm 16mm; margin: 0 auto 12px; box-shadow: 0 1px 4px rgba(0,0,0,.25); }" : ""}${voided ? " .letter { position: relative; } .letter::after { content: 'VOIDED'; position: absolute; top: 38%; left: 0; right: 0; text-align: center; font: 700 72pt Arial, sans-serif; color: rgba(190,0,0,.28); transform: rotate(-24deg); pointer-events: none; }" : ""}</style></head><body>${snaps.map(trLetterSnap).join("")}</body></html>`;
+function trPrint(snaps, voided) { const w = window.open("", "_blank"); if (!w) { toast("The print window was blocked. Allow pop-ups for this page."); return false; }
+  w.document.write(trDoc(snaps, false, voided));
+  w.document.close(); const go = () => { try { w.focus(); w.print(); } catch (e) {} }; if (w.document.readyState === "complete") setTimeout(go, 300); else w.onload = go; return true; }
+/* Printed transmittals (2026-12-05, user: "add a print or void to the transmittal like the monitoring claim. to view and re print
+   transmittal"; kept on the Sheet, tab SR DESK TRANSMITTALS, so every verifier sees the same list). Print logs each letter (one per
+   route) with its snapshot; the web app numbers it TR-yyyy-nnn. Until the Sheet answers, the letter waits on this PC (trOut) and is sent
+   at every sync. A letter the Sheet refused or did not keep stays in trProb until dismissed (sheet-check rule). Void: the Admin or whoever
+   printed it; the row stays, marked Voided, and its SRs can be ticked again. */
+const TR_OUT = TR_STORE + "-out", TR_LOG = TR_STORE + "-log", TR_PROB = TR_STORE + "-prob";
+const trLoad = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } }, trKeep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let trOut = trLoad(TR_OUT), trLog = trLoad(TR_LOG), trProb = trLoad(TR_PROB);
+// SRs on a printed transmittal that is not voided (logged or waiting): seq -> TR number (or "waiting")
+function trSentMap() { const m = {};
+  trLog.filter(t => t.status !== "Voided").forEach(t => ((t.letter || {}).rows || []).forEach(r => { m[r.seq] = m[r.seq] || t.tr_id; }));
+  trOut.filter(c => c.type === "transmittal").forEach(c => c.letter.rows.forEach(r => { m[r.seq] = m[r.seq] || "waiting to log"; }));
+  return m; }
+async function trFlush() { if (!trOut.length || !state.cfg.url || !state.cfg.key) return;
+  const sent = trOut.slice(), j = await api("POST", { changes: sent });
+  (j.results || []).forEach((res, i) => { const c = sent[i];
+    if (res.result === "saved" && res.record) { trLog = trLog.filter(t => t.tr_id !== res.record.tr_id).concat([res.record]);
+      if (res.check_error) trProb.push({ at: new Date().toISOString(), what: (c.type === "transmittal" ? "Transmittal " : "Void ") + res.record.tr_id, error: res.check_error }); }
+    else trProb.push({ at: new Date().toISOString(), what: c.type === "transmittal" ? `Transmittal for ${c.letter.route} (${c.letter.rows.length} SRs, ${c.letter.date})` : "Void " + c.tr_id,
+      // a web app older than this answers as if it were an SR save ("SeqNo  is not in …") or saved with no record
+      error: res.result === "saved" || /^SeqNo\s/.test(res.error || "") ? "Not logged: the SR Desk web app (Apps Script) needs the update that keeps printed transmittals." : res.error || res.result, change: c.type === "transmittal" ? c : null });
+    trOut = trOut.filter(x => x !== c); });
+  trKeep(TR_OUT, trOut); trKeep(TR_LOG, trLog); trKeep(TR_PROB, trProb); }
+function trPrintedHtml() { const me = state.me || {}, mine = t => me.role === "admin" || t.printed_by === me.name, sorted = trLog.slice().sort((a, b) => String(b.printed_at).localeCompare(String(a.printed_at)));
+  const signer = L => { const C = (L && L.cfg) || {}; return C.auth ? `${C.sign2 || ""} (by authority)` : C.sign || ""; };
+  const prob = trProb.map((p, i) => `<div class="tr-prob"><b>${esc(p.what)}:</b> ${esc(p.error)} <span class="sub">${esc(fmtTime(p.at))}</span>${p.change ? ` <button class="btn small" data-trretry="${i}">Log again</button>` : ""} <button class="btn small link" data-trdis="${i}">Dismiss</button></div>`).join("");
+  const wait = trOut.map((c, i) => c.type === "transmittal" ? `<tr><td><span class="pill st-received">waiting to log</span></td><td>${esc(fmtDate(c.letter.date))}</td><td>${esc(c.letter.route)}</td><td class="r">${c.letter.rows.length}</td><td class="r num">${c.letter.rows.reduce((t, r) => t + (+r.area || 0), 0).toFixed(4)}</td><td>${esc(signer(c.letter))}</td><td>${esc(me.name || "")}</td><td class="tr-acts"><button class="btn small" data-trwview="${i}">View</button><button class="btn small" data-trwprint="${i}">Print</button></td></tr>`
+    : `<tr><td colspan="7"><span class="pill st-received">waiting</span> Void ${esc(c.tr_id)}</td><td></td></tr>`).join("");
+  const rows = sorted.map(t => { const v = t.status === "Voided";
+    return `<tr class="${v ? "tr-void" : ""}"><td class="num"><b>${esc(t.tr_id)}</b>${v ? ` <span class="pill st-returned" title="${esc(`Voided by ${t.voided_by} ${fmtTime(t.voided_at)}${t.void_reason ? ": " + t.void_reason : ""}`)}">voided</span>` : ""}</td><td>${esc(fmtDate(t.letter_date))}</td><td>${esc(t.route)}</td><td class="r" title="${esc(t.seqs)}">${esc(t.sr_count)}</td><td class="r num">${Number(t.total_area || 0).toFixed(4)}</td><td>${esc(signer(t.letter))}</td><td>${esc(t.printed_by)}</td>
+      <td class="tr-acts"><button class="btn small" data-trview="${esc(t.tr_id)}">View</button><button class="btn small" data-trreprint="${esc(t.tr_id)}">Print</button>${!v && mine(t) ? `<button class="btn small link armed" data-trvoid="${esc(t.tr_id)}">Void</button>` : ""}</td></tr>`; }).join("");
+  return `<section class="tr-log"><h3>Printed transmittals <span class="sub">${trLog.length} on the Sheet${trLog.filter(t => t.status === "Voided").length ? `, ${trLog.filter(t => t.status === "Voided").length} voided` : ""}. Shared by every verifier. View or print one again exactly as it went out; Void cancels it (the Admin or whoever printed it) and frees its SRs.</span></h3>
+    ${prob}${wait || rows ? `<div class="tr-wrap"><table class="tr-t"><thead><tr><th>No.</th><th>Letter date</th><th>For</th><th class="r">SRs</th><th class="r">Area (has.)</th><th>Signed by</th><th>Printed by</th><th></th></tr></thead><tbody>${wait}${rows}</tbody></table></div>`
+      : `<p class="sub" style="padding:0 16px">None yet. Each letter printed from here is listed, numbered by the Sheet (TR-${today().slice(0, 4)}-001, …).</p>`}</section>`; }
+function trViewer(snap, title, voided) { let box = document.getElementById("tr-viewer"); if (box) box.remove();
+  box = document.createElement("div"); box.id = "tr-viewer"; box.className = "tr-viewer"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", title);
+  box.innerHTML = `<div class="tr-vbar"><b>${esc(title)}</b><span class="grow"></span><button class="btn small primary" data-v="print">Print</button><button class="btn small" data-v="close">Close</button></div><iframe title="${esc(title)}" srcdoc="${esc(trDoc([snap], true, voided))}"></iframe>`;
+  document.body.appendChild(box); const back = document.activeElement, close = () => { box.remove(); document.removeEventListener("keydown", esc_); if (back && back.focus) back.focus(); }, esc_ = e => { if (e.key === "Escape") close(); };
+  box.querySelector('[data-v="close"]').onclick = close; box.querySelector('[data-v="print"]').onclick = () => trPrint([snap], voided); document.addEventListener("keydown", esc_); box.querySelector('[data-v="close"]').focus(); }
 function renderTransmittal() {
+  trSent = trSentMap();
   const cands = trCands();
   const show = ui.trAll ? cands : cands.filter(s => trFull(s) || trOn(s)), picked = cands.filter(trOn), ge = true;
   const groups = ROUTES.map(r => ({ route: r, list: picked.filter(s => s.route === r) })).filter(g => g.list.length);
@@ -3083,16 +3145,17 @@ function renderTransmittal() {
     <div class="tr-tools no-print"><label class="toggle"><input type="checkbox" id="tr-all" ${ui.trAll ? "checked" : ""}> Show every SR at DARPO, not only the fully checked ones</label>
       <button class="btn small" id="tr-full">Reset: tick the fully checked</button><button class="btn small" id="tr-none">Untick all</button></div>
     ${show.length ? `<div class="tr-wrap"><table class="tr-t"><thead><tr><th><span class="sr-t">Ticked</span></th><th>Seq. No.</th><th>CCLOA No.</th><th>Claimant</th><th>Municipality</th>${ge ? "<th>GE</th>" : ""}<th class="r">Area (has.)</th><th>For</th><th>Checks</th></tr></thead><tbody>
-      ${show.map(s => `<tr class="${trOn(s) ? "on" : ""}"><td><input type="checkbox" data-trs="${esc(s.seq)}" ${trOn(s) ? "checked" : ""} aria-label="Include SR ${esc(s.seq)}"><span class="sr-t">${trOn(s) ? "Ticked" : "Not ticked"}</span></td><td class="num"><button type="button" class="fx-go" data-tropen="${esc(s.seq)}" title="Open SR ${esc(s.seq)}: attachments, checks and findings">${esc(s.seq)}</button></td><td>${esc(s.title)}</td><td><button type="button" class="fx-go tr-cl" data-tropen="${esc(s.seq)}" title="Open SR ${esc(s.seq)}">${esc(s.claimant)}</button></td><td>${esc(s.mun || s.darmo)}</td>${ge ? `<td><input class="tr-ge" data-trge="${esc(s.seq)}" value="${esc(trGe(s))}" placeholder="GE"><span class="sr-t">${esc(trGe(s))}</span></td>` : ""}<td class="r num">${isNaN(trArea(s)) ? "" : trArea(s).toFixed(4)}</td><td>${esc(s.route)}</td><td>${st(s)}</td></tr>`).join("")}</tbody></table></div>`
+      ${show.map(s => `<tr class="${trOn(s) ? "on" : ""}"><td><input type="checkbox" data-trs="${esc(s.seq)}" ${trOn(s) ? "checked" : ""} aria-label="Include SR ${esc(s.seq)}"><span class="sr-t">${trOn(s) ? "Ticked" : "Not ticked"}</span></td><td class="num"><button type="button" class="fx-go" data-tropen="${esc(s.seq)}" title="Open SR ${esc(s.seq)}: attachments, checks and findings">${esc(s.seq)}</button></td><td>${esc(s.title)}</td><td><button type="button" class="fx-go tr-cl" data-tropen="${esc(s.seq)}" title="Open SR ${esc(s.seq)}">${esc(s.claimant)}</button></td><td>${esc(s.mun || s.darmo)}</td>${ge ? `<td><input class="tr-ge" data-trge="${esc(s.seq)}" value="${esc(trGe(s))}" placeholder="GE"><span class="sr-t">${esc(trGe(s))}</span></td>` : ""}<td class="r num">${isNaN(trArea(s)) ? "" : trArea(s).toFixed(4)}</td><td>${esc(s.route)}</td><td>${st(s)}${trSent[s.seq] ? ` <span class="pill" title="Already on a printed transmittal; void it to send this SR again">On ${esc(trSent[s.seq])}</span>` : ""}</td></tr>`).join("")}</tbody></table></div>`
       : `<p class="sub" style="padding:0 16px">${cands.length ? "No SR is fully checked yet. Tick \"Show every SR at DARPO\" to pick from all of them." : "No SR at DARPO has a \"For approval by\" route yet."}</p>`}
     <div class="tr-sum"><b>${picked.length}</b> ticked${groups.length ? ": " + groups.map(g => `${g.list.length} for ${g.route} (${g.list.reduce((t, s) => t + (isNaN(trArea(s)) ? 0 : trArea(s)), 0).toFixed(4)} has.)`).join(" · ") : ""}
       <button class="btn primary" id="tr-print" ${picked.length ? "" : "disabled"}>Print the transmittal${groups.length > 1 ? `s (${groups.length})` : ""}</button></div>
+    ${trPrintedHtml()}
     <details class="tr-cfg" ${trCfg.sign ? "" : "open"}><summary>Letter details (kept on this PC only)</summary><div class="tr-grid">${fld("date", "Date")}${fld("salute", "Salutation")}${fld("to", "To (first line is printed in bold)", true)}${fld("attn", "Attention (first line in bold)", true, 3)}${fld("sign", "Signatory")}${fld("pos", "Position (one line each)", true, 2)}${fld("foot", "Footer lines (attachments, initials)", true, 3)}
       <div class="field"><label class="toggle"><input type="checkbox" data-tr="auth" ${trGet("auth") ? "checked" : ""}> The PARPO is not around: signed by authority</label></div>
       ${trGet("auth") ? `${fld("authLine", "Authority line")}${fld("sign2", "Officer who signs")}${fld("pos2", "Officer's position (one line each)", true, 2)}` : ""}</div></details>
-    <div class="tr-prev">${groups.length ? `<iframe class="tr-frame" title="Preview of the transmittal" srcdoc="${esc(trDoc(groups, true))}"></iframe>` : '<p class="sub">Tick SRs to see the letter here.</p>'}</div></div>`;
+    <div class="tr-prev">${groups.length ? `<iframe class="tr-frame" title="Preview of the transmittal" srcdoc="${esc(trDoc(groups.map(g => trSnap(g.list, g.route)), true))}"></iframe>` : '<p class="sub">Tick SRs to see the letter here.</p>'}</div></div>`;
   const fr = view.querySelector(".tr-frame"); if (fr) fr.onload = () => { try { fr.style.height = (fr.contentDocument.documentElement.scrollHeight + 20) + "px"; } catch (e) {} };
-  view.querySelectorAll("[data-trs]").forEach(c => c.onchange = () => { const s = sr(c.dataset.trs); if (s && c.checked === trFull(s)) delete trPick[c.dataset.trs]; else trPick[c.dataset.trs] = c.checked; trSaveSel(); renderTransmittal(); });
+  view.querySelectorAll("[data-trs]").forEach(c => c.onchange = () => { const s = sr(c.dataset.trs); if (s && c.checked === trDefault(s)) delete trPick[c.dataset.trs]; else trPick[c.dataset.trs] = c.checked; trSaveSel(); renderTransmittal(); });
   view.querySelectorAll("[data-tr]").forEach(i => i.onchange = () => { trCfg[i.dataset.tr] = i.type === "checkbox" ? i.checked : i.value; if (i.dataset.tr === "date" && i.value === today()) delete trCfg.date; trSave(); renderTransmittal(); });
   view.querySelectorAll("[data-trge]").forEach(i => i.onchange = () => { trCfg.geTyped = trCfg.geTyped || {}; if (i.value.trim()) trCfg.geTyped[i.dataset.trge] = i.value.trim(); else delete trCfg.geTyped[i.dataset.trge]; trSave(); renderTransmittal(); });
   view.querySelectorAll("[data-tropen]").forEach(b => b.onclick = () => openSR(b.dataset.tropen)); // the SR panel; Close comes back here
@@ -3100,7 +3163,27 @@ function renderTransmittal() {
   view.querySelector("#tr-full").onclick = () => { trPick = {}; trSaveSel(); renderTransmittal(); };
   view.querySelector("#tr-none").onclick = () => { trPick = {}; cands.forEach(s => { trPick[s.seq] = false; }); trSaveSel(); renderTransmittal(); };
   view.querySelector("#tr-print").onclick = () => { if (trGet("auth") && !trCfg.sign2) { toast("Type the name of the officer who signs by authority first."); const d = view.querySelector(".tr-cfg"); if (d) d.open = true; return; }
-    if (!trCfg.sign) { toast("Fill in the letter details first (signatory, To, Attention)."); const d = view.querySelector(".tr-cfg"); if (d) d.open = true; return; } trPrint(groups); }; }
+    if (!trCfg.sign) { toast("Fill in the letter details first (signatory, To, Attention)."); const d = view.querySelector(".tr-cfg"); if (d) d.open = true; return; }
+    const snaps = groups.map(g => trSnap(g.list, g.route)); if (!trPrint(snaps)) return;
+    // logged on the Sheet: one entry per letter; its SRs drop out of the default ticks
+    snaps.forEach(L => { trOut.push({ type: "transmittal", client_id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), letter: L }); L.rows.forEach(r => { delete trPick[r.seq]; }); });
+    trKeep(TR_OUT, trOut); trSaveSel(); renderTransmittal();
+    if (!state.cfg.url || !state.cfg.key) { toast("Printed. Not signed in: the transmittal is kept on this PC and logged on the Sheet when you sign in."); return; }
+    trFlush().then(() => toast("Printed and logged on the Sheet"), e => toast("Printed. Not logged yet (" + (e.message || e) + "): it is sent again at the next sync.")).finally(() => { if (ui.view === "transmittal") renderTransmittal(); }); };
+  // Printed transmittals: view, print again, void; waiting ones; problems
+  const byId = id => trLog.find(t => t.tr_id === id), title = t => `${t.tr_id} · ${t.route} · ${fmtDate(t.letter_date)}${t.status === "Voided" ? " · VOIDED" : ""}`;
+  view.querySelectorAll("[data-trview]").forEach(b => b.onclick = () => { const t = byId(b.dataset.trview); if (t) trViewer(t.letter, title(t), t.status === "Voided"); });
+  view.querySelectorAll("[data-trreprint]").forEach(b => b.onclick = () => { const t = byId(b.dataset.trreprint); if (t) trPrint([t.letter], t.status === "Voided"); });
+  view.querySelectorAll("[data-trwview]").forEach(b => b.onclick = () => { const c = trOut[+b.dataset.trwview]; if (c) trViewer(c.letter, `Waiting to log · ${c.letter.route} · ${fmtDate(c.letter.date)}`); });
+  view.querySelectorAll("[data-trwprint]").forEach(b => b.onclick = () => { const c = trOut[+b.dataset.trwprint]; if (c) trPrint([c.letter]); });
+  view.querySelectorAll("[data-trvoid]").forEach(b => b.onclick = () => { const t = byId(b.dataset.trvoid); if (!t) return;
+    const why = prompt(`Void ${t.tr_id} (${t.route}, ${t.sr_count} SR${t.sr_count === 1 ? "" : "s"}, ${fmtDate(t.letter_date)})?\n\nIt stays in the list, marked voided, and its SRs can be sent again. Reason (optional):`, "");
+    if (why === null) return;
+    trOut.push({ type: "voidTransmittal", tr_id: t.tr_id, reason: why.trim() }); trKeep(TR_OUT, trOut); renderTransmittal();
+    trFlush().then(() => toast(`${t.tr_id} voided`), e => toast("Not voided yet (" + (e.message || e) + "): sent again at the next sync.")).finally(() => { if (ui.view === "transmittal") renderTransmittal(); }); });
+  view.querySelectorAll("[data-trretry]").forEach(b => b.onclick = () => { const p = trProb[+b.dataset.trretry]; if (!p || !p.change) return; trProb.splice(+b.dataset.trretry, 1); trOut.push(p.change); trKeep(TR_PROB, trProb); trKeep(TR_OUT, trOut); renderTransmittal();
+    trFlush().catch(e => toast("Not logged yet: " + (e.message || e))).finally(() => { if (ui.view === "transmittal") renderTransmittal(); }); });
+  view.querySelectorAll("[data-trdis]").forEach(b => b.onclick = () => { const p = trProb[+b.dataset.trdis]; if (p && p.change && !confirm("Dismiss this? The letter was printed but is not on the Sheet; it will not be listed.")) return; trProb.splice(+b.dataset.trdis, 1); trKeep(TR_PROB, trProb); renderTransmittal(); }); }
 
 function renderRurban() {
   const provs = [...new Set(RURBAN.map(r => r[1]))], p = ui.rurbanProv || "MASBATE";
