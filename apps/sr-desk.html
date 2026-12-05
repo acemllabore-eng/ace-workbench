@@ -560,6 +560,14 @@ button.fx-chip { font: inherit; font-size: 12px; cursor: pointer; } button.fx-ch
 .nsteps span { grid-column: 2; color: var(--muted); }
 .gtable td, .gtable th { padding: 7px 10px; font-size: 13px; vertical-align: top; }
 .gtable tbody tr { cursor: default; }
+.lack-tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.lack-tab { display: inline-flex; align-items: center; gap: 8px; max-width: 340px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+.lack-tab .lack-no { color: var(--muted); font-variant-numeric: tabular-nums; }
+.lack-tab .lack-tx { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lack-tab b { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 1.6em; text-align: center; padding: 1px 6px; border-radius: 999px; background: var(--accent-bg); }
+.lack-tab.zero { opacity: .55; } .lack-tab.zero b { background: none; }
+.lack-tab:hover { border-color: var(--accent); }
+.lack-tab.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); opacity: 1; }
 .gtable tbody tr:hover td { background: none; }
 .gdoc { border-top: 1px solid var(--line); padding: 12px 0 4px; }
 .gdoc h4 { margin: 0; font-size: 14px; }
@@ -773,6 +781,7 @@ html.lb-on, html.lb-on body { overflow: hidden; }
       <button class="tab" role="tab" data-view="dashboard" aria-selected="false">Dashboard</button>
       <button class="tab" role="tab" data-view="guide" aria-selected="false">Guide</button>
       <button class="tab" role="tab" data-view="checklists" aria-selected="false">Checklists</button>
+      <button class="tab" role="tab" data-view="lacking" aria-selected="false">Lacking Documents</button>
       <button class="tab" role="tab" data-view="transmittal" aria-selected="false">Transmittal</button>
       <button class="tab" role="tab" data-view="rurban" aria-selected="false">RURBAN Code</button>
       <button class="tab" role="tab" data-view="settings" aria-selected="false">Settings</button>
@@ -2818,6 +2827,7 @@ function render() {
   else if (ui.view === "checklists") renderChecklists();
   else if (ui.view === "rurban") renderRurban();
   else if (ui.view === "transmittal") renderTransmittal();
+  else if (ui.view === "lacking") renderLacking();
   else if (ui.view === "settings") renderSettings();
   else renderRegister();
 }
@@ -3184,6 +3194,39 @@ function renderTransmittal() {
   view.querySelectorAll("[data-trretry]").forEach(b => b.onclick = () => { const p = trProb[+b.dataset.trretry]; if (!p || !p.change) return; trProb.splice(+b.dataset.trretry, 1); trOut.push(p.change); trKeep(TR_PROB, trProb); trKeep(TR_OUT, trOut); renderTransmittal();
     trFlush().catch(e => toast("Not logged yet: " + (e.message || e))).finally(() => { if (ui.view === "transmittal") renderTransmittal(); }); });
   view.querySelectorAll("[data-trdis]").forEach(b => b.onclick = () => { const p = trProb[+b.dataset.trdis]; if (p && p.change && !confirm("Dismiss this? The letter was printed but is not on the Sheet; it will not be listed.")) return; trProb.splice(+b.dataset.trdis, 1); trKeep(TR_PROB, trProb); renderTransmittal(); }); }
+
+/* Lacking Documents tab (2026-12-05, user: "add another tab ... for the lacking documents. then inside that tab there's a tab to each of
+   the attachments and inside is the list of the LHs and the remarks at the attachments"). Read-only. A route switch (LRA / DENR, as each
+   has its own checklist), then one sub-tab per attachment of that checklist with its count; the list holds the SRs on that route whose
+   attachment row is marked Missing, with the note typed on that row. SeqNo and claimant open the SR panel; Close comes back here. */
+function lackDocs(route) { const c = CL[route]; if (!c) return [];
+  return c.docGroups.flatMap((g, gi) => g.items.map((text, i) => ({ dk: `d${gi}.${i}`, text }))); }
+function lackList(route, dk) { return allSRs().filter(s => s.route === route && (((s.ans || {})[route] || {})[dk]) === "missing")
+  .sort((a, b) => String(a.darmo || "").localeCompare(String(b.darmo || "")) || (Number(a.seq) - Number(b.seq))); }
+function renderLacking() {
+  const routes = Object.keys(CL), R = routes.includes(ui.lackRoute) ? ui.lackRoute : (routes.includes("LRA") ? "LRA" : routes[0]);
+  const docs = lackDocs(R), counts = Object.fromEntries(docs.map(d => [d.dk, lackList(R, d.dk).length]));
+  const routeTotal = rt => new Set(lackDocs(rt).flatMap(d => lackList(rt, d.dk).map(s => s.seq))).size;
+  let dk = (ui.lackDoc || {})[R]; if (!docs.some(d => d.dk === dk)) dk = (docs.find(d => counts[d.dk]) || docs[0] || {}).dk;
+  const doc = docs.find(d => d.dk === dk), list = doc ? lackList(R, dk) : [], q = (ui.lackQ || "").trim().toLowerCase();
+  const show = q ? list.filter(s => [s.seq, s.title, s.claimant, s.lot, s.darmo, s.brgy, s.verifier, ((s.notes || {})[R] || {})[dk]].join(" ").toLowerCase().includes(q)) : list;
+  view.innerHTML = `<div class="panel">
+    <h2>Lacking Documents</h2>
+    <p class="lead">SRs whose attachment is marked <b>Missing</b> in the SR panel's Attachments tab, one list per attachment, with the remark typed on that row.</p>
+    <p class="no-print" style="margin:10px 0">${routes.map(rt => `<button class="btn${rt === R ? " primary" : ""}" data-lroute="${rt}">For ${esc(rt)} approval · ${routeTotal(rt)} SR${routeTotal(rt) === 1 ? "" : "s"}</button>`).join(" ")}</p>
+    <div class="lack-tabs no-print" role="tablist" aria-label="Attachments">${docs.map((d, n) => `<button type="button" role="tab" class="lack-tab${d.dk === dk ? " on" : ""}${counts[d.dk] ? "" : " zero"}" aria-selected="${d.dk === dk}" data-ldoc="${d.dk}" title="${esc(d.text)}"><span class="lack-no">${n + 1}</span><span class="lack-tx">${esc(d.text)}</span><b>${counts[d.dk]}</b></button>`).join("")}</div>
+    ${doc ? `<div class="list-head" style="margin:14px 0 8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">${esc(doc.text)}</h3>
+      <span class="sub">${list.length} SR${list.length === 1 ? "" : "s"} lacking it${q ? ` · ${show.length} shown` : ""}</span>
+      <input class="no-print" id="lack-q" placeholder="Search this list" value="${esc(ui.lackQ || "")}" style="margin-left:auto;min-width:220px"></div>
+    ${show.length ? `<div class="table-scroll"><table class="gtable"><thead><tr><th>#</th><th>SeqNo</th><th>Title</th><th>LO / Claimant</th><th>Lot</th><th>DARMO / Barangay</th><th>Survey status</th><th>Verifier</th><th>Remarks</th></tr></thead>
+      <tbody>${show.map((s, n) => { const nt = ((s.notes || {})[R] || {})[dk] || ""; return `<tr><td class="num">${n + 1}</td><td class="num"><button type="button" class="fx-go" data-lopen="${esc(s.seq)}" title="Open SR ${esc(s.seq)}">${esc(s.seq)}</button></td><td>${esc(s.title)}</td><td><button type="button" class="fx-go" data-lopen="${esc(s.seq)}" title="Open SR ${esc(s.seq)}">${esc(s.claimant)}</button></td><td>${esc(s.lot)}</td><td>${esc(s.darmo)}${s.brgy ? `<br><span class="sub">${esc(s.brgy)}</span>` : ""}</td><td>${esc(s.survey || "")}</td><td>${esc(s.verifier || "Unassigned")}</td><td>${nt ? esc(nt) : '<span class="sub">No remark typed</span>'}</td></tr>`; }).join("")}</tbody></table></div>`
+      : `<div class="empty" style="padding:18px 0">${list.length ? "No SR in this list matches the search." : `No SR for ${esc(R)} approval has this attachment marked Missing.`}</div>`}` : `<div class="empty">No checklist for ${esc(R)}.</div>`}
+  </div>`;
+  view.querySelectorAll("[data-lroute]").forEach(b => b.onclick = () => { ui.lackRoute = b.dataset.lroute; ui.lackQ = ""; renderLacking(); });
+  view.querySelectorAll("[data-ldoc]").forEach(b => b.onclick = () => { ui.lackDoc = Object.assign({}, ui.lackDoc, { [R]: b.dataset.ldoc }); ui.lackQ = ""; renderLacking(); });
+  view.querySelectorAll("[data-lopen]").forEach(b => b.onclick = () => openSR(b.dataset.lopen));
+  const qi = document.getElementById("lack-q"); if (qi) qi.oninput = () => { ui.lackQ = qi.value; const at = qi.selectionStart; renderLacking(); const n = document.getElementById("lack-q"); if (n) { n.focus(); n.setSelectionRange(at, at); } };
+}
 
 function renderRurban() {
   const provs = [...new Set(RURBAN.map(r => r[1]))], p = ui.rurbanProv || "MASBATE";
