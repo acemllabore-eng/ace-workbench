@@ -688,7 +688,7 @@ html.lb-on, html.lb-on body { overflow: hidden; }
 .lb-pi { display: flex; flex-direction: column; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius); }
 .lb-pi.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-bg); }
 .lb-th { position: relative; border: 0; padding: 0; background: #fff; cursor: pointer; display: block; }
-.lb-th img { width: 100%; display: block; max-height: 150px; object-fit: contain; }
+.lb-th img { width: 100%; height: auto; display: block; max-height: 150px; object-fit: contain; } /* width/height attributes reserve the space before the image loads */
 .lb-th span { position: absolute; left: 4px; top: 4px; background: var(--fg); color: var(--bg); font-size: 11px; padding: 0 5px; border-radius: 3px; }
 .lb-pi select { font: inherit; font-size: 12px; width: 100%; }
 .lb-pn { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -4109,6 +4109,12 @@ const lbDropUrl = id => { const u = lb && lb.urls[id]; if (!u) return; delete lb
 const lbPg = () => lb && lb.pages[lb.cur];
 const lbCanEdit = () => { const s = sr(lb.seq); return !!s && canEdit(s) && canCheck(s); };
 function lbRender() { const host = document.getElementById("lb-root"); if (!host || !lb) return;
+  // Every redraw replaces the whole labeller, which put the page list (and the Cross-check table) back at the top: clicking a page far
+  // down meant scrolling again (user, 2026-12-05). Keep their scroll positions across the redraw.
+  const keep = [".lb-pages", ".lb-xc", ".lb-xcwrap"].map(q => { const el = host.querySelector(q); return el ? [q, el.scrollTop, el.scrollLeft] : null; }).filter(Boolean);
+  lbRender2(host); keep.forEach(([q, t, l]) => { const el = host.querySelector(q); if (el) { el.scrollTop = t; el.scrollLeft = l; } });
+  const on = host.querySelector(".lb-pi.on"); if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest" }); } // the current page stays in view
+function lbRender2(host) {
   const s = sr(lb.seq), pg = lbPg(), ed = lbCanEdit();
   host.innerHTML = `<div class="lb" role="dialog" aria-modal="true" aria-label="Label scans">
     <header class="lb-top"><button class="btn small" data-lb="close">Close</button>
@@ -4120,7 +4126,7 @@ function lbRender() { const host = document.getElementById("lb-root"); if (!host
     ${lb.busy ? `<div class="lb-busy">${esc(lb.busy)}</div>` : ""}
     ${lb.view === "xc" ? `<div class="lb-xc">${lbXcHtml(s)}</div>` : `<div class="lb-body">
       <aside class="lb-pages" aria-label="Pages">${lb.pages.length ? lb.pages.map((p, i) => `<div class="lb-pi${i === lb.cur ? " on" : ""}">
-        <button type="button" class="lb-th" data-lbpg="${i}" aria-label="Page ${i + 1}: ${esc(lbPgName(p))}"><img src="${lbUrl(p)}" alt=""><span>${i + 1}</span></button>
+        <button type="button" class="lb-th" data-lbpg="${i}" aria-label="Page ${i + 1}: ${esc(lbPgName(p))}"><img src="${lbUrl(p)}" alt="" width="${p.w}" height="${p.h}"><span>${i + 1}</span></button>
         <select data-lbas="${i}" aria-label="Document of page ${i + 1}">${lbAsOpts(p)}</select>
         <span class="lb-pn" title="${esc(p.name)}">${esc(p.name)}</span><button type="button" class="btn small link" data-lbrm="${i}">Remove</button></div>`).join("")
         : `<p class="sub" style="margin:8px">No scans of this SR on this device. Use <b>Add scans</b> (PDF or images) or <b>Camera</b>. They stay on this device.</p>`}</aside>
