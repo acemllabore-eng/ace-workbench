@@ -3024,7 +3024,10 @@ const TR_LOGOS = { bp: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMgAAAC4CA
    "for approval by" route. Names and addresses are typed once and kept on this PC only (the page itself is public). ---------- */
 const TR_STORE = STORE + "-transmittal";
 const TR_DEF = { date: "", to: "NAME OF THE REGIONAL DIRECTOR, CESO\nRegional Director\nDAR Regional Office V\n2nd Street, Regional Center Site,\nRawis, Legazpi City",
-  attn: "NAME\nCARPO, LTID", salute: "Sir:", sign: "NAME OF THE SIGNATORY", pos: "OIC-PARPO II", foot: "Att.: a/s\nINITIALS/of/the/staff", ge: false };
+  attn: "NAME\nCARPO, LTID", salute: "Sir:", sign: "NAME OF THE SIGNATORY", pos: "OIC-PARPO II", foot: "Att.: a/s\nINITIALS/of/the/staff", ge: false,
+  // When the PARPO is not around (2026-12-05, user, with a sample letter): the PARPO's name and position stay, then "BY THE AUTHORITY
+  // OF THE OIC-PARPO II:" and the officer who signs. Names are typed on the PC like the others; the page itself holds no staff names.
+  auth: false, authLine: "BY THE AUTHORITY OF THE OIC-PARPO II:", sign2: "NAME OF THE OFFICER WHO SIGNS", pos2: "OIC-PARPO I/ICO" };
 let trCfg = {}; try { trCfg = JSON.parse(localStorage.getItem(TR_STORE)) || {}; } catch (e) { trCfg = {}; }
 const trGet = k => trCfg[k] !== undefined ? trCfg[k] : TR_DEF[k];
 const trSave = () => { try { localStorage.setItem(TR_STORE, JSON.stringify(trCfg)); } catch (e) {} };
@@ -3054,7 +3057,8 @@ function trLetter(list, route) { // one letter, as printed
   <table><thead><tr><th></th><th>Seq. No.</th><th>CCLOA No.</th><th>Municipality</th>${ge ? "<th>GE</th>" : ""}<th>Area (has.)</th></tr></thead>
   <tbody>${rows}<tr class="tot"><td></td><td></td><td></td>${ge ? "<td></td>" : ""}<td class="r"><b>Total</b></td><td class="r"><b>${tot.toFixed(4)}</b></td></tr></tbody></table>
   <p>Please acknowledge receipt hereof.</p><p>Very truly yours,</p>
-  <p class="sg"><b>${esc(trGet("sign"))}</b><br>${esc(trGet("pos"))}</p>
+  <p class="sg"><b>${esc(trGet("sign"))}</b>${lines(trGet("pos")).map(x => "<br>" + x).join("")}</p>
+  ${trGet("auth") ? `<p class="au">${esc(trGet("authLine"))}</p><p class="sg2"><b>${esc(trGet("sign2"))}</b>${lines(trGet("pos2")).map(x => "<br>" + x).join("")}</p>` : ""}
   <p class="ft">${lines(trGet("foot")).join("<br>")}</p></section>`; }
 const fmtLong = iso => { if (!isIso(iso)) return iso; return new Date(iso + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }); };
 const TR_CSS = `@page { size: A4; margin: 14mm 18mm; } body { margin: 0; font: 12pt Arial, Helvetica, sans-serif; color: #000; background: #fff; }
@@ -3064,7 +3068,7 @@ header { display: grid; grid-template-columns: 116px 1fr 116px; align-items: cen
 .rl { display: flex; gap: 4px; justify-content: flex-end; align-items: center; }
 p { margin: 0 0 12px; line-height: 1.3; } .dt { margin-bottom: 18px; } .at { display: grid; grid-template-columns: 90px 18px 1fr; margin-bottom: 18px; }
 table { width: 100%; border-collapse: collapse; margin: 4px 0 14px; font-size: 10.5pt; } th, td { border: 1px solid #000; padding: 2px 6px; } th { font-weight: 700; text-align: center; }
-td.c { text-align: center; } td.r { text-align: right; } .tot td { border-top: 1px solid #000; } .sg { margin-top: 36px; } .ft { font-style: italic; font-size: 9pt; }`;
+td.c { text-align: center; } td.r { text-align: right; } .tot td { border-top: 1px solid #000; } .sg { margin-top: 36px; } .au { margin-top: 26px; } .sg2 { margin-top: 34px; margin-bottom: 18px; } .ft { font-style: italic; font-size: 9pt; }`;
 const trDoc = (groups, prev) => `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Transmittal to DARRO</title><style>${TR_CSS}${prev ? " body { background: #e9ece8; padding: 12px 0; } .letter { background: #fff; padding: 14mm 16mm; margin: 0 auto 12px; box-shadow: 0 1px 4px rgba(0,0,0,.25); }" : ""}</style></head><body>${groups.map(g => trLetter(g.list, g.route)).join("")}</body></html>`;
 function trPrint(groups) { const w = window.open("", "_blank"); if (!w) { toast("The print window was blocked. Allow pop-ups for this page."); return; }
   w.document.write(trDoc(groups, false));
@@ -3083,7 +3087,9 @@ function renderTransmittal() {
       : `<p class="sub" style="padding:0 16px">${cands.length ? "No SR is fully checked yet. Tick \"Show every SR at DARPO\" to pick from all of them." : "No SR at DARPO has a \"For approval by\" route yet."}</p>`}
     <div class="tr-sum"><b>${picked.length}</b> ticked${groups.length ? ": " + groups.map(g => `${g.list.length} for ${g.route} (${g.list.reduce((t, s) => t + (isNaN(trArea(s)) ? 0 : trArea(s)), 0).toFixed(4)} has.)`).join(" · ") : ""}
       <button class="btn primary" id="tr-print" ${picked.length ? "" : "disabled"}>Print the transmittal${groups.length > 1 ? `s (${groups.length})` : ""}</button></div>
-    <details class="tr-cfg" ${trCfg.sign ? "" : "open"}><summary>Letter details (kept on this PC only)</summary><div class="tr-grid">${fld("date", "Date")}${fld("salute", "Salutation")}${fld("to", "To (first line is printed in bold)", true)}${fld("attn", "Attention (first line in bold)", true, 3)}${fld("sign", "Signatory")}${fld("pos", "Position")}${fld("foot", "Footer lines (attachments, initials)", true, 3)}</div></details>
+    <details class="tr-cfg" ${trCfg.sign ? "" : "open"}><summary>Letter details (kept on this PC only)</summary><div class="tr-grid">${fld("date", "Date")}${fld("salute", "Salutation")}${fld("to", "To (first line is printed in bold)", true)}${fld("attn", "Attention (first line in bold)", true, 3)}${fld("sign", "Signatory")}${fld("pos", "Position (one line each)", true, 2)}${fld("foot", "Footer lines (attachments, initials)", true, 3)}
+      <div class="field"><label class="toggle"><input type="checkbox" data-tr="auth" ${trGet("auth") ? "checked" : ""}> The PARPO is not around: signed by authority</label></div>
+      ${trGet("auth") ? `${fld("authLine", "Authority line")}${fld("sign2", "Officer who signs")}${fld("pos2", "Officer's position (one line each)", true, 2)}` : ""}</div></details>
     <div class="tr-prev">${groups.length ? `<iframe class="tr-frame" title="Preview of the transmittal" srcdoc="${esc(trDoc(groups, true))}"></iframe>` : '<p class="sub">Tick SRs to see the letter here.</p>'}</div></div>`;
   const fr = view.querySelector(".tr-frame"); if (fr) fr.onload = () => { try { fr.style.height = (fr.contentDocument.documentElement.scrollHeight + 20) + "px"; } catch (e) {} };
   view.querySelectorAll("[data-trs]").forEach(c => c.onchange = () => { const s = sr(c.dataset.trs); if (s && c.checked === trFull(s)) delete trPick[c.dataset.trs]; else trPick[c.dataset.trs] = c.checked; trSaveSel(); renderTransmittal(); });
@@ -3093,7 +3099,8 @@ function renderTransmittal() {
   view.querySelector("#tr-all").onchange = e => { ui.trAll = e.target.checked; renderTransmittal(); };
   view.querySelector("#tr-full").onclick = () => { trPick = {}; trSaveSel(); renderTransmittal(); };
   view.querySelector("#tr-none").onclick = () => { trPick = {}; cands.forEach(s => { trPick[s.seq] = false; }); trSaveSel(); renderTransmittal(); };
-  view.querySelector("#tr-print").onclick = () => { if (!trCfg.sign) { toast("Fill in the letter details first (signatory, To, Attention)."); const d = view.querySelector(".tr-cfg"); if (d) d.open = true; return; } trPrint(groups); }; }
+  view.querySelector("#tr-print").onclick = () => { if (trGet("auth") && !trCfg.sign2) { toast("Type the name of the officer who signs by authority first."); const d = view.querySelector(".tr-cfg"); if (d) d.open = true; return; }
+    if (!trCfg.sign) { toast("Fill in the letter details first (signatory, To, Attention)."); const d = view.querySelector(".tr-cfg"); if (d) d.open = true; return; } trPrint(groups); }; }
 
 function renderRurban() {
   const provs = [...new Set(RURBAN.map(r => r[1]))], p = ui.rurbanProv || "MASBATE";
