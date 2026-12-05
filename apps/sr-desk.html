@@ -441,6 +441,13 @@ button.fx-chip { font: inherit; font-size: 12px; cursor: pointer; } button.fx-ch
 .dm.is-scan .dm-r:hover { border-color: transparent; background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .dm.is-scan .dm-focus { border: 1px solid color-mix(in srgb, #9cc4ff 85%, transparent); border-radius: 4px; margin: -2px 0 0 -2px; padding: 2px; box-sizing: content-box;
   box-shadow: 0 0 6px 1px color-mix(in srgb, #9cc4ff 70%, transparent), 0 0 18px 4px color-mix(in srgb, var(--accent) 45%, transparent); }
+/* The SR's own scan in the document checks: the lit box can be dragged into place, its corner resizes it (2026-12-05) */
+.dm.is-own.is-edit .dm-r.on { cursor: move; touch-action: none; z-index: 2; }
+.dm-hd { display: none; position: absolute; right: -1px; bottom: -1px; width: max(9px, 2.4cqw); height: max(9px, 2.4cqw); background: var(--accent); border-radius: 2px; cursor: nwse-resize; }
+.dm.is-own.is-edit .dm-r.on .dm-hd { display: block; }
+.dm.is-own.is-edit .dm-r.on.is-sugg { outline: 1px dashed var(--warn); outline-offset: 1px; }
+.dm.is-drag .dm-in { transition: none; }
+.dm-own { color: var(--text); } .dm-own b { font-weight: 600; }
 .dm-f-sans { font-family: Arial, "Helvetica Neue", sans-serif; } .dm-f-mono { font-family: "Courier New", Courier, monospace; }
 .dm-in { position: absolute; inset: 0; transform-origin: 0 0; transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
 .dm-d { position: absolute; }
@@ -2376,7 +2383,7 @@ function dmSide(s, di, d, a, D) {
       return `<div class="${cls}" data-rg="${id}" data-pg="${pi}" ${key ? `data-fxk="${key}"` : ""} data-box="${x} ${y} ${w} ${h}" style="${dmPos(x, y, w, h)}${pl ? `;padding-left:${Math.round(pl * w) / 100}%` : ""}" title="${esc(label)}">${o !== "scan" && (ph || v || key) ? `<span class="v ${v ? "is-val" : "ph"}" data-ph="${esc(ph)}">${esc(v || ph)}</span>` : ""}</div>`; }).join("");
     return `<div class="dm dm-f-${m.font} ${pg.scan ? "is-scan" : ""}" data-page="${pi}" style="aspect-ratio:${pg.ar};--ar:${pg.ar};--fs:${pg.fs || 1}" ${pi ? "hidden" : ""} aria-hidden="true"><div class="dm-in">${pg.scan ? `<img class="dm-scan" src="${pg.scan}" alt="" loading="lazy" decoding="async" onerror="this.closest('.dm').classList.add('no-scan')">` : ""}${pg.deco.map(dmDeco).join("")}${regs}<div class="dm-focus"></div></div></div>`; }).join("");
   const tabs = m.pages.length > 1 ? `<div class="dm-pages" role="group" aria-label="Pages">${m.pages.map((pg, pi) => `<button type="button" class="dm-pg" data-pgbtn="${pi}" aria-pressed="${!pi}">${esc(pg.name)}</button>`).join("")}</div>` : "";
-  return `<div class="dm-side"><div class="dm-cap" aria-live="polite"><span class="sub">${esc(m.pages[0].name)}${m.pages.length > 1 ? ` and ${m.pages.length - 1} more page${m.pages.length > 2 ? "s" : ""}` : ""}. Point at a check, or click the model, to see where it is.</span></div>
+  return `<div class="dm-side" data-di="${di}" data-st="${esc(JSON.stringify(st))}"><div class="dm-cap" aria-live="polite"><span class="sub">${esc(m.pages[0].name)}${m.pages.length > 1 ? ` and ${m.pages.length - 1} more page${m.pages.length > 2 ? "s" : ""}` : ""}. Point at a check, or click the model, to see where it is.</span></div>
     ${tabs}<div class="dm-stage">${pages}</div>
     <div class="dm-key"><span><i class="k pass"></i>Pass</span><span><i class="k fail"></i>Fail</span><span><i class="k"></i>Not checked</span><label class="dm-zoom"><input type="checkbox" data-dmzoom ${dmZoomOn ? "checked" : ""}> Zoom in on the spot</label></div></div>`;
 }
@@ -2420,7 +2427,7 @@ function dmFocus(sp, row) {
   dmLight(page, here);
   const pgs = sp.querySelectorAll(".dm[data-page]").length, names = [...sp.querySelectorAll(".dm-pg")].map(b => b.textContent);
   const elsewhere = [...new Set(regs.filter(r => +r.dataset.pg !== pi).map(r => +r.dataset.pg))];
-  const where = here.length > 1 ? `${here.length} places: ` + here.map(r => r.title).join(" · ") : here[0].title === nm ? "Highlighted on the model." : "On the model: " + here[0].title;
+  const where = here.length > 1 ? `${here.length} places: ` + here.map(r => r.title).join(" · ") : here[0].title === nm ? "Highlighted on the model." : (page.classList.contains("is-own") ? "On the scan: " : "On the model: ") + here[0].title;
   if (cap) cap.innerHTML = `<b>${esc(nm)}</b><span class="sub">${esc(where)}${pgs > 1 ? ` (${esc(names[pi])})` : ""}${elsewhere.length ? `. Also on: ${elsewhere.map(p => `<button type="button" class="btn link dm-goto" data-goto="${p}">${esc(names[p])}</button>`).join(", ")}` : ""}</span>`;
 }
 function dmBind(root) {
@@ -2449,6 +2456,68 @@ function dmBind(root) {
   root.querySelectorAll(".dm-split .fx-in[data-fx]").forEach(inp => inp.addEventListener("input", () => { const key = inp.dataset.fx.split("|")[1], sp = inp.closest(".dm-split");
     sp.querySelectorAll(`.dm-r[data-fxk="${key}"] .v`).forEach(v => { const t = inp.value.trim(); v.textContent = t || v.dataset.ph; v.classList.toggle("ph", !t); v.classList.toggle("is-val", !!t); }); }));
 }
+
+/* The SR's own scans in the document checks (2026-12-05, user: "integrate or combine the labeler to the document check so that its in
+   the actual docs the checking"). When this device holds the SR's scan of a model page (added in the labeller, sheet 1), that page shows
+   the scan instead of the reference copy. Each spot sits on its saved labeller box, else on the labeller's suggestion (marked with a
+   dashed outline when lit). With a check lit, its box can be dragged onto the field and resized from its corner; it is saved as the
+   labeller's box (vals[route][di]["box.<rid>"]), so the labeller, the export and other devices see it. Values are typed in the check's
+   own fields as before (same field keys). The model is drawn first and the scan replaces it once read from IndexedDB; "Own scan" in the
+   key switches back to the reference copy. LRA route only, like the labeller. */
+let dmOwnOn = true; try { dmOwnOn = localStorage.getItem("srdesk-dmown") !== "0"; } catch (e) {}
+const dmOwn = { seq: null, urls: {} };
+async function dmOwnScans(root, seq) { const s = sr(seq); if (!s || s.route !== "LRA" || !root.querySelector(".dm-side[data-di]")) return;
+  if (dmOwn.seq !== seq) { Object.values(dmOwn.urls).forEach(u => URL.revokeObjectURL(u)); dmOwn.seq = seq; dmOwn.urls = {}; }
+  let pages = []; try { pages = await lbPagesOf(seq); } catch (e) { return; }
+  if (!pages.length || ui.open !== seq) return;
+  let swapped = false;
+  root.querySelectorAll(".dm-side[data-di]").forEach(side => { if (side.isConnected && dmOwnSide(side, sr(seq), pages)) swapped = true; });
+  if (!swapped) return;
+  // the lit check was drawn on the model: light it again on the scan
+  if (root.querySelector(".gd-split")) gdFocus(root);
+  else root.querySelectorAll(".dm-split").forEach(sp => { const row = sp.querySelector(".row.dm-on"); if (row) dmFocus(sp, row); }); }
+function dmOwnSide(side, s, pages) { const di = +side.dataset.di, m = lbModel(di); if (!m) return false;
+  const mine = side.querySelectorAll(".dm[data-page]"), have = [...mine].filter(pg => pages.some(q => q.di === di && q.mp === +pg.dataset.page && lbSh(q) === 1));
+  if (!have.length) return false;
+  const key = side.querySelector(".dm-key"), ed = canEdit(s) && canCheck(s);
+  if (key) key.insertAdjacentHTML("beforeend", `<label class="dm-zoom" title="Show this SR's own scan, added in the labeller, instead of the reference copy"><input type="checkbox" data-dmown ${dmOwnOn ? "checked" : ""}> Own scan</label>`
+    + (dmOwnOn ? `<span class="dm-own"><b>This SR's scan</b>${have.length < mine.length ? ` on ${have.length} of ${mine.length} pages` : ""}${ed ? ". Drag a lit box onto its field; its corner resizes it" : ""}.</span>` : ""));
+  side.querySelectorAll("[data-dmown]").forEach(c => c.onchange = () => { dmOwnOn = c.checked; try { localStorage.setItem("srdesk-dmown", dmOwnOn ? "1" : "0"); } catch (e) {} rerender(s.seq); });
+  if (!dmOwnOn) return false;
+  const st = (() => { try { return JSON.parse(side.dataset.st || "{}"); } catch (e) { return {}; } })(), saved = lbBoxes(s).filter(b => b.di === di && lbSh(b) === 1);
+  have.forEach(page => { const mp = +page.dataset.page, p = pages.find(q => q.di === di && q.mp === mp && lbSh(q) === 1);
+    const url = dmOwn.urls[p.id] || (dmOwn.urls[p.id] = URL.createObjectURL(p.blob)), ar = Math.round(p.w / p.h * 1000) / 1000;
+    const regs = lbSpots(di, mp, lbAr(p)).map(sp => { const b = saved.find(x => x.rid === sp.rid && (x.mp || 0) === mp), [x, y, w, h] = b ? [b.x, b.y, b.w, b.h] : sp.box;
+      return `<div class="dm-r is-scan ${st[sp.rid] ? "st-" + st[sp.rid] : ""} ${b ? "is-saved" : "is-sugg"}" data-rg="${esc(sp.rid)}" data-pg="${mp}" ${sp.key ? `data-fxk="${sp.key}"` : ""} data-box="${x} ${y} ${w} ${h}" style="${dmPos(x, y, w, h)}" title="${esc(sp.label + (b ? "" : " (suggested spot)"))}">${ed ? `<i class="dm-hd" data-dmhd></i>` : ""}</div>`; }).join("");
+    page.classList.add("is-scan", "is-own"); page.classList.toggle("is-edit", ed); page.classList.remove("no-scan", "has-focus");
+    page.style.aspectRatio = ar; page.style.setProperty("--ar", ar);
+    const inn = page.querySelector(".dm-in"); inn.style.transform = ""; inn.innerHTML = `<img class="dm-scan" src="${url}" alt="" draggable="false">${regs}<div class="dm-focus"></div>`;
+    if (ed) dmOwnDrag(page, s.seq, di, mp, p); });
+  const cap = side.querySelector(".dm-cap .sub"); if (cap) cap.textContent = cap.textContent.replace(/click the model/, "click the scan");
+  return true; }
+// Drag the lit box (or its corner) on the SR's own scan; the new box is saved as the labeller's box for that spot.
+function dmOwnDrag(page, seq, di, mp, p) {
+  page.addEventListener("pointerdown", e => { const r = e.target.closest(".dm-r.on"); if (!r || !page.contains(r) || e.button) return;
+    const R = page.querySelector(".dm-in").getBoundingClientRect(), b0 = r.dataset.box.split(" ").map(Number), size = !!e.target.closest("[data-dmhd]"), sx = e.clientX, sy = e.clientY;
+    let moved = false; try { r.setPointerCapture(e.pointerId); } catch (er) {} e.preventDefault();
+    const mv = ev => { if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 4) return;
+      if (!moved) { moved = true; page.querySelectorAll(".dm-sharp").forEach(x => x.remove()); page.classList.add("is-drag"); }
+      const dx = (ev.clientX - sx) / R.width * 100, dy = (ev.clientY - sy) / R.height * 100;
+      const b = lbClamp(size ? { x: b0[0], y: b0[1], w: b0[2] + dx, h: b0[3] + dy } : { x: b0[0] + dx, y: b0[1] + dy, w: b0[2], h: b0[3] });
+      r.dataset.box = [b.x, b.y, b.w, b.h].map(lbR).join(" "); r.style.cssText = dmPos(b.x, b.y, b.w, b.h);
+      Object.assign(page.querySelector(".dm-focus").style, { left: b.x + "%", top: b.y + "%", width: b.w + "%", height: b.h + "%" }); };
+    const up = () => { r.removeEventListener("pointermove", mv); r.removeEventListener("pointerup", up); r.removeEventListener("pointercancel", up); page.classList.remove("is-drag");
+      if (!moved) return; page._dragged = Date.now();
+      const s = sr(seq); if (!s || !(canEdit(s) && canCheck(s))) { toast("Read only: the box was not saved"); return; }
+      const [x, y, w, h] = r.dataset.box.split(" ").map(Number), rid = r.dataset.rg;
+      edit(seq, d => { d.vals = d.vals || {}; const rt = d.vals[d.route] = d.vals[d.route] || {}, m = rt[di] = rt[di] || {}; let o = {}; try { o = JSON.parse(m[lbBk(rid, 1)] || "{}") || {}; } catch (er) {}
+        m[lbBk(rid, 1)] = JSON.stringify(Object.assign(o, { mp, x, y, w, h })); valsStore[seq] = JSON.parse(JSON.stringify(d.vals)); });
+      saveVals(); const t = lbTpl(); t[`${di}|${mp}|${rid}|${lbAr(p)}`] = [x, y, w, h]; lbTplSave();
+      r.classList.replace("is-sugg", "is-saved"); r.title = r.title.replace(/ \(suggested spot\)$/, "");
+      dmLight(page, [...page.querySelectorAll(".dm-r.on")]); toast(`Box saved: ${r.title}`); };
+    r.addEventListener("pointermove", mv); r.addEventListener("pointerup", up); r.addEventListener("pointercancel", up); });
+  // the click that ends a drag must not jump to the check row
+  page.addEventListener("click", e => { if (page._dragged && Date.now() - page._dragged < 400) { e.stopPropagation(); e.preventDefault(); } }, true); }
 
 /* ---------- Dates ---------- */
 function isoDate(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
@@ -3668,6 +3737,7 @@ function openSR(seq) {
   xcBind(seq, root);
   lbSectBind(seq, root);
   dmBind(root);
+  dmOwnScans(root, seq); // async: the SR's own scans replace the reference copies once read from this device
   gdBind(root, seq);
   loadHistory(seq);
   refresh(seq);
@@ -3922,7 +3992,11 @@ function xcBind(seq, root) {
    says, like labelling in the Lot Finder; the scans stay on the device and only the typed values and box positions are synced; the same
    field is cross-checked across documents). LRA route only: the field list (FX_FIELDS) is keyed by the LRA guide's document index.
    Scans: IndexedDB "srdesk-scans", one record per page {id, seq, n, di, mp, name, w, h, blob}; di = guide document (-1 not assigned),
-   mp = page of that document's model (DM_MODELS). Nothing in IndexedDB is synced.
+   mp = page of that document's model (DM_MODELS), sh = sheet (1, 2, …) of a document that comes as several copies of one form (LB_SHEETS:
+   the LDC, one sheet per sublot). Nothing in IndexedDB is synced.
+   Sheets (2026-12-05, user: "add sublots", after a pilot SR with 9 sublot LDCs): sheet 1 is stored as before. A box on sheet 2 or later is
+   "box.<rid>@<sh>" and always keeps its value in the box (v), also for a field with a key: the checks keep reading the one typed value per
+   document (sheet 1), and the sheets are compared with each other in the labeller's Cross-check tab.
    Boxes: saved with the SR in vals[route][di]["box.<rid>"] = JSON {mp, x, y, w, h (% of the page), l (label, own labels only), v (value,
    only for a spot with no field key)}. rid = model region id, "f.<field key>" for a field with no spot on the model, "x.<label>" for an
    own label. The value of a spot with a field key is the typed value of that field, the same one the checks and the summary read.
@@ -3946,8 +4020,12 @@ const lbDelPage = id => lbTx("readwrite", os => os.delete(id));
 const lbGuide = () => (CL.LRA || { guide: [] }).guide;
 const lbModel = di => { const g = lbGuide()[di]; return g ? dmModelFor(g.doc) : null; };
 const lbKeyOk = (key, di) => !!(key && FX_FIELDS[key] && (di in FX_FIELDS[key].src));
-const lbPageName = (di, mp) => { if (!(di >= 0)) return "Not assigned"; const m = lbModel(di), pg = m && m.pages[mp];
-  return FX_DOCS[di] + (m && m.pages.length > 1 && pg ? " · " + pg.name : ""); };
+const LB_SHEETS = { 3: true }; // documents that come as several sheets of one form: the LDC (boundary and one per sublot)
+const lbSh = x => (x && x.sh > 1 ? +x.sh : 1);
+const lbBk = (rid, sh) => "box." + rid + (sh > 1 ? "@" + sh : "");
+const lbOn = (b, pg) => b.di === pg.di && (b.mp || 0) === pg.mp && lbSh(b) === lbSh(pg); // a saved box belongs on this page
+const lbPageName = (di, mp, sh) => { if (!(di >= 0)) return "Not assigned"; const m = lbModel(di), pg = m && m.pages[mp];
+  return FX_DOCS[di] + (m && m.pages.length > 1 && pg ? " · " + pg.name : "") + (LB_SHEETS[di] && sh ? " · sheet " + sh : ""); };
 const lbR = x => Math.round(x * 100) / 100;
 // Spots of one model page: [{rid, label, key, box: [x, y, w, h], from}]
 function lbSpots(di, mp, ar) { const m = lbModel(di), pg = m && m.pages[mp]; if (!pg) return [];
@@ -3965,18 +4043,21 @@ const lbSugg = pg => pg && pg.di >= 0 ? lbSpots(pg.di, pg.mp, lbAr(pg)) : [];
 // Saved boxes of an SR (any device): [{di, rid, mp, x, y, w, h, l, v}]
 function lbBoxes(s) { const V = ((s.vals || {}).LRA) || {}, out = [];
   Object.keys(V).forEach(di => Object.keys(V[di] || {}).forEach(k => { if (!k.startsWith("box.")) return; let b = null; try { b = JSON.parse(V[di][k]); } catch (e) {}
-    if (b && typeof b === "object") out.push(Object.assign({ di: +di, rid: k.slice(4) }, b)); }));
+    const at = /@(\d+)$/.exec(k), rid = at ? k.slice(4, at.index) : k.slice(4);
+    if (b && typeof b === "object") out.push(Object.assign({}, b, { di: +di, rid, sh: at ? +at[1] : 1 })); }));
   return out; }
 function lbMeta(di, rid, l) {
   if (rid.startsWith("f.")) { const k = rid.slice(2); return { label: FX_FIELDS[k] ? FX_FIELDS[k].label : k, key: lbKeyOk(k, di) ? k : null }; }
   if (rid.startsWith("x.")) return { label: l || rid.slice(2), key: null };
   const m = lbModel(di); for (const pg of (m ? m.pages : [])) { const g = pg.regions.find(r => r[0] === rid); if (g) return { label: g[1], key: lbKeyOk(g[7], di) ? g[7] : null }; }
   return { label: l || rid, key: null }; }
-// Value of a box: typed value of its field, else the JSON's (marked), else the value kept in the box.
-function lbValueOf(s, di, meta, b, D) { if (!meta.key) return { v: (b && b.v) || "", from: (b && b.v) ? "typed" : "" };
+// Value of a box: typed value of its field, else the JSON's (marked), else the value kept in the box. On sheet 2 or later (sh, or
+// the box's own sheet) it is always the value kept in the box.
+function lbValueOf(s, di, meta, b, D, sh) { if (!meta.key || (b ? lbSh(b) : sh || 1) > 1) return { v: (b && b.v) || "", from: (b && b.v) ? "typed" : "" };
   const x = fxValues(s, meta.key, D || fxDocs(s.seq)).find(o => String(o.di) === String(di)); return x ? { v: x.v, from: x.from } : { v: "", from: "" }; }
 const lbGuess = name => { const n = String(name).toLowerCase();
-  return /title|cloa|tct|oct/.test(n) ? 1 : /field ?notes|fnc/.test(n) ? 2 : /ldc|lot data/.test(n) ? 3 : /lds|cad(astral)? ?map|ref/.test(n) ? 4 : /profile/.test(n) ? 5 : /joint/.test(n) ? 6 : /award/.test(n) ? 7 : /plan/.test(n) ? 0 : -1; };
+  // "ref" is tested before "ldc": a file named "ref LDC" is the reference LDC, not the SR's own (pilot on real scans, 2026-12-05).
+  return /title|cloa|tct|oct/.test(n) ? 1 : /field ?notes|fnc/.test(n) ? 2 : /\bref|lds|cad(astral)? ?map/.test(n) ? 4 : /ldc|lot data/.test(n) ? 3 : /profile/.test(n) ? 5 : /joint/.test(n) ? 6 : /award/.test(n) ? 7 : /plan/.test(n) ? 0 : -1; };
 const lbVendor = p => (HOSTED ? "https://acemllabore-eng.github.io/ace-workbench/apps/" : "") + "vendor/" + p;
 let lbPdfP = null;
 function lbPdf() { if (!lbPdfP) lbPdfP = import(new URL(lbVendor("pdfjs/pdf.min.mjs"), location.href).href)
@@ -4003,7 +4084,7 @@ function lbSection(s) {
   if (s.route !== "LRA") return `<section class="sect" id="lb-sect"><h3>Label scans</h3><p class="readonly-note" style="margin:0">Labelling works on SRs for approval by LRA: the field list the labels use is the LRA document set. ${s.route ? "This SR is for DENR." : "Choose <b>For approval by</b> first."}</p></section>`;
   const n = lbBoxes(s).length;
   return `<section class="sect" id="lb-sect"><h3>Label scans <span>${n} box${n === 1 ? "" : "es"} labelled</span></h3>
-    <p class="readonly-note" style="margin:0 0 8px">Open the SR's own scans or phone photos, box each field and type what it really says. Suggested boxes are placed for you: drag them into place and confirm. The scans stay on this device; only the values and box positions are saved with the SR, so the same field is cross-checked across documents on every device.</p>
+    <p class="readonly-note" style="margin:0 0 8px">Open the SR's own scans or phone photos, box each field and type what it really says. Suggested boxes are placed for you: drag them into place and confirm. The scans stay on this device; only the values and box positions are saved with the SR, so the same field is cross-checked across documents on every device. The Document checks then show these scans in place of the reference copies.</p>
     <div class="xc-tools"><button class="btn small primary" id="lb-open">Open the labeller</button><span class="sub" id="lb-local"></span></div></section>`; }
 function lbSectBind(seq, root) { const b = root.querySelector("#lb-open"); if (!b) return; b.onclick = () => lbOpen(seq);
   lbPagesOf(seq).then(l => { const el = root.querySelector("#lb-local"); if (el) el.textContent = l.length ? `${l.length} page${l.length === 1 ? "" : "s"} of scans on this device` : "No scans on this device yet"; })
@@ -4036,28 +4117,33 @@ function lbRender() { const host = document.getElementById("lb-root"); if (!host
     ${lb.busy ? `<div class="lb-busy">${esc(lb.busy)}</div>` : ""}
     ${lb.view === "xc" ? `<div class="lb-xc">${lbXcHtml(s)}</div>` : `<div class="lb-body">
       <aside class="lb-pages" aria-label="Pages">${lb.pages.length ? lb.pages.map((p, i) => `<div class="lb-pi${i === lb.cur ? " on" : ""}">
-        <button type="button" class="lb-th" data-lbpg="${i}" aria-label="Page ${i + 1}: ${esc(lbPageName(p.di, p.mp))}"><img src="${lbUrl(p)}" alt=""><span>${i + 1}</span></button>
+        <button type="button" class="lb-th" data-lbpg="${i}" aria-label="Page ${i + 1}: ${esc(lbPgName(p))}"><img src="${lbUrl(p)}" alt=""><span>${i + 1}</span></button>
         <select data-lbas="${i}" aria-label="Document of page ${i + 1}">${lbAsOpts(p)}</select>
         <span class="lb-pn" title="${esc(p.name)}">${esc(p.name)}</span><button type="button" class="btn small link" data-lbrm="${i}">Remove</button></div>`).join("")
         : `<p class="sub" style="margin:8px">No scans of this SR on this device. Use <b>Add scans</b> (PDF or images) or <b>Camera</b>. They stay on this device.</p>`}</aside>
       <main class="lb-stage" id="lb-stage">${pg ? `<div class="lb-page" id="lb-page" style="width:${pg.w}px;height:${pg.h}px"><img src="${lbUrl(pg)}" alt="" draggable="false">${lbBoxesHtml(s, pg)}</div>` : ""}
         <div class="lb-tools">${pg ? `<div class="seg" role="group"><button type="button" data-lbm="move" aria-pressed="${lb.mode === "move"}" title="Drag to move around the page">Move</button><button type="button" data-lbm="draw" aria-pressed="${lb.mode === "draw"}" ${ed && pg.di >= 0 ? "" : "disabled"} title="Drag on the page to draw a box">Draw box</button></div>
           <button type="button" class="btn small" data-lb="zout" aria-label="Zoom out">−</button><button type="button" class="btn small" data-lb="zin" aria-label="Zoom in">+</button><button type="button" class="btn small" data-lb="fit">Fit</button>
+          <button type="button" class="btn small" data-lb="rotl" aria-label="Rotate left" title="Rotate the page a quarter turn left">⟲</button><button type="button" class="btn small" data-lb="rotr" aria-label="Rotate right" title="Rotate the page a quarter turn right">⟳</button><button type="button" class="btn small" data-lb="split" title="Cut the page into a left and a right page (a booklet spread scanned as one page, such as the field notes)">Split</button>
           <label class="lb-chk"><input type="checkbox" id="lb-sugg" ${lb.sugg ? "checked" : ""}> Suggested</label>` : ""}</div></main>
       <aside class="lb-side" id="lb-side">${lbSideHtml(s, pg, ed)}</aside></div>`}</div>`;
   lbBind(); lbXf(); }
-function lbAsOpts(p) { const o = [`<option value="-1|0"${p.di >= 0 ? "" : " selected"}>Not assigned</option>`];
+function lbAsOpts(p) { const o = [`<option value="-1|0|1"${p.di >= 0 ? "" : " selected"}>Not assigned</option>`];
   lbGuide().forEach((g, di) => { const m = lbModel(di), n = m ? m.pages.length : 1;
-    for (let mp = 0; mp < n; mp++) o.push(`<option value="${di}|${mp}"${p.di === di && p.mp === mp ? " selected" : ""}>${esc(lbPageName(di, mp))}</option>`); });
+    // a sheeted document lists every sheet in use on this device or in the saved boxes, and one more for a new sheet
+    const ns = LB_SHEETS[di] ? Math.max(0, ...lb.pages.filter(q => q.di === di).map(lbSh), ...lbBoxes(sr(lb.seq)).filter(b => b.di === di).map(lbSh)) + 1 : 1;
+    for (let sh = 1; sh <= ns; sh++) for (let mp = 0; mp < n; mp++)
+      o.push(`<option value="${di}|${mp}|${sh}"${p.di === di && p.mp === mp && lbSh(p) === sh ? " selected" : ""}>${esc(lbPageName(di, mp, LB_SHEETS[di] ? sh : 0))}</option>`); });
   return o.join(""); }
+const lbPgName = p => lbPageName(p.di, p.mp, LB_SHEETS[p.di] ? lbSh(p) : 0);
 const lbBoxStyle = (x, y, w, h) => `left:${x}%;top:${y}%;width:${w}%;height:${h}%`;
 function lbBoxesHtml(s, pg) { if (!(pg.di >= 0)) return "";
-  const saved = lbBoxes(s).filter(b => b.di === pg.di && (b.mp || 0) === pg.mp), have = new Set(saved.map(b => b.rid)), e = lb.ed, D = fxDocs(s.seq);
-  const sel = rid => e && e.rid === rid && e.di === pg.di;
+  const saved = lbBoxes(s).filter(b => lbOn(b, pg)), have = new Set(saved.map(b => b.rid)), e = lb.ed, D = fxDocs(s.seq);
+  const sel = rid => e && e.rid === rid && e.di === pg.di && lbSh(e) === lbSh(pg);
   let h = saved.filter(b => !sel(b.rid)).map(b => { const m = lbMeta(b.di, b.rid, b.l), v = lbValueOf(s, b.di, m, b, D).v;
     return `<div class="lb-box" data-lbbox="${esc(b.rid)}" style="${lbBoxStyle(b.x, b.y, b.w, b.h)}" title="${esc(m.label + (v ? ": " + v : ""))}"><span>${esc(m.label)}</span></div>`; }).join("");
   if (lb.sugg) h += lbSugg(pg).filter(p => !have.has(p.rid) && !sel(p.rid)).map(p => `<div class="lb-box sugg" data-lbsug="${esc(p.rid)}" style="${lbBoxStyle(...p.box)}" title="Suggested from ${esc(p.from)}: ${esc(p.label)}"><span>${esc(p.label)}</span></div>`).join("");
-  if (e && e.di === pg.di && e.mp === pg.mp) h += `<div class="lb-box sel" id="lb-sel" style="${lbBoxStyle(e.x, e.y, e.w, e.h)}"><span>${esc(e.rid ? lbMeta(e.di, e.rid, e.l).label : "New box")}</span>${["nw", "ne", "sw", "se"].map(c => `<i class="lb-h ${c}" data-lbh="${c}"></i>`).join("")}</div>`;
+  if (e && lbOn(e, pg)) h += `<div class="lb-box sel" id="lb-sel" style="${lbBoxStyle(e.x, e.y, e.w, e.h)}"><span>${esc(e.rid ? lbMeta(e.di, e.rid, e.l).label : "New box")}</span>${["nw", "ne", "sw", "se"].map(c => `<i class="lb-h ${c}" data-lbh="${c}"></i>`).join("")}</div>`;
   return h; }
 // Field list for a box on this page: the spots of this page, the document's other fields, an own label.
 function lbFieldOpts(di, mp, rid) { const spots = lbSpots(di, mp), keys = new Set(spots.map(p => p.key).filter(Boolean)), opt = (v, l) => `<option value="${esc(v)}"${v === rid ? " selected" : ""}>${esc(l)}</option>`;
@@ -4072,8 +4158,9 @@ function lbSideHtml(s, pg, ed) {
   if (!pg) return `<p class="sub">Add the SR's scans to start. Each page is then assigned to its document (Plan, Title page A, …) so the suggested boxes and the field list fit it.</p>`;
   if (!(pg.di >= 0)) return `<p><b>Which document is this page?</b></p><p class="sub">Choose it in the list under the page on the left. The suggested boxes and the field list follow the document.</p>`;
   const e = lb.ed, D = fxDocs(s.seq);
-  if (!e || e.di !== pg.di || e.mp !== pg.mp) { const saved = lbBoxes(s).filter(b => b.di === pg.di && (b.mp || 0) === pg.mp), have = new Set(saved.map(b => b.rid)), sp = lbSpots(pg.di, pg.mp).filter(p => !have.has(p.rid));
-    return `<div class="lb-sh"><b>${esc(lbPageName(pg.di, pg.mp))}</b><span class="sub">${saved.length} labelled · ${sp.length} suggested left</span></div>
+  if (!e || !lbOn(e, pg)) { const saved = lbBoxes(s).filter(b => lbOn(b, pg)), have = new Set(saved.map(b => b.rid)), sp = lbSpots(pg.di, pg.mp).filter(p => !have.has(p.rid));
+    return `<div class="lb-sh"><b>${esc(lbPgName(pg))}</b><span class="sub">${saved.length} labelled · ${sp.length} suggested left</span></div>
+      ${lbShapeOff(pg) ? `<p class="readonly-note">This page is ${pg.w > pg.h ? "landscape" : "portrait"} but the ${esc(lbPageName(pg.di, pg.mp))} form is ${pg.w > pg.h ? "portrait" : "landscape"}. Turn it with ⟲ or ⟳${pg.w > pg.h ? ", or use <b>Split</b> if it holds two pages" : ""}, so the suggested boxes fit.</p>` : ""}
       ${ed ? `<button type="button" class="btn small primary" data-lb="next" ${sp.length ? "" : "disabled"}>Check the next suggested box</button>` : `<p class="readonly-note">Read only: you cannot edit this SR's checks.</p>`}
       <p class="sub">Tap a box on the page to check it. Dashed boxes are suggestions: drag them onto the spot, read the value and save. <b>Draw box</b> adds one anywhere.</p>
       <ul class="lb-list">${saved.map(b => { const m = lbMeta(b.di, b.rid, b.l), v = lbValueOf(s, b.di, m, b, D).v; return `<li><button type="button" data-lbpick="${esc(b.rid)}"><b>${esc(m.label)}</b><span>${esc(v || "no value")}</span></button></li>`; }).join("")}
@@ -4083,8 +4170,8 @@ function lbSideHtml(s, pg, ed) {
   if (meta && meta.key && fxShared(meta.key)) { const f = FX_FIELDS[meta.key], vals = fxValues(s, meta.key, D).filter(o => String(o.di) !== String(e.di)), here = e.v.trim();
     cmp = `<div class="lb-cmp"><label>Same field on the other documents</label><ul>${vals.map(o => { const st = !o.v ? "none" : o.unr ? "unr" : !here ? "" : fxSame(f.kind, here, o.v) ? "ok" : fxNear(f.kind, here, o.v) ? "near" : "bad";
       return `<li class="${st}"><span class="mk">${{ ok: "✓", bad: "✗", near: "≈", unr: "?", none: "·" }[st] || "·"}</span><b>${esc(FX_DOCS[o.di])}</b> <span>${esc(o.v ? confShort(f.kind, o.v) : "no value")}</span>${o.from === "JSON" ? ` <span class="sub">(JSON)</span>` : ""}</li>`; }).join("")}</ul></div>`; }
-  const json = meta && meta.key ? fxStr(FX_FIELDS[meta.key].src[e.di](D, s)) : "";
-  return `<div class="lb-sh"><b>${e.isNew ? "New box" : "Box"} · ${esc(lbPageName(e.di, e.mp))}</b><span class="pill st-received"${e.dirty ? "" : ' style="visibility:hidden"'}>not saved</span></div>
+  const json = meta && meta.key && lbSh(e) === 1 ? fxStr(FX_FIELDS[meta.key].src[e.di](D, s)) : ""; // the JSON reads one copy of the document: sheet 1
+  return `<div class="lb-sh"><b>${e.isNew ? "New box" : "Box"} · ${esc(lbPageName(e.di, e.mp, LB_SHEETS[e.di] ? lbSh(e) : 0))}</b><span class="pill st-received"${e.dirty ? "" : ' style="visibility:hidden"'}>not saved</span></div>
     <canvas class="lb-crop" id="lb-crop" aria-label="Close-up of the box"></canvas>
     <label class="lb-f">What it is<select id="lb-field" ${ro}>${lbFieldOpts(e.di, e.mp, e.rid)}</select></label>
     ${e.rid && e.rid.startsWith("x.") ? `<label class="lb-f">Own label<input id="lb-own" value="${esc(e.l || "")}" placeholder="e.g. Entry No. of the annotation" ${ro}></label>` : ""}
@@ -4106,7 +4193,31 @@ function lbXcHtml(s) { const D = fxDocs(s.seq), boxes = lbBoxes(s), docs = lbGui
     return `<tr class="${bad ? "bad" : ""}"><th scope="row">${esc(f.label)}</th>${cells}</tr>`; }).join("");
   return `<p class="sub">Each field against the Title (or the first document that has it when the Title has none). ✓ agrees · ✗ differs · ≈ spelled differently · · no value · ▣ boxed on a scan. Values typed in the labeller or at the checks count first, then the JSON. Tap a cell to open that spot on the scan.</p>
     <div class="xc-sum"><span class="pill st-returned">${nBad} field${nBad === 1 ? "" : "s"} with a discrepancy</span><span class="pill" style="background:var(--pass-bg);color:var(--pass)">${nOk} agree</span></div>
-    <div class="lb-xcwrap"><table class="lb-xct"><thead><tr><th>Field</th>${docs.map(di => `<th>${esc(FX_DOCS[di])}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`; }
+    <div class="lb-xcwrap"><table class="lb-xct"><thead><tr><th>Field</th>${docs.map(di => `<th>${esc(FX_DOCS[di])}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>${lbSheetsHtml(s, D)}`; }
+// Sheets of one document side by side (2026-12-05, sublot LDCs): a column per sheet, a row per boxed spot. Spots that must read the same
+// on every sheet (owner, location, survey symbol, date of this survey, tie point) are compared with the first sheet that has a value;
+// a Lot No. found on two sheets is marked. The GE is not compared: the boundary sheet names the original surveyor, the sublots today's GE.
+const LB_SAME = new Set(["owner", "owners", "location", "brgy", "mun", "prov", "survSym", "survNo", "dateSurvey", "tiePt"]), LB_SAME_RID = new Set(["tie"]);
+function lbSheetsHtml(s, D) {
+  return Object.keys(LB_SHEETS).map(Number).map(di => { const bx = lbBoxes(s).filter(b => b.di === di);
+    const nsh = Math.max(0, ...bx.map(lbSh), ...(lb ? lb.pages.filter(p => p.di === di).map(lbSh) : [])), rids = [...new Set(bx.map(b => b.rid))];
+    if (nsh < 2 || !rids.length) return "";
+    let nBad = 0;
+    const rows = rids.map(rid => { const m = lbMeta(di, rid, (bx.find(b => b.rid === rid) || {}).l), kind = m.key && FX_FIELDS[m.key] ? FX_FIELDS[m.key].kind : "text";
+      const vals = Array.from({ length: nsh }, (_, i) => { const b = bx.find(x => x.rid === rid && lbSh(x) === i + 1); return b ? String(lbValueOf(s, di, m, b, D).v || "").trim() : null; });
+      const same = (m.key && LB_SAME.has(m.key)) || LB_SAME_RID.has(rid), ri = vals.findIndex(v => v);
+      let bad = false;
+      const cells = vals.map((v, i) => { let st = v === null ? "na" : !v ? "none" : "", tip = "";
+        if (v && same && ri >= 0 && i !== ri) { st = fxSame(kind, vals[ri], v) ? "ok" : fxNear(kind, vals[ri], v) ? "near" : "bad"; if (st !== "ok") tip = `sheet ${ri + 1} reads ${vals[ri]}`; }
+        const dup = m.key === "lot" && v ? vals.findIndex((w, j) => j !== i && w && fxSame(kind, v, w)) : -1; if (dup >= 0) { st = "bad"; tip = `the same Lot No. as sheet ${dup + 1}`; }
+        if (st === "bad") bad = true;
+        return v === null ? `<td class="na"></td>` : `<td class="${st}"><button type="button" data-lbsheet="${di}|${i + 1}|${esc(rid)}" title="${esc(`Sheet ${i + 1}: ${v || "no value"}${tip ? " · " + tip : ""}`)}"><span class="mk">${{ ok: "✓", bad: "✗", near: "≈" }[st] || ""}</span>${esc(v ? confShort(kind, v) : "—")}</button></td>`; }).join("");
+      if (bad) nBad++;
+      return `<tr class="${bad ? "bad" : ""}"><th scope="row">${esc(m.label)}${same ? ` <span class="sub">(same on every sheet)</span>` : ""}</th>${cells}</tr>`; }).join("");
+    return `<h4 style="margin:16px 0 4px">${esc(FX_DOCS[di])}: ${nsh} sheets</h4>
+      <p class="sub">The values boxed on each sheet. Spots marked "same on every sheet" are compared with the first sheet that has one; a Lot No. found on two sheets is marked ✗. Only sheet 1 feeds the checks and the table above. Tap a cell to open that box.</p>
+      <div class="xc-sum"><span class="pill st-returned">${nBad} spot${nBad === 1 ? "" : "s"} that differ between sheets</span></div>
+      <div class="lb-xcwrap"><table class="lb-xct"><thead><tr><th>Spot</th>${Array.from({ length: nsh }, (_, i) => `<th>Sheet ${i + 1}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`; }).join(""); }
 
 /* Viewport: pan and zoom the page inside the stage */
 function lbXf() { const el = document.getElementById("lb-page"); if (!el || !lb) return; el.style.transform = `translate(${lb.tx}px, ${lb.ty}px) scale(${lb.z})`; el.style.setProperty("--k", 1 / lb.z);
@@ -4127,28 +4238,76 @@ function lbCrop() { const e = lb && lb.ed, cv = document.getElementById("lb-crop
 
 /* Editing a box */
 function lbEdit(rid, box) { const s = sr(lb.seq), pg = lbPg(); if (!pg || !(pg.di >= 0)) return;
-  const saved = lbBoxes(s).find(b => b.di === pg.di && b.rid === rid), sp = !saved && lbSugg(pg).find(p => p.rid === rid);
+  const sh = lbSh(pg), saved = lbBoxes(s).find(b => b.di === pg.di && b.rid === rid && lbSh(b) === sh), sp = !saved && lbSugg(pg).find(p => p.rid === rid);
   const b = saved || (sp ? { x: sp.box[0], y: sp.box[1], w: sp.box[2], h: sp.box[3] } : box);
-  const meta = rid ? lbMeta(pg.di, rid, saved && saved.l) : null, val = meta ? lbValueOf(s, pg.di, meta, saved).v : "";
-  if (saved && (saved.mp || 0) !== pg.mp) { const at = lb.pages.findIndex(p => p.di === pg.di && p.mp === (saved.mp || 0)); if (at >= 0) { lb.cur = at; } }
-  lb.ed = lbClamp({ rid: rid || "", orig: saved ? rid : "", di: pg.di, mp: saved ? (saved.mp || 0) : pg.mp, x: b.x, y: b.y, w: b.w, h: b.h, l: saved ? saved.l || "" : "", v: val, isNew: !saved, dirty: !saved && !sp });
+  const meta = rid ? lbMeta(pg.di, rid, saved && saved.l) : null, val = meta ? lbValueOf(s, pg.di, meta, saved, null, sh).v : "";
+  if (saved && (saved.mp || 0) !== pg.mp) { const at = lb.pages.findIndex(p => p.di === pg.di && p.mp === (saved.mp || 0) && lbSh(p) === sh); if (at >= 0) { lb.cur = at; } }
+  lb.ed = lbClamp({ rid: rid || "", orig: saved ? rid : "", di: pg.di, sh, mp: saved ? (saved.mp || 0) : pg.mp, x: b.x, y: b.y, w: b.w, h: b.h, l: saved ? saved.l || "" : "", v: val, isNew: !saved, dirty: !saved && !sp });
   lbRender(); lbZoomTo(lb.ed); }
 function lbSaveEd() { const e = lb.ed; if (!e || !e.rid || !lbCanEdit()) return false;
   if (e.rid.startsWith("x.")) { const l = (e.l || "").trim(); if (!l) { toast("Type the label first"); return false; } e.rid = "x." + l.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40); e.l = l; }
   const meta = lbMeta(e.di, e.rid, e.l), v = e.v.trim(), b = { mp: e.mp, x: lbR(e.x), y: lbR(e.y), w: lbR(e.w), h: lbR(e.h) };
-  if (!meta.key && v) b.v = v; if (e.rid.startsWith("x.")) b.l = e.l;
+  const sh = lbSh(e); if ((!meta.key || sh > 1) && v) b.v = v; if (e.rid.startsWith("x.")) b.l = e.l; // sheet 2 or later: the value stays in the box
   edit(lb.seq, d => { d.vals = d.vals || {}; const r = d.vals[d.route] = d.vals[d.route] || {}, m = r[e.di] = r[e.di] || {};
-    if (e.orig && e.orig !== e.rid) delete m["box." + e.orig]; // relabelled: the box moves to its new field
-    m["box." + e.rid] = JSON.stringify(b); if (meta.key) { if (v) m[meta.key] = v; else delete m[meta.key]; }
+    if (e.orig && e.orig !== e.rid) delete m[lbBk(e.orig, sh)]; // relabelled: the box moves to its new field
+    m[lbBk(e.rid, sh)] = JSON.stringify(b); if (meta.key && sh === 1) { if (v) m[meta.key] = v; else delete m[meta.key]; }
     valsStore[lb.seq] = JSON.parse(JSON.stringify(d.vals)); });
   saveVals(); if (!e.rid.startsWith("x.") && !e.rid.startsWith("f.")) { const t = lbTpl(), pg = lb.pages.find(q => q.di === e.di && q.mp === e.mp); if (pg) t[`${e.di}|${e.mp}|${e.rid}|${lbAr(pg)}`] = [b.x, b.y, b.w, b.h]; lbTplSave(); }
   return true; }
-function lbNext() { const s = sr(lb.seq), pg = lbPg(); if (!pg || !(pg.di >= 0)) return; const have = new Set(lbBoxes(s).filter(b => b.di === pg.di).map(b => b.rid));
+// Rotate the current page a quarter turn (dir 1 = right, -1 = left). The stored image is turned, so every later step (boxes, crops,
+// export, page shape for the suggestions) sees the upright page. Boxes saved on this page turn with it when it is the only page of that
+// document page on this device and the user can edit the SR; otherwise they are left as they are (2026-12-05).
+async function lbRotate(dir) { const pg = lbPg(); if (!pg || lb.busy) return;
+  if (lb.ed && lb.ed.dirty && !confirm("Rotate the page and drop the box you are working on?")) return;
+  const s = sr(lb.seq), mine = pg.di >= 0 && lb.pages.filter(p => p.di === pg.di && p.mp === pg.mp && lbSh(p) === lbSh(pg)).length === 1 ? lbBoxes(s).filter(b => lbOn(b, pg)) : [];
+  const turn = mine.length && lbCanEdit(); lb.busy = "Rotating the page"; lb.ed = null; lbRender();
+  try { const im = await createImageBitmap(pg.blob), cv = document.createElement("canvas"); cv.width = im.height; cv.height = im.width;
+    const cx = cv.getContext("2d"); cx.translate(cv.width / 2, cv.height / 2); cx.rotate(dir * Math.PI / 2); cx.drawImage(im, -im.width / 2, -im.height / 2); if (im.close) im.close();
+    const blob = await new Promise(res => cv.toBlob(res, "image/jpeg", 0.92));
+    pg.blob = blob; pg.w = cv.width; pg.h = cv.height; await lbPut(pg);
+    if (lb.urls[pg.id]) { URL.revokeObjectURL(lb.urls[pg.id]); delete lb.urls[pg.id]; }
+    if (turn) { edit(lb.seq, d => { const m = ((d.vals || {})[d.route] || {})[pg.di]; if (!m) return;
+        mine.forEach(b => { const k = lbBk(b.rid, lbSh(b)); let o = null; try { o = JSON.parse(m[k]); } catch (e) {} if (!o) return;
+          const n = dir > 0 ? { x: 100 - o.y - o.h, y: o.x } : { x: o.y, y: 100 - o.x - o.w }; o.x = lbR(n.x); o.y = lbR(n.y); [o.w, o.h] = [o.h, o.w]; m[k] = JSON.stringify(o); });
+        valsStore[lb.seq] = JSON.parse(JSON.stringify(d.vals)); }); saveVals(); }
+    toast(`Page rotated ${dir > 0 ? "right" : "left"}${turn ? `; ${mine.length} box${mine.length === 1 ? "" : "es"} turned with it` : mine.length ? "; its saved boxes were not turned" : ""}`); }
+  catch (e) { toast("Could not rotate the page: " + (e && e.message || e)); }
+  if (!lb) return; lb.busy = ""; lbRender(); lbFit(); }
+// Cut the current page into a left and a right page: field notes are scanned as open booklet spreads, two form pages on one sheet
+// (pilot on real scans, 2026-12-05). The halves keep the document and take their model pages
+// (booklet rule below), and the user corrects either in the list. Saved boxes are not moved (they are kept per document page, not per scan).
+async function lbSplit() { const pg = lbPg(), i = lb.cur; if (!pg || lb.busy) return;
+  if (lb.ed && lb.ed.dirty && !confirm("Split the page and drop the box you are working on?")) return;
+  const nb = pg.di >= 0 ? lbBoxes(sr(lb.seq)).filter(b => lbOn(b, pg)).length : 0;
+  if (!confirm(`Cut page ${i + 1} into a left and a right page? Turn it upright first.${nb ? ` The ${nb} box${nb === 1 ? "" : "es"} saved for ${lbPgName(pg)} stay where they are: check them after.` : ""}`)) return;
+  lb.busy = "Splitting the page"; lb.ed = null; lbRender();
+  try { const im = await createImageBitmap(pg.blob), hw = Math.round(im.width / 2), halves = [];
+    for (const [sx, w] of [[0, hw], [hw, im.width - hw]]) { const cv = document.createElement("canvas"); cv.width = w; cv.height = im.height;
+      cv.getContext("2d").drawImage(im, sx, 0, w, im.height, 0, 0, w, im.height); halves.push({ blob: await new Promise(res => cv.toBlob(res, "image/jpeg", 0.92)), w, h: im.height }); }
+    if (im.close) im.close();
+    const nm = lbModel(pg.di) ? lbModel(pg.di).pages.length : 1, nx = lb.pages[i + 1] ? lb.pages[i + 1].n : pg.n + 1;
+    // A folded booklet opened flat: the outer sheet is last page | first page, an inner sheet two pages in order (real field notes:
+    // Signatures and notary | Cover, then Certificate | GE certification).
+    const mps = !(pg.di >= 0) ? [0, 0] : nm >= 4 && nm % 2 === 0 && pg.mp === 0 ? [nm - 1, 0] : [pg.mp, Math.min(pg.mp + 1, nm - 1)];
+    const recs = halves.map((o, k) => Object.assign({}, pg, o, { id: `${lb.seq}|${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, n: k ? (pg.n + nx) / 2 : pg.n,
+      name: `${pg.name} (${k ? "right" : "left"})`, mp: mps[k] }));
+    for (const r of recs) await lbPut(r); await lbDelPage(pg.id);
+    if (lb.urls[pg.id]) { URL.revokeObjectURL(lb.urls[pg.id]); delete lb.urls[pg.id]; }
+    lb.pages.splice(i, 1, ...recs); toast(`Page ${i + 1} cut in two. Check the document page of each half in the list on the left.`); }
+  catch (e) { toast("Could not split the page: " + (e && e.message || e)); }
+  if (!lb) return; lb.busy = ""; lbRender(); lbFit(); }
+// A page whose shape does not fit its form: a landscape form scanned upright, or a spread of two portrait pages (2026-12-05).
+// Only forms with a reference copy: the Ref. LDC/LDS outline has no fixed shape (a cadastral map is landscape, a reference LDC portrait).
+const lbShapeOff = pg => { const m = pg && pg.di >= 0 && lbModel(pg.di), f = m && m.pages[pg.mp]; if (!f || !f.ar || !(f.img && DM_IMG[f.img])) return false;
+  const a = pg.w / pg.h; return (f.ar >= 1.2 && a < 0.9) || (f.ar <= 0.8 && a > 1.15); };
+function lbNext() { const s = sr(lb.seq), pg = lbPg(); if (!pg || !(pg.di >= 0)) return; const have = new Set(lbBoxes(s).filter(b => b.di === pg.di && lbSh(b) === lbSh(pg)).map(b => b.rid));
   const p = lbSpots(pg.di, pg.mp).find(x => !have.has(x.rid)); if (p) lbEdit(p.rid); else { lb.ed = null; lbRender(); lbFit(); toast("Every suggested box on this page is labelled"); } }
 async function lbAdd(files) { const seq = lb.seq; let n = lb.pages.length ? Math.max(...lb.pages.map(p => p.n)) + 1 : 0, added = 0; const errs = [];
   for (const f of files) { try { const list = await lbFromFile(f, m => { if (lb) { lb.busy = m; const b = document.querySelector(".lb-busy"); if (b) b.textContent = m; else lbRender(); } });
       let di = lbGuess(f.name); if (di === 1 && list[0] && list[0].w > list[0].h * 1.15) di = 0; /* a landscape "CLOA T-…" file is the plan: titles are portrait (2026-12-04, real SR files) */ let mp = di >= 0 && lb ? lb.pages.filter(p => p.di === di).length : 0; const nm = lbModel(di) ? lbModel(di).pages.length : 1;
-      for (const p of list) { const rec = Object.assign(p, { id: `${seq}|${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, seq, n: n++, di, mp: di >= 0 ? Math.min(mp++, nm - 1) : 0 });
+      // a sheeted document (LDC) takes one sheet per round of its model pages: 9 sublot LDC pages become sheets 1 to 9
+      for (const p of list) { const k = mp++, pos = !(di >= 0) ? { mp: 0, sh: 1 } : LB_SHEETS[di] ? { mp: k % nm, sh: Math.floor(k / nm) + 1 } : { mp: Math.min(k, nm - 1), sh: 1 };
+        const rec = Object.assign(p, { id: `${seq}|${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, seq, n: n++, di }, pos);
         await lbPut(rec); if (lb && lb.seq === seq) lb.pages.push(rec); added++; } }
     catch (e) { errs.push(`${f.name}: ${e && e.message || e}`); } }
   if (!lb) return; lb.busy = ""; if (added) lb.cur = lb.pages.length - added; lb.ed = null; lbRender(); lbFit();
@@ -4157,52 +4316,56 @@ async function lbExport() { const s = sr(lb.seq), D = fxDocs(s.seq), boxes = lbB
   try { await e2cScript(lbVendor("fflate.js"), () => !!window.fflate); } catch (e) { toast("Export needs vendor/fflate.js, which could not be loaded"); return; }
   const pad = i => String(i + 1).padStart(2, "0"), imgs = {};
   for (let i = 0; i < lb.pages.length; i++) { const p = lb.pages[i], file = `pages/p${pad(i)}.jpg`; files[file] = new Uint8Array(await p.blob.arrayBuffer());
-    pages.push({ file, doc: p.di >= 0 ? FX_DOCS[p.di] : null, doc_index: p.di >= 0 ? p.di : null, page: p.di >= 0 ? lbPageName(p.di, p.mp) : null, model_page: p.mp, width: p.w, height: p.h, source: p.name }); }
-  for (const b of boxes) { const m = lbMeta(b.di, b.rid, b.l), v = lbValueOf(s, b.di, m, b, D), at = lb.pages.findIndex(p => p.di === b.di && p.mp === (b.mp || 0)), p = lb.pages[at];
-    const L = { doc: FX_DOCS[b.di], doc_index: b.di, page: lbPageName(b.di, b.mp || 0), field_key: m.key, spot: b.rid, label: m.label, value: v.v, value_from: v.from || null, box_pct: [b.x, b.y, b.w, b.h], page_file: p ? pages[at].file : null, box_px: null, crop: null };
+    pages.push({ file, doc: p.di >= 0 ? FX_DOCS[p.di] : null, doc_index: p.di >= 0 ? p.di : null, page: p.di >= 0 ? lbPgName(p) : null, model_page: p.mp, sheet: lbSh(p), width: p.w, height: p.h, source: p.name }); }
+  for (const b of boxes) { const m = lbMeta(b.di, b.rid, b.l), v = lbValueOf(s, b.di, m, b, D), at = lb.pages.findIndex(p => lbOn(b, p)), p = lb.pages[at];
+    const L = { doc: FX_DOCS[b.di], doc_index: b.di, page: lbPageName(b.di, b.mp || 0, LB_SHEETS[b.di] ? lbSh(b) : 0), sheet: lbSh(b), field_key: m.key, spot: b.rid, label: m.label, value: v.v, value_from: v.from || null, box_pct: [b.x, b.y, b.w, b.h], page_file: p ? pages[at].file : null, box_px: null, crop: null };
     if (p) { L.box_px = [Math.round(b.x / 100 * p.w), Math.round(b.y / 100 * p.h), Math.round(b.w / 100 * p.w), Math.round(b.h / 100 * p.h)];
       const im = imgs[p.id] || (imgs[p.id] = await createImageBitmap(p.blob)), cv = document.createElement("canvas"), [x, y, w, h] = L.box_px; cv.width = Math.max(1, w); cv.height = Math.max(1, h);
       cv.getContext("2d").drawImage(im, x, y, w, h, 0, 0, cv.width, cv.height); const c = await new Promise(r => cv.toBlob(r, "image/png"));
-      L.crop = `crops/${FX_DOCS[b.di].replace(/[^A-Za-z0-9]+/g, "-")}_${b.rid.replace(/[^A-Za-z0-9.]+/g, "-")}.png`; files[L.crop] = new Uint8Array(await c.arrayBuffer()); }
+      L.crop = `crops/${FX_DOCS[b.di].replace(/[^A-Za-z0-9]+/g, "-")}${lbSh(b) > 1 ? "-sheet" + lbSh(b) : ""}_${b.rid.replace(/[^A-Za-z0-9.]+/g, "-")}.png`; files[L.crop] = new Uint8Array(await c.arrayBuffer()); }
     labels.push(L); }
   files["labels.json"] = enc.encode(JSON.stringify({ format: "sr-desk-labels/1", seq: lb.seq, title: s.title || "", route: s.route, exported: new Date().toISOString(),
     note: "box_pct: x, y, width, height in % of the page; box_px: the same on the page image. value: what the verifier typed (value_from typed) or the JSON reading (value_from JSON) when nothing was typed.", pages, labels }, null, 2));
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([fflate.zipSync(files, { level: 0 })], { type: "application/zip" })); a.download = `SR-${lb.seq}-labels.zip`;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   toast(`Exported ${labels.length} label${labels.length === 1 ? "" : "s"} and ${pages.length} page${pages.length === 1 ? "" : "s"}`); }
-function lbGo(di, key) { const s = sr(lb.seq), saved = lbBoxes(s).find(b => b.di === di && lbMeta(di, b.rid, b.l).key === key);
+function lbGo(di, key) { const s = sr(lb.seq), saved = lbBoxes(s).find(b => b.di === di && lbSh(b) === 1 && lbMeta(di, b.rid, b.l).key === key); // the checks read sheet 1
   const mp = saved ? (saved.mp || 0) : (() => { const m = lbModel(di); if (!m) return 0; const i = m.pages.findIndex(pg => pg.regions.some(g => g[7] === key)); return i < 0 ? 0 : i; })();
-  const at = lb.pages.findIndex(p => p.di === di && p.mp === mp), any = at >= 0 ? at : lb.pages.findIndex(p => p.di === di);
+  const at = lb.pages.findIndex(p => p.di === di && p.mp === mp && lbSh(p) === 1), any = at >= 0 ? at : lb.pages.findIndex(p => p.di === di && lbSh(p) === 1);
   if (any < 0) { toast(`No scan of the ${FX_DOCS[di]} on this device${saved ? ": the box was drawn on another device" : ""}. Add it to see the spot.`); return; }
   lb.view = "label"; lb.cur = any; lb.ed = null; const pg = lbPg();
   const rid = saved ? saved.rid : (lbSugg(pg).find(p => p.key === key) || {}).rid || (lbKeyOk(key, di) ? "f." + key : "");
   if (saved || lbSpots(pg.di, pg.mp).some(p => p.rid === rid)) lbEdit(rid);
-  else { lbRender(); lbFit(); lb.ed = { rid, di: pg.di, mp: pg.mp, x: 40, y: 45, w: 20, h: 5, l: "", v: lbValueOf(s, di, lbMeta(di, rid), null).v, isNew: true, dirty: true }; lbRender(); lbFit(); toast("No suggested spot for this field: drag the box onto it"); } }
+  else { lbRender(); lbFit(); lb.ed = { rid, di: pg.di, sh: lbSh(pg), mp: pg.mp, x: 40, y: 45, w: 20, h: 5, l: "", v: lbValueOf(s, di, lbMeta(di, rid), null).v, isNew: true, dirty: true }; lbRender(); lbFit(); toast("No suggested spot for this field: drag the box onto it"); } }
 function lbBind() { const host = document.getElementById("lb-root"); if (!host || !lb) return;
   const q = sel => host.querySelector(sel), qa = sel => host.querySelectorAll(sel);
   qa("[data-lb]").forEach(b => b.onclick = async () => { const a = b.dataset.lb, e = lb.ed;
-    if (a === "close") lbClose(); else if (a === "fit") lbFit(); else if (a === "zin" || a === "zout") { const r = q("#lb-stage").getBoundingClientRect(); lbZoomAt(a === "zin" ? 1.25 : 0.8, r.left + r.width / 2, r.top + r.height / 2); }
+    if (a === "close") lbClose(); else if (a === "fit") lbFit(); else if (a === "rotl" || a === "rotr") lbRotate(a === "rotr" ? 1 : -1); else if (a === "split") lbSplit(); else if (a === "zin" || a === "zout") { const r = q("#lb-stage").getBoundingClientRect(); lbZoomAt(a === "zin" ? 1.25 : 0.8, r.left + r.width / 2, r.top + r.height / 2); }
     else if (a === "export") { b.disabled = true; try { await lbExport(); } catch (x) { toast("Export failed: " + (x && x.message || x)); } b.disabled = false; }
     else if (a === "next") lbNext();
     else if (a === "cancel") { lb.ed = null; lbRender(); lbFit(); }
     else if (a === "usejson" && e) { const m = lbMeta(e.di, e.rid, e.l); e.v = fxStr(FX_FIELDS[m.key].src[e.di](fxDocs(lb.seq), sr(lb.seq))); e.dirty = true; const t = q("#lb-val"); if (t) t.value = e.v; lbRender(); }
     else if (a === "save" && e) { if (lbSaveEd()) { toast(`Saved: ${lbMeta(e.di, e.rid, e.l).label}`); lb.ed = null; lbNext(); } }
     else if (a === "del" && e) { if (!confirm("Remove this box? The value typed for the field stays.")) return;
-      edit(lb.seq, d => { const m = ((d.vals || {})[d.route] || {})[e.di]; if (m) delete m["box." + e.rid]; valsStore[lb.seq] = JSON.parse(JSON.stringify(d.vals || {})); }); saveVals(); lb.ed = null; lbRender(); } });
+      edit(lb.seq, d => { const m = ((d.vals || {})[d.route] || {})[e.di]; if (m) delete m[lbBk(e.rid, lbSh(e))]; valsStore[lb.seq] = JSON.parse(JSON.stringify(d.vals || {})); }); saveVals(); lb.ed = null; lbRender(); } });
   qa("[data-lbv]").forEach(b => b.onclick = () => { lb.view = b.dataset.lbv; lbRender(); if (lb.view === "label") lbFit(); });
   qa("[data-lbm]").forEach(b => b.onclick = () => { lb.mode = b.dataset.lbm; qa("[data-lbm]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
   qa("[data-lbpg]").forEach(b => b.onclick = () => { if (lb.ed && lb.ed.dirty && !confirm("Leave the box you are working on without saving it?")) return; lb.cur = +b.dataset.lbpg; lb.ed = null; lbRender(); lbFit(); });
-  qa("[data-lbas]").forEach(sl => sl.onchange = async () => { const p = lb.pages[+sl.dataset.lbas], [di, mp] = sl.value.split("|").map(Number); p.di = di; p.mp = mp; lb.ed = null;
+  qa("[data-lbas]").forEach(sl => sl.onchange = async () => { const p = lb.pages[+sl.dataset.lbas], [di, mp, sh] = sl.value.split("|").map(Number); p.di = di; p.mp = mp; p.sh = sh > 1 ? sh : 1; lb.ed = null;
     try { await lbPut(p); } catch (e) { toast("Could not keep the change on this device"); } lbRender(); lbFit(); });
   qa("[data-lbrm]").forEach(b => b.onclick = async () => { const i = +b.dataset.lbrm, p = lb.pages[i]; if (!confirm(`Remove page ${i + 1} (${p.name}) from this device? Its labels stay with the SR.`)) return;
     try { await lbDelPage(p.id); } catch (e) {} if (lb.urls[p.id]) { URL.revokeObjectURL(lb.urls[p.id]); delete lb.urls[p.id]; } lb.pages.splice(i, 1); lb.cur = Math.min(lb.cur, Math.max(0, lb.pages.length - 1)); lb.ed = null; lbRender(); lbFit(); });
   qa("[data-lbpick]").forEach(b => b.onclick = () => lbEdit(b.dataset.lbpick));
   qa("[data-lbgo]").forEach(b => b.onclick = () => { const [di, k] = b.dataset.lbgo.split("|"); lbGo(+di, k); });
+  qa("[data-lbsheet]").forEach(b => b.onclick = () => { const [d, h, ...r] = b.dataset.lbsheet.split("|"), di = +d, sh = +h, rid = r.join("|");
+    const bx = lbBoxes(sr(lb.seq)).find(x => x.di === di && x.rid === rid && lbSh(x) === sh), at = lb.pages.findIndex(p => p.di === di && lbSh(p) === sh && (!bx || p.mp === (bx.mp || 0)));
+    if (at < 0) { toast(`No scan of ${FX_DOCS[di]} sheet ${sh} on this device: the box was drawn on another device`); return; }
+    lb.view = "label"; lb.cur = at; lb.ed = null; lbEdit(rid); });
   [q("#lb-file"), q("#lb-cam")].forEach(fi => { if (fi) fi.onchange = () => { const fs = [...fi.files]; fi.value = ""; if (fs.length) lbAdd(fs); }; });
   const sg = q("#lb-sugg"); if (sg) sg.onchange = () => { lb.sugg = sg.checked; lbRender(); lbXf(); };
   const fd = q("#lb-field"); if (fd) fd.onchange = () => { const e = lb.ed, s = sr(lb.seq); e.rid = fd.value; e.dirty = true;
-    if (e.rid && !e.rid.startsWith("x.")) { const saved = lbBoxes(s).find(b => b.di === e.di && b.rid === e.rid); if (saved && !confirm(`"${lbMeta(e.di, e.rid).label}" already has a box${(saved.mp || 0) !== e.mp ? " on " + lbPageName(e.di, saved.mp || 0) : ""}. Saving moves it here.`)) { fd.value = ""; e.rid = ""; }
-      else if (!e.v.trim()) e.v = lbValueOf(s, e.di, lbMeta(e.di, e.rid), saved).v; }
+    if (e.rid && !e.rid.startsWith("x.")) { const saved = lbBoxes(s).find(b => b.di === e.di && b.rid === e.rid && lbSh(b) === lbSh(e)); if (saved && !confirm(`"${lbMeta(e.di, e.rid).label}" already has a box${(saved.mp || 0) !== e.mp ? " on " + lbPageName(e.di, saved.mp || 0) : ""}. Saving moves it here.`)) { fd.value = ""; e.rid = ""; }
+      else if (!e.v.trim()) e.v = lbValueOf(s, e.di, lbMeta(e.di, e.rid), saved, null, lbSh(e)).v; }
     lbRender(); lbXf(); };
   const own = q("#lb-own"); if (own) own.oninput = () => { lb.ed.l = own.value; lb.ed.dirty = true; };
   const tv = q("#lb-val"); if (tv) tv.oninput = () => { lb.ed.v = tv.value; lb.ed.dirty = true; const side = q("#lb-side"), cmp = side && side.querySelector(".lb-cmp");
