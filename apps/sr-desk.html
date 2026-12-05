@@ -3214,6 +3214,7 @@ function renderTransmittal() {
 // Action taken (2026-12-05, user: "add an action taken as another column here"): typed per SR and attachment, kept in the SR's notes
 // under "act:<item key>" (e.g. act:d0.1), so it syncs with the notes and shows in the Sheet's edit log; no Apps Script change. Saving it
 // does not make the typist the SR's verifier (edit option keepVerifier).
+// Kind of survey column (2026-12-05, user: "add what kind of survey in the column"): the SR's batch (s.kind: 2025-A, SBA 4, ...).
 const LACK_ACT = "act:";
 function lackDocs(route) { const c = CL[route]; if (!c) return [];
   return c.docGroups.flatMap((g, gi) => g.items.map((text, i) => ({ dk: `d${gi}.${i}`, text }))); }
@@ -3225,7 +3226,7 @@ function renderLacking() {
   const routeTotal = rt => new Set(lackDocs(rt).flatMap(d => lackList(rt, d.dk).map(s => s.seq))).size;
   let dk = (ui.lackDoc || {})[R]; if (!docs.some(d => d.dk === dk)) dk = (docs.find(d => counts[d.dk]) || docs[0] || {}).dk;
   const doc = docs.find(d => d.dk === dk), list = doc ? lackList(R, dk) : [], q = (ui.lackQ || "").trim().toLowerCase();
-  const show = q ? list.filter(s => [s.seq, s.title, s.claimant, s.lot, s.darmo, s.brgy, s.verifier, ((s.notes || {})[R] || {})[dk], ((s.notes || {})[R] || {})[LACK_ACT + dk]].join(" ").toLowerCase().includes(q)) : list;
+  const show = q ? list.filter(s => [s.seq, s.title, s.claimant, s.lot, s.darmo, s.brgy, s.kind, s.verifier, ((s.notes || {})[R] || {})[dk], ((s.notes || {})[R] || {})[LACK_ACT + dk]].join(" ").toLowerCase().includes(q)) : list;
   view.innerHTML = `<div class="panel">
     <h2>Lacking Documents</h2>
     <p class="lead">SRs whose attachment is marked <b>Missing</b> in the SR panel's Attachments tab, one list per attachment, with the remark typed on that row.</p>
@@ -3234,8 +3235,8 @@ function renderLacking() {
     ${doc ? `<div class="list-head" style="margin:14px 0 8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">${esc(doc.text)}</h3>
       <span class="sub">${list.length} SR${list.length === 1 ? "" : "s"} lacking it${q ? ` · ${show.length} shown` : ""}</span>
       <input class="no-print" id="lack-q" placeholder="Search this list" value="${esc(ui.lackQ || "")}" style="margin-left:auto;min-width:220px"></div>
-    ${show.length ? `<div class="table-scroll"><table class="gtable"><thead><tr><th>#</th><th>SeqNo</th><th>Title</th><th>LO / Claimant</th><th>Lot</th><th>DARMO / Barangay</th><th>Survey status</th><th>Verifier</th><th>Remarks</th><th>Action taken</th></tr></thead>
-      <tbody>${show.map((s, n) => { const nt = ((s.notes || {})[R] || {})[dk] || "", act = ((s.notes || {})[R] || {})[LACK_ACT + dk] || ""; return `<tr><td class="num">${n + 1}</td><td class="num"><button type="button" class="fx-go" data-lopen="${esc(s.seq)}" title="Open SR ${esc(s.seq)}">${esc(s.seq)}</button></td><td>${esc(s.title)}</td><td><button type="button" class="fx-go" data-lopen="${esc(s.seq)}" title="Open SR ${esc(s.seq)}">${esc(s.claimant)}</button></td><td>${esc(s.lot)}</td><td>${esc(s.darmo)}${s.brgy ? `<br><span class="sub">${esc(s.brgy)}</span>` : ""}</td><td>${esc(s.survey || "")}</td><td>${esc(s.verifier || "Unassigned")}</td><td>${nt ? esc(nt) : '<span class="sub">No remark typed</span>'}</td><td class="lack-act">${canEdit(s) ? `<textarea rows="2" data-lact="${esc(s.seq)}" placeholder="What was done, and when" aria-label="Action taken for SR ${esc(s.seq)}">${esc(act)}</textarea>` : act ? esc(act) : '<span class="sub">None yet</span>'}<span class="sr-t">${esc(act)}</span></td></tr>`; }).join("")}</tbody></table></div>`
+    ${show.length ? `<div class="table-scroll"><table class="gtable"><thead><tr><th>#</th><th>SeqNo</th><th>Title</th><th>LO / Claimant</th><th>Lot</th><th>DARMO / Barangay</th><th>Kind of survey</th><th>Survey status</th><th>Verifier</th><th>Remarks</th><th>Action taken</th></tr></thead>
+      <tbody>${show.map((s, n) => { const nt = ((s.notes || {})[R] || {})[dk] || "", act = ((s.notes || {})[R] || {})[LACK_ACT + dk] || ""; return `<tr><td class="num">${n + 1}</td><td class="num"><button type="button" class="fx-go" data-lopen="${esc(s.seq)}" title="Open SR ${esc(s.seq)}">${esc(s.seq)}</button></td><td>${esc(s.title)}</td><td><button type="button" class="fx-go" data-lopen="${esc(s.seq)}" title="Open SR ${esc(s.seq)}">${esc(s.claimant)}</button></td><td>${esc(s.lot)}</td><td>${esc(s.darmo)}${s.brgy ? `<br><span class="sub">${esc(s.brgy)}</span>` : ""}</td><td>${esc(s.kind || "")}</td><td>${esc(s.survey || "")}</td><td>${esc(s.verifier || "Unassigned")}</td><td>${nt ? esc(nt) : '<span class="sub">No remark typed</span>'}</td><td class="lack-act">${canEdit(s) ? `<textarea rows="2" data-lact="${esc(s.seq)}" placeholder="What was done, and when" aria-label="Action taken for SR ${esc(s.seq)}">${esc(act)}</textarea>` : act ? esc(act) : '<span class="sub">None yet</span>'}<span class="sr-t">${esc(act)}</span></td></tr>`; }).join("")}</tbody></table></div>`
       : `<div class="empty" style="padding:18px 0">${list.length ? "No SR in this list matches the search." : `No SR for ${esc(R)} approval has this attachment marked Missing.`}</div>`}` : `<div class="empty">No checklist for ${esc(R)}.</div>`}
   </div>`;
   view.querySelectorAll("[data-lroute]").forEach(b => b.onclick = () => { ui.lackRoute = b.dataset.lroute; ui.lackQ = ""; renderLacking(); });
