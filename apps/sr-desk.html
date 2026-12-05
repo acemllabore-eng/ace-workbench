@@ -694,6 +694,71 @@ button.fx-chip { font: inherit; font-size: 12px; cursor: pointer; } button.fx-ch
 @media print { .gd-mode, .gd { display: none; } }
 /* Label scans (2026-12-04): full-screen labeller over the SR drawer. Desktop: pages | page | box panel. Phone: pages strip on top, box panel as a bottom sheet. */
 html.lb-on, html.lb-on body { overflow: hidden; }
+/* Check, document by document (2026-12-05, user: "easy to follow checking flow of SRs but not too hassle"): one card per document,
+   in the envelope or not, what the data already says, then only what the checker sees wrong. Unmarked items pass on Next. */
+.cf-mode { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.cf-mode .seg button { padding: 6px 12px; font-size: 13px; }
+.cf-mode .seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.cf-stops { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: thin; margin-bottom: 8px; width: 0; min-width: 100%; } /* never widens the drawer */
+.cf-stop { flex: none; display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 11px 4px 5px; min-height: 36px; font-size: 13px; color: var(--fg); cursor: pointer; }
+.cf-stop i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11.5px; font-weight: 700; background: var(--surface-2); color: var(--muted); }
+.cf-stop.ok i { background: var(--pass); color: var(--surface); }
+.cf-stop.bad i { background: var(--fail); color: var(--surface); }
+.cf-stop.na i { background: var(--na); color: var(--surface); }
+.cf-stop.cur { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-bg); font-weight: 600; }
+.cf-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 14px; }
+.cf-dh { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; align-items: baseline; }
+.cf-dh h3 { margin: 0; font-size: 18px; line-height: 1.2; text-transform: none; letter-spacing: -.01em; color: var(--fg); }
+.cf-q { margin: 12px 0 6px; font-weight: 600; }
+.cf-seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.cf-seg button { flex: 1 1 130px; min-height: 44px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--fg); font-weight: 500; cursor: pointer; }
+.cf-seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.cf-seg button.missing[aria-pressed="true"] { background: var(--fail); border-color: var(--fail); color: var(--surface); }
+.cf-seg button:disabled, .cf-tap:disabled, .cf-na:disabled { cursor: not-allowed; opacity: .65; }
+.cf-miss { margin-top: 12px; border: 1px dashed var(--fail); border-radius: var(--radius); padding: 10px 12px; background: var(--fail-bg); }
+.cf-miss p { margin: 0 0 8px; }
+.cf-miss input, .cf-fx input, .cf-f input { width: 100%; border: 1px solid var(--fail); background: var(--surface); border-radius: var(--radius); padding: 7px 9px; }
+.cf-body { min-width: 0; display: grid; gap: 12px; align-content: start; }
+.cf-split { padding: 0; margin-top: 12px; }
+.cf-card > .cf-body { margin-top: 12px; }
+details.cf-auto { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); }
+details.cf-auto > summary { list-style: none; cursor: pointer; padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; min-height: 40px; }
+details.cf-auto > summary::-webkit-details-marker { display: none; }
+details.cf-auto > summary .cf-chev { margin-left: auto; color: var(--muted); font-size: 12.5px; }
+details.cf-auto[open] > summary .cf-chev::after { content: " ▴"; }
+details.cf-auto .checks { margin: 0 8px 8px; }
+.cf-pill { display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+.cf-pill.ok { background: var(--pass-bg); color: var(--pass); }
+.cf-pill.bad { background: var(--fail); color: var(--surface); }
+.cf-pill.na { background: var(--na-bg); color: var(--na); }
+.cf-pill.wait { color: var(--muted); border: 1px dashed var(--line); }
+.cf-sug { grid-column: 1 / -1; font-size: 12.5px; padding: 4px 12px 8px 52px; color: var(--muted); }
+.cf-sug.fail { color: var(--fail); }
+.cf-sh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0 0 6px; }
+.cf-sh h4 { margin: 0; font-size: 14px; }
+.cf-body .checks { margin: 0; }
+.checks .row.cf-er { grid-template-columns: minmax(0, 1fr) auto; padding: 3px 8px 3px 4px; gap: 4px 8px; }
+.cf-tap { display: flex; gap: 10px; align-items: center; text-align: left; background: none; border: 0; padding: 7px 6px; min-height: 40px; border-radius: var(--radius); color: var(--fg); cursor: pointer; font: inherit; }
+.cf-tap:hover { background: var(--surface-2); }
+.row.is-fail .cf-tap:hover { background: transparent; }
+.cf-tap .no { width: 22px; flex: none; }
+.cf-tap .tx { flex: 1; min-width: 0; }
+.cf-na { border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius); min-height: 32px; padding: 3px 9px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+.cf-na[aria-pressed="true"] { background: var(--na); color: var(--surface); border-color: var(--na); }
+.cf-fx { grid-column: 1 / -1; display: grid; gap: 6px; padding: 0 6px 8px 38px; }
+.cf-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cf-chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 3px 10px; font-size: 12.5px; min-height: 30px; color: var(--fg); cursor: pointer; }
+.cf-go { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.cf-go .btn.primary { min-height: 46px; font-size: 15px; padding: 8px 18px; }
+.cf-tray { margin-top: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 10px 12px; }
+.cf-tray .cf-list { display: grid; gap: 8px; }
+.cf-f { border: 1px solid var(--line); border-left: 4px solid var(--fail); border-radius: var(--radius); padding: 7px 9px; display: grid; gap: 4px; }
+.cf-fh { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; }
+.cf-fh button { background: none; border: 0; color: var(--accent); font: inherit; cursor: pointer; padding: 0; }
+.cf-ft { font-size: 13px; }
+.cf-tally { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.cf-open { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+@media (max-width: 600px) { .cf-fx { padding-left: 6px; } .cf-go .btn.primary { width: 100%; } }
 .lb { position: fixed; inset: 0; z-index: 9000; background: var(--bg); color: var(--fg); display: flex; flex-direction: column; }
 .lb-top { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--surface); flex-wrap: wrap; }
 .lb-ttl { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; flex: 1; }
@@ -880,6 +945,10 @@ const ROUTES = ["DENR", "LRA"];
 // Display order of the documents in Document checks (2026-12-04, user: "Title should be the first next the plan then as is").
 // Only the order shown changes; answer keys (d0.1, g1.x) keep the checklist's own positions, so saved checks stay put.
 const DOC_SHOW = { LRA: { 0: [1, 0, 2, 3] } };
+// Checks taken off the checklist in place (2026-12-05, user: "move the co-owners inside the registered owner et. al. because its redundant"):
+// answer keys are positions (g1.14), so the item stays in the array, is never shown or counted, and the checks after it keep their keys.
+const CHECK_GONE = { LRA: { 1: ["Co-owners"] } }; // title: co-owners are typed and checked under 1.3 Registered owner, et al.
+const goneCheck = (route, di, t) => ((CHECK_GONE[route] || {})[di] || []).includes(t);
 // Documents shown first in Document checks, across groups (2026-12-05, user: Title, Plan, LDC, reference LDC "should be the order of
 // documents"); every other document follows in its group's order. [group, item] as in docGroups.
 const DOC_FIRST = { LRA: [[0, 1], [0, 0], [0, 3], [1, 0]] }, DOC_FIRST_LABEL = "Title, plan and lot data";
@@ -888,6 +957,14 @@ const docSeq = route => { const c = CL[route]; if (!c) return []; const first = 
   return [...first, ...rest].map(([gi, i], p) => ({ gi, i, p, t: c.docGroups[gi].items[i], label: p < first.length ? DOC_FIRST_LABEL : c.docGroups[gi].label })); };
 const shownItems = (route, gi, items) => ((DOC_SHOW[route] || {})[gi] || items.map((_, i) => i)).map((i, p) => ({ t: items[i], i, p }));
 const guideDoc = (route, di) => { const m = DOC_GUIDE[route] || {}; const k = Object.keys(m).find(x => m[x] === di); return k ? "d" + k : ""; };
+// The Check tab (2026-12-05) holds what were the Attachments and Document checks tabs; old step names still lead there.
+const normStep = st => st === "attach" || st === "checks" ? "check" : st;
+// Position, in the Check tab's document order, of the document an answer key belongs to (d0.1 = attachment, g1.4 = check). -1: none.
+function cDocIdx(s, key) { const ds = docSeq(s.route), m = DOC_GUIDE[s.route] || {}; if (!key) return -1;
+  if (key[0] === "d") return ds.findIndex(x => `d${x.gi}.${x.i}` === key);
+  const di = +key.slice(1).split(".")[0]; return ds.findIndex(x => m[`${x.gi}.${x.i}`] === di); }
+const cShort = t => { if (/^If title is TCT/i.test(t)) return "Trace back of title"; let x = String(t).replace(/\s+Original\s*&\s*Duplicate Copy/i, "").replace(/\s*\(.*$/, "").replace(/\s+(duly|signed|available)\b.*$/i, "").replace(/^UPDATED\s+/i, ""); return x.length > 28 ? x.slice(0, 27) + "…" : x; };
+const CF_QUICK = ["Missing signature", "Not filled in", "Does not agree with the title", "Does not agree with the plan", "Unclear: ask the GE"];
 function allKeys(route) {
   const c = CL[route], keys = [];
   if (!c) return keys;
@@ -1001,7 +1078,7 @@ const LRA_ADD = [
     ["Sublots technical description", "Compare each sublot's bearings and distances with its lot data computation."],
     ["Sublots: Lot No. and area", "Each sublot shows its lot number and area. Compare them with the lot data computation and the profile."] ]],
   [1, [ // Title
-    ["OCT / TCT No.", VS_PLAN], ["Registered owner, et al.", VS_PLAN], ["Barangay", VS_PLAN], ["Municipality", VS_PLAN], ["Province", VS_PLAN],
+    ["OCT / TCT No.", VS_PLAN], ["Registered owner, et al.", "The lead name with \"et al.\" when there are co-owners, and every co-owner in the rows below it. The plan and the profile show the co-owners as \"et al.\" after the lead name. " + VS_PLAN], ["Barangay", VS_PLAN], ["Municipality", VS_PLAN], ["Province", VS_PLAN],
     ["Island", VS_PLAN], ["Area", VS_PLAN], ["Lot No.", VS_PLAN], ["Survey symbol (Surv. Sym.)", VS_PLAN], ["Tie line", "Type the tie point (which BLLM, with its N and E if known) and the tie line as the title writes it: bearing and distance from the reference monument to corner 1. The app compares it with the plan's boundary technical description and the boundary lot data computation."],
     ["Technical description (TD)", "Compare the title's bearings and distances with the plan and the boundary lot data computation."],
     ["Bearing", "The title uses grid bearings; the plan and the lot data computation use true (LRA note)."],
@@ -2074,6 +2151,8 @@ function fxJump(seq, di, key) { const s = sr(seq), j = fxHome(s, +di, key), g = 
   if (sk) { const dk = guideDoc(s.route, +di); ui.gBack = null; showStep("attach");
     setTimeout(() => { const r = document.querySelector(`.row[data-row="${dk}"]`); if (r) { r.scrollIntoView({ block: "center", behavior: "smooth" }); r.classList.remove("dm-flash"); void r.offsetWidth; r.classList.add("dm-flash"); } }, 60);
     toast(`The ${FX_DOCS[di]} is marked ${sk} in Attachments, but its data is loaded in Cross-check. Mark it Present to check it, or remove its JSON if it is not in the SR.`); return; }
+  if (ui.gMode === "doc") { const ix = cDocIdx(s, `g${di}.0`); if (ix >= 0) ui.cPos[seq] = ix; ui.step = "check"; rerender(seq); // open that document's card first
+    const r0 = k && document.querySelector(`[data-row="${k}"]`), dt = r0 && r0.closest("details"); if (dt) dt.open = true; }
   const what = j < 0 ? "" : `${g.checks[j]}`;
   if (j < 0) { const first = ui.gMode === "guided" && gdCur && gdCur.seq === seq ? gdCur.steps.findIndex(x => x.di === +di) : -1, lbl = (FX_FIELDS[key] || {}).label || key;
     if (first >= 0) { const from = ui.gPos[seq]; ui.gBack = { seq, ix: from, n: (gdCur.steps[from] || {}).n || "" }; gdGo(seq, first); toast(`The ${FX_DOCS[di]} has no check of its own for ${lbl}: opened its first check. Read it on the model.`); return; }
@@ -2113,7 +2192,7 @@ function patBind(root, seq) {
 // ldc, and reference LDC"): an item that holds the tie point or tie line comes first, then the item that holds the TD, then the rest.
 // Title only (2026-12-05, user: "move the lead name with et. al. input and co-owners input to 1.3"): the owner items come next, after the TD.
 const checkRank = (di, t) => { const k = fxKeys(di, t); return k.includes("tiePt") || k.includes("tie") ? 0 : k.includes("td") ? 1 : di === 1 && (k.includes("owner") || k.includes("owners")) ? 2 : 3; };
-const checkOrder = (route, di) => { const g = CL[route].guide[di], auto = j => checkType(route, di, g.checks[j]) === "auto", js = g.checks.map((_, j) => j);
+const checkOrder = (route, di) => { const g = CL[route].guide[di], auto = j => checkType(route, di, g.checks[j]) === "auto", js = g.checks.map((_, j) => j).filter(j => !goneCheck(route, di, g.checks[j]));
   return [...js.filter(auto), ...js.filter(j => !auto(j))].map((j, n) => [checkRank(di, g.checks[j]), n, j]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]); };
 
 /* ---------- Document models (2026-11-22, user: model of the document on the left, the actual data on the right; the spot of each
@@ -2409,7 +2488,7 @@ function dmDeco([t, x, y, w, h, tx, cls]) {
 // The left side of a document block: the model (one or more pages), each region coloured by the answers of the checks that point at it.
 function dmSide(s, di, d, a, D) {
   const m = dmModelFor(d.doc); if (!m) return "";
-  const st = {}; d.checks.forEach((t, j) => { const v = a[`g${di}.${j}`]; if (!v) return; dmIds(m, t).forEach(id => { st[id] = st[id] === "fail" || v === "fail" ? "fail" : v === "pass" ? "pass" : st[id] || v; }); });
+  const st = {}; d.checks.forEach((t, j) => { const v = a[`g${di}.${j}`]; if (!v || goneCheck(s.route, di, t)) return; dmIds(m, t).forEach(id => { st[id] = st[id] === "fail" || v === "fail" ? "fail" : v === "pass" ? "pass" : st[id] || v; }); });
   const pages = m.pages.map((pg0, pi) => {
     const sc = pg0.img && DM_IMG[pg0.img], pg = sc ? Object.assign({}, pg0, { ar: Math.round(sc.w / sc.h * 1000) / 1000, deco: [], scan: dmImgSrc(pg0.img),
       regions: pg0.regions.filter(g => sc.spots[g[0]]).map(([id, label, , , , , , key]) => [id, label, ...sc.spots[id], "", key, "scan"]) }) : pg0;
@@ -2591,9 +2670,10 @@ let netDown = false; // phone version: the last request could not reach the web 
 if (HOSTED) { state.cfg.url = HOSTED.url; state.queue = {}; }
 try { localStorage.setItem(STORE + "-probe", "1"); localStorage.removeItem(STORE + "-probe"); } catch (e) { storageOk = false; }
 let ui = { view: "register", status: "All", route: "All", verifier: "All", kind: "All", survey: "All", vstat: "All", q: "", open: null, limit: PAGE, editFields: false,
-  step: null, guide: true, guideRoute: "DENR", gMode: "guided", gVoice: false, gPos: {}, gLast: "" };
+  step: null, guide: true, guideRoute: "DENR", gMode: "doc", gVoice: false, gPos: {}, cPos: {}, gLast: "" };
+// gMode: "doc" (document by document, the default since 2026-12-05), "list" (every document and check) or "guided" (one check at a time, for training).
 try { const v = localStorage.getItem(STORE + "-view"); if (v) ui.view = v; ui.guide = localStorage.getItem(STORE + "-guide") !== "0";
-  ui.gMode = localStorage.getItem(STORE + "-gmode") === "list" ? "list" : "guided"; ui.gVoice = localStorage.getItem(STORE + "-gvoice") === "1"; } catch (e) {}
+  const gm = localStorage.getItem(STORE + "-gmode2"); ui.gMode = ["doc", "list", "guided"].includes(gm) ? gm : "doc"; ui.gVoice = localStorage.getItem(STORE + "-gvoice") === "1"; } catch (e) {}
 let gdCur = null; // guided document checks: {seq, steps} of the open SR
 /* Remark categories (2026-11-19): {finding label: {category name: [remark keys]}}. On the Dashboard, a click on a finding in the
    Findings share pie opens its own pie of remark categories, empty until remarks are combined. A remark key is the remark text,
@@ -3588,6 +3668,13 @@ function nextStep(s) {
   if (!c) return { step: "details", focus: "dw-route", text: "Choose who approves this SR, DENR or LRA. Its checklist opens next." };
   // Two separate passes (user, 2026-11-17): first every attachment (is the document there?), then the details inside each document.
   const keys = activeKeys(s.route, a), docs = keys.filter(k => k.kind === "doc"), chks = keys.filter(k => k.kind === "check");
+  if (ui.gMode === "doc") { // document by document (2026-12-05): one pass, each document in the envelope and inside at once
+    const ds = docSeq(s.route), m = DOC_GUIDE[s.route] || {};
+    const openOf = x => { const dk = `d${x.gi}.${x.i}`, di = m[`${x.gi}.${x.i}`]; if (!a[dk]) return dk; if (di === undefined || skipped(a, dk)) return "";
+      const j = c.guide[di].checks.findIndex((t, j) => !a[`g${di}.${j}`] && !goneCheck(s.route, di, t)); return j < 0 ? "" : `g${di}.${j}`; };
+    const op = ds.map(x => [x, openOf(x)]).filter(z => z[1]);
+    if (op.length) return { step: "check", row: op[0][1], text: `Check: ${op.length} of ${ds.length} documents left. Continue with: ${cut(op[0][0].t)}.` };
+  }
   const fd = docs.find(k => !a[k.key]), dLeft = docs.filter(k => !a[k.key]).length;
   if (fd) return { step: "attach", row: fd.key, text: dLeft < docs.length ? `Attachments: ${dLeft} of ${docs.length} left to mark. Continue with: ${cut(fd.text)}.` : "Start with the attachments: mark each document Present, Missing or N/A." };
   const fc = chks.find(k => !a[k.key]), cLeft = chks.filter(k => !a[k.key]).length;
@@ -3598,20 +3685,22 @@ function nextStep(s) {
   return { step: "notice", text: `All ${t.total} items checked, no findings. Press Endorse.` };
 }
 function showStep(step) {
-  ui.step = step;
+  step = normStep(step); ui.step = step;
   document.querySelectorAll(".pane").forEach(p => p.hidden = p.dataset.pane !== step);
   document.querySelectorAll(".step").forEach(b => b.setAttribute("aria-selected", String(b.dataset.step === step)));
-  const dw = document.querySelector(".drawer"); if (dw) dw.classList.toggle("wide", step === "checks"); // room for the document models
+  const dw = document.querySelector(".drawer"); if (dw) dw.classList.toggle("wide", step === "check"); // room for the document models
   const b = dwScroller(); if (b) b.scrollTop = 0;
   stepIntoView();
-  if (step === "checks") { const m = document.querySelector(".gd-mode"); if (m && document.querySelector(".gd-split")) m.scrollIntoView({ block: "start" });
+  if (step === "check") { const m = document.querySelector(".cf-mode"); if (m && document.querySelector(".gd-split")) m.scrollIntoView({ block: "start" });
     gdFocus(document.getElementById("drawer-root")); if (ui.open) gdSay(ui.open); } else gdHush();
 }
 // Five tabs do not fit a phone: keep the open one inside the tab strip.
 function stepIntoView() { const el = document.querySelector('.step[aria-selected="true"]'), st = el && el.parentElement; if (!st) return;
   const l = el.offsetLeft - st.offsetLeft; if (l < st.scrollLeft || l + el.offsetWidth > st.scrollLeft + st.clientWidth) st.scrollLeft = Math.max(0, l - 24); }
 function coachGo(seq) {
-  const s = sr(seq); if (!s) return; const n = nextStep(s); showStep(n.step);
+  const s = sr(seq); if (!s) return; const n = nextStep(s);
+  if (ui.gMode === "doc" && normStep(n.step) === "check" && (n.row || n.note)) { const ix = cDocIdx(s, n.row || n.note); if (ix >= 0) { ui.cPos[seq] = ix; ui.step = "check"; rerender(seq); } }
+  showStep(n.step);
   const el = n.focus ? document.getElementById(n.focus) : n.note ? document.querySelector(`[data-note="${n.note}"]`) : n.row ? document.querySelector(`[data-row="${n.row}"]`) : null;
   if (!el) return;
   el.scrollIntoView({ block: "center" });
@@ -3623,6 +3712,7 @@ function openSR(seq) {
   if (ui.open !== seq) { ui.step = null; lastFocus = document.activeElement; }
   ui.open = seq;
   if (!ui.step || (ui.step === "xc" && !isOpen(s))) ui.step = nextStep(s).step;
+  ui.step = normStep(ui.step);
   const c = CL[s.route], editable = canEdit(s) && canCheck(s), attachEditable = canEdit(s) && canAttach(s), admin = !!(state.me && state.me.role === "admin");
   const FXD = fxDocs(s.seq), FXE = c ? fxEngine(s) : {}; // loaded JSON and engine results, for the Auto items' data boxes
   const a = (s.ans || {})[s.route] || {}, nt = (s.notes || {})[s.route] || {}, ovs = s.overrides || {};
@@ -3701,8 +3791,76 @@ function openSR(seq) {
       </div></div>
       ${go(answered ? (nx ? "Done, next check" : "Done, see the summary") : "Skip for now", answered)}`;
   };
-  const gToggle = `<div class="gd-mode no-print"><div class="seg" role="group" aria-label="How to show the checks"><button type="button" data-gmode="guided" aria-pressed="${ui.gMode === "guided"}">Guided, one at a time</button><button type="button" data-gmode="list" aria-pressed="${ui.gMode !== "guided"}">Full list</button></div>
+  const gToggle = `<div class="cf-mode no-print"><div class="seg" role="group" aria-label="How to show the checks">${[["doc", "Document by document"], ["list", "Full list"], ["guided", "One at a time (training)"]].map(([v, l]) => `<button type="button" data-gmode="${v}" aria-pressed="${ui.gMode === v}">${l}</button>`).join("")}</div>
     ${ui.gMode === "guided" ? `<button type="button" class="btn small gd-voice" data-gvoice aria-pressed="${ui.gVoice}">${ui.gVoice ? "Reading aloud: on" : "Read aloud"}</button>` : ""}</div>`;
+  // Document by document (2026-12-05, user: "easy to follow checking flow of SRs but not too hassle"; tried first as the SR Checks
+  // Prototype artifact). One card per document: is it in the envelope, what the data already says, then only what the checker sees
+  // wrong. Next marks the rest: unmarked hand items Pass (conditional ones N/A), Auto items as their data says. Same answer keys as the list.
+  const cDocs = c ? docSeq(s.route).map(x => { const di = guideOf(x.gi, x.i); return Object.assign({}, x, { di, dk: `d${x.gi}.${x.i}`, d: di === null ? null : c.guide[di], asNeeded: !!c.docGroups[x.gi].asNeeded }); }) : [];
+  const cSugM = {}, cSug = (D, j) => { const k = `g${D.di}.${j}`; if (k in cSugM) return cSugM[k]; let g = null;
+    if (checkType(s.route, D.di, D.d.checks[j]) === "auto") try { g = fxSuggest(s, D.di, j, FXD, FXE); } catch (e) { g = null; } return (cSugM[k] = g); };
+  const cLive = D => !!D.d && canCheck(s) && !skipped(a, D.dk);
+  const cJs = D => checkOrder(s.route, D.di); // the document's checks that count (retired ones left out)
+  const cOpen = D => !a[D.dk] || (cLive(D) && cJs(D).some(j => !a[`g${D.di}.${j}`]));
+  const cFails = D => (a[D.dk] === "missing" ? 1 : 0) + (D.d && !skipped(a, D.dk) ? cJs(D).filter(j => a[`g${D.di}.${j}`] === "fail").length : 0);
+  const cFind = () => activeKeys(s.route, a).filter(k => a[k.key] === "fail" || a[k.key] === "missing").map(k => { const ix = cDocIdx(s, k.key), D = cDocs[ix];
+    return { key: k.key, kind: k.kind, ix, doc: D ? D.t : k.doc || k.text, text: k.kind === "doc" ? "Missing from the envelope" : k.text }; })
+    .sort((x, y) => x.ix - y.ix || (x.kind === "doc" ? -1 : y.kind === "doc" ? 1 : 0)); // in document order, as the walk
+  const cTray = () => { const fs = cFind();
+    return `<section class="cf-tray"><div class="cf-sh"><h4>Findings${fs.length ? ` (${fs.length})` : ""}</h4><button type="button" class="btn small" data-cnotice>See the notice</button></div>
+      ${fs.length ? `<div class="cf-list">${fs.map(f => `<div class="cf-f"><div class="cf-fh"><b>${esc(cShort(f.doc))}</b>${f.ix >= 0 ? `<button type="button" data-cgo="${f.ix}">Open</button>` : ""}</div><div class="cf-ft">${esc(f.text)}</div>
+        <input ${disOf(f.kind)} data-note="${f.key}" value="${esc(nt[f.key] || "")}" placeholder="What is wrong, with the figure or page (required for the notice)" aria-label="Note: ${esc(f.text)}"></div>`).join("")}</div>`
+        : `<p class="sub" style="margin:0">None yet. Every Fail and Missing lands here with its note; this list is the notice.</p>`}</section>`; };
+  const cHtml = () => {
+    if (!cDocs.length) return "";
+    let ix = ui.cPos[seq]; if (ix === undefined) { ix = cDocs.findIndex(cOpen); if (ix < 0) ix = cDocs.length; }
+    ix = ui.cPos[seq] = Math.max(0, Math.min(ix, cDocs.length));
+    const stops = `<nav class="cf-stops" aria-label="Documents in this SR">${cDocs.map((D, k) => { const f = cFails(D), v = a[D.dk];
+      const st = !v ? "" : v === "missing" || f ? "bad" : v === "na" ? "na" : cOpen(D) ? "" : "ok";
+      return `<button type="button" class="cf-stop ${st} ${k === ix ? "cur" : ""}" data-cgo="${k}" title="${esc(D.t)}"><i>${st === "ok" ? "✓" : st === "bad" ? f : st === "na" ? "–" : k + 1}</i><span>${esc(cShort(D.t))}</span></button>`; }).join("")}
+      <button type="button" class="cf-stop ${ix === cDocs.length ? "cur" : ""}" data-cgo="${cDocs.length}"><i>✉</i><span>Summary</span></button></nav>`;
+    if (ix === cDocs.length) { // the end of the walk: what is still open, what was found
+      const t = tally(s), fs = cFind(), open = cDocs.filter(cOpen);
+      return `${stops}<div class="cf-card"><div class="cf-dh"><h3>${open.length ? `${open.length} document${open.length > 1 ? "s" : ""} still open` : fs.length ? `${fs.length} finding${fs.length > 1 ? "s" : ""}: return for compliance` : "No findings: endorse"}</h3><span class="sub">${cDocs.length - open.length} of ${cDocs.length} documents done</span></div>
+        <div class="cf-tally"><span class="cf-pill ok">${t.pass} pass</span><span class="cf-pill bad">${t.fail} finding${t.fail === 1 ? "" : "s"}</span><span class="cf-pill na">${t.na} N/A</span>${t.left ? `<span class="cf-pill wait">${t.left} not marked</span>` : ""}</div>
+        ${open.length ? `<div class="cf-open">${open.map(D => `<button type="button" class="btn small" data-cgo="${cDocs.indexOf(D)}">${esc(cShort(D.t))}</button>`).join("")}</div>` : ""}
+        <div class="cf-go"><span class="sub">The notice is written from the findings and their notes.</span>${open.length ? `<button type="button" class="btn primary" data-cgo="${cDocs.indexOf(open[0])}">Go to ${esc(cShort(open[0].t))}</button>` : `<button type="button" class="btn primary" data-cnotice>Go to the Notice</button>`}</div></div>${cTray()}`;
+    }
+    const D = cDocs[ix], nx = cDocs[ix + 1], v = a[D.dk], dEd = !disA, cEd = !dis;
+    const pres = `<div class="cf-q">Is it in the envelope?</div><div class="cf-seg" role="group" aria-label="Is the ${esc(D.t)} in the envelope" data-row="${D.dk}">${[["present", "In the envelope"], ["missing", "Missing"], ["na", D.asNeeded ? "Not needed" : "N/A"]]
+      .map(([x, l]) => `<button type="button" class="${x}" data-cpres="${x}" aria-pressed="${v === x}" ${dEd ? "" : "disabled"}>${l}</button>`).join("")}</div>`;
+    let body = "";
+    if (v === "missing") body = `<div class="cf-miss"><p><b>Added to the findings.</b>${D.d ? ` Its ${cJs(D).length} check${cJs(D).length > 1 ? "s are" : " is"} skipped.` : ""}</p><input ${disA} data-note="${D.dk}" value="${esc(nt[D.dk] || "")}" placeholder="What to submit (required for the notice)" aria-label="Note for the missing ${esc(D.t)}"></div>`;
+    else if (v === "na") body = `<p class="sub" style="margin:12px 0 0">Not needed for this SR${D.d ? ": its checks are skipped" : ""}.</p>`;
+    else if (!D.d) body = `<p class="sub" style="margin:12px 0 0">The checklist has no checks inside this document: marking it is enough.</p>`;
+    else if (!canCheck(s)) body = `<p class="readonly-note" style="margin:12px 0 0">${s.survey === AT_RPMO ? `At ${AT_RPMO} only the attachment is marked; the checks inside are used at ${AT_DARPO}.` : `The checks inside are read only now.`}</p>`;
+    else {
+      const ord = checkOrder(s.route, D.di), auto = ord.filter(j => checkType(s.route, D.di, D.d.checks[j]) === "auto"), eye = ord.filter(j => !auto.includes(j));
+      const mdl = dmModelFor(D.d.doc), rgOf = t => mdl ? dmIds(mdl, t).join(" ") : "";
+      let au = "";
+      if (auto.length) { const st = auto.map(j => { const k = `g${D.di}.${j}`; if (a[k]) return a[k]; const g = cSug(D, j); return g ? g.v : "nodata"; });
+        const nBad = st.filter(x => x === "fail").length, nNo = st.filter(x => x === "nodata").length, nOk = auto.length - nBad - nNo;
+        au = `<details class="cf-auto" ${nBad || nNo ? "open" : ""}><summary>${nBad ? `<span class="cf-pill bad">${nBad} differ</span>` : ""}${nOk ? `<span class="cf-pill ok">${nOk} agree</span>` : ""}${nNo ? `<span class="cf-pill wait">${nNo} no data yet: check by eye or type the values</span>` : ""}<span><b>${auto.length}</b> checked by the data</span><span class="cf-chev">${nBad || nNo ? "" : "show"}</span></summary>
+          <div class="checks">${auto.map((j, n) => { const t = D.d.checks[j], k = `g${D.di}.${j}`, g = a[k] ? null : cSug(D, j);
+            return row(k, n + 1, t, "check", false, D.d.doc, "auto").replace('<div class="row', `<div data-rg="${rgOf(t)}" class="row`)
+              + (g ? `<div class="cf-sug ${g.v}">The data says <b>${g.v === "fail" ? "Fail" : g.v === "pass" ? "Pass" : "N/A"}</b>${g.note ? ": " + esc(g.note) : ""}. Next marks it so.</div>` : "")
+              + chkBox(s, D.di, j, t, "auto", false, editable, FXD, FXE).replace('<div class="fx"', `<div data-for="${k}" class="fx"`); }).join("")}</div></details>`; }
+      const ey = eye.length ? `<div><div class="cf-sh"><h4>${eye.length} need${eye.length === 1 ? "s" : ""} your eyes</h4><span class="sub">Tap only what is wrong</span></div><div class="checks">${eye.map((j, n) => { const t = D.d.checks[j], k = `g${D.di}.${j}`, x = a[k], h = howOf(t, "check", D.d.doc);
+          const pill = x === "fail" ? `<span class="cf-pill bad">Finding</span>` : x === "pass" ? `<span class="cf-pill ok">Pass</span>` : x === "na" ? `<span class="cf-pill na">N/A</span>` : `<span class="cf-pill wait">${COND.test(t) ? "will be N/A" : "will pass"}</span>`;
+          return `<div class="row cf-er ${x === "fail" ? "is-fail" : ""}" data-row="${k}" data-rg="${rgOf(t)}"><button type="button" class="cf-tap" data-cfail="${k}" aria-pressed="${x === "fail"}" ${cEd ? "" : "disabled"}><span class="no">${n + 1}</span><span class="tx">${esc(t)}${typeTag(checkType(s.route, D.di, t))}${h ? `<span class="how">${esc(h[0])}${h[1] ? ' <span class="tbc">To confirm</span>' : ""}</span>` : ""}</span>${pill}</button>
+            <button type="button" class="cf-na" data-cna="${k}" aria-pressed="${x === "na"}" ${cEd ? "" : "disabled"}>N/A</button>
+            ${x === "fail" ? `<div class="cf-fx"><div class="cf-chips">${CF_QUICK.map(q => `<button type="button" class="cf-chip" data-cq="${k}" data-qv="${esc(q)}" ${cEd ? "" : "disabled"}>${esc(q)}</button>`).join("")}</div><input ${dis} data-note="${k}" value="${esc(nt[k] || "")}" placeholder="What is wrong, with the figure or page (required for the notice)" aria-label="Note: ${esc(t)}"></div>` : ""}</div>`; }).join("")}</div></div>` : "";
+      const dmS = dmSide(s, D.di, D.d, a, FXD);
+      body = dmS ? `<div class="dm-split cf-split">${dmS}<div class="cf-body">${au}${ey}</div></div>` : `<div class="cf-body">${au}${ey}</div>`;
+    }
+    const fails = cLive(D) && v !== "missing" ? cJs(D).filter(j => { const k = `g${D.di}.${j}`; return a[k] ? a[k] === "fail" : (cSug(D, j) || {}).v === "fail"; }).length : 0;
+    const left = cLive(D) ? cJs(D).filter(j => !a[`g${D.di}.${j}`] && !cSug(D, j)).length : 0;
+    const nn = nx ? cShort(nx.t) : "the summary", plain = v === "missing" || v === "na" || !cLive(D) || !cEd;
+    const lbl = plain ? `Next: ${nn}` : fails ? `Save ${fails} finding${fails > 1 ? "s" : ""} · next: ${nn}` : `All good · next: ${nn}`;
+    const hint = !plain && left ? `${left} unmarked will be marked Pass (conditional ones N/A)` : !v && dEd ? "Next marks it In the envelope" : "";
+    return `${stops}<div class="cf-card"><div class="cf-dh"><h3>${esc(D.t)}</h3><span class="sub">Document ${ix + 1} of ${cDocs.length} · ${esc(D.label)}</span></div>${pres}${body}
+      <div class="cf-go"><span class="sub">${hint}</span><span style="display:flex;gap:8px;flex-wrap:wrap">${ix ? `<button type="button" class="btn" data-cgo="${ix - 1}" aria-label="Previous document">←</button>` : ""}<button type="button" class="btn primary" data-cnext>${esc(lbl)}</button></span></div></div>${cTray()}`;
+  };
   const lockNote = !c || canCheck(s) ? "" : `<p class="readonly-note">${s.status === "Compliance" ? "Locked while the SR is with the DARMO for compliance." : `Read only: the checklist is used while the survey status is ${AT_DARPO}.`}</p>`;
   const noRoute = `<div class="banner"><div>${s.survey === AT_RPMO ? `Choose <b>For approval by</b> (DENR or LRA) in Details to open its attachments. At ${AT_RPMO} only the attachments can be marked.` : isOpen(s) ? "Choose <b>For approval by</b> (DENR or LRA) in Details to open its checklist. Leave it Unassigned for SRs that go to neither." : `The checklist is used while the survey status is ${AT_DARPO}.`}</div></div>`;
   const guideToggle = `<label class="toggle"><input type="checkbox" data-guide-toggle ${ui.guide ? "checked" : ""}> Show how-to notes</label>`;
@@ -3718,12 +3876,12 @@ function openSR(seq) {
       ["Date transmitted", fmtDate(s.transmitted)], ["Verifier (tracker)", s.trackerVerifier], ["Survey matrix", s.surveyMatrix], ["ALI case status", s.ali], ["Commitment for registration", commitQ(s) === undefined ? "" : commitQ(s) === "0" ? `Yes (${COMMIT_SRC})` : `Yes · CY 2026 Q${commitQ(s)} target (${COMMIT_SRC})`], ["In-house", s.inHouse], ["Source (own list)", s.ownSource], ["Notes (own list)", s.ownNote]].filter(([, v]) => v !== "" && v !== undefined && v !== null));
   const dlRows = list => list.map(([k, v, f]) => `<div><dt>${esc(k)}</dt><dd ${/No\.|Area/.test(k) ? 'class="mono"' : ""}>${esc(v) || '<span class="sub">—</span>'}${f ? ed(f) : ""}</dd></div>`).join("");
   const hid = p => ui.step === p ? "" : "hidden";
-  const stepDefs = [["details", "Details"]].concat(isOpen(s) ? [["xc", "Cross-check"]] : [], [["attach", "Attachments"], ["checks", "Document checks"], ["notice", "Notice"]]);
+  const stepDefs = [["details", "Details"]].concat(isOpen(s) ? [["xc", "Cross-check"]] : [], [["check", "Check"], ["notice", "Notice"]]);
   const verOpts = state.me && state.me.role === "admin" ? state.verifiers : [s.verifier, state.me && state.me.name].filter((v, i, x) => v && x.indexOf(v) === i);
   const holder = s.verifier && state.me && s.verifier !== state.me.name && state.me.role !== "admin";
   document.getElementById("drawer-root").innerHTML = `
     <div class="scrim" id="scrim"></div>
-    <aside class="drawer ${ui.step === "checks" ? "wide" : ""}" role="dialog" aria-modal="true" aria-labelledby="dw-title">
+    <aside class="drawer ${ui.step === "check" ? "wide" : ""}" role="dialog" aria-modal="true" aria-labelledby="dw-title">
       <header class="dw-head"><div style="min-width:0">
           <div class="meta"><span class="mono">SeqNo ${esc(s.seq)}</span>${s.route ? `<span class="route">${s.route}</span>` : ""}<span class="pill st-survey ${s.survey ? "" : "st-unset"}" id="dw-survey-pill">${esc(s.survey || NOT_SET)}</span><span class="pill ${STATUS_CLASS[s.status] || ""}" id="dw-status" ${s.status ? "" : "hidden"}>${esc(STATUS_LABEL[s.status] || "")}</span>
             <span class="sub" id="dw-meta">${isOpen(s) ? (s.received ? `At DARPO since ${fmtDate(s.received)} · ${age(s)} days` : "At DARPO, date received not set") : ""}${s.round > 1 ? ` · Round ${s.round}` : ""}</span></div>
@@ -3775,22 +3933,22 @@ function openSR(seq) {
         <section class="sect"><h3>Status history <span id="hist-when"></span></h3><div id="hist-body">${histHtml(s)}</div></section>
         </div>
         ${isOpen(s) ? `<div class="pane" data-pane="xc" ${hid("xc")}>${lbSection(s)}${xcSection(s, editable)}</div>` : ""}
-        <div class="pane" data-pane="attach" ${hid("attach")}>
+        <div class="pane" data-pane="check" ${hid("check")}>
         ${!c ? noRoute : `
+          ${gToggle}
+          ${s.survey === AT_RPMO ? `<p class="readonly-note">At ${AT_RPMO}: attachments can be marked here. The checks inside stay read only; they are used at ${AT_DARPO}.</p>` : lockNote}
+          ${ui.gMode === "doc" ? `<section class="sect" style="margin-top:0">${cHtml()}</section>` : `
         <section class="sect"><h3>Attachments <span id="dw-doc-count"></span></h3>
-          <div class="list-head" style="margin-bottom:8px"><p class="hint" style="margin:0">Go through the envelope first: is each document there? Do not read inside yet. A document marked Missing or N/A skips its checks in the next tab.</p>
+          <div class="list-head" style="margin-bottom:8px"><p class="hint" style="margin:0">Go through the envelope first: is each document there? Do not read inside yet. A document marked Missing or N/A skips its checks below.</p>
             ${guideToggle}</div>
-          ${s.survey === AT_RPMO ? `<p class="readonly-note">At ${AT_RPMO}: attachments can be marked here. Document checks stay read only; they are used at ${AT_DARPO}.</p>` : lockNote}
           ${c.docGroups.map((g, gi) => `<div class="group-label">${g.label}${g.asNeeded ? " (mark N/A when not needed)" : ""}</div><div class="doc-list">${g.items.map((t, i) => attachRow(gi, i, t)).join("")}</div>`).join("")}
         </section>
-        <section class="sect"><h3>Edit log</h3><div class="edit-log" data-kind="doc">${editLogHtml(s, "doc")}</div></section>`}
-        </div>
-        <div class="pane" data-pane="checks" ${hid("checks")}>
-        ${!c ? noRoute : `
         <section class="sect"><h3>Document checks <span id="dw-chk-count"></span></h3>
-          <div class="list-head" style="margin-bottom:8px"><p class="hint" style="margin:0">Now read inside each document that is attached and answer its checks. Documents with no checks on the checklist are not listed here.</p>
-            ${guideToggle}</div>
-          ${lockNote}
+          <p class="hint" style="margin:0 0 8px">Now read inside each document that is attached and answer its checks. Documents with no checks on the checklist are not listed here.</p>
+          ${ui.gMode === "guided" ? `<div class="gd">${gHtml()}</div>` : (() => { const secs = []; docSeq(s.route).forEach(x => { const b = checkBlock(x.gi, x.i, x.t, x.p); if (!b) return; const last = secs[secs.length - 1]; if (last && last.label === x.label) last.html += b; else secs.push({ label: x.label, html: b }); });
+            return secs.map(z => `<div class="group-label">${esc(z.label)}</div><div class="doc-list">${z.html}</div>`).join(""); })()}
+        </section>`}
+        <section class="sect">
           <details class="ref-notes" style="margin-bottom:8px"><summary>Reference notes: land use and claimant names</summary><div class="inner">
             <div><h3 class="eyebrow" style="margin-top:0">${esc(c.landUseNote)}</h3><p style="margin:0 0 6px"><b>Carpable:</b> ${esc(c.carpable)}</p><p style="margin:0"><b>Non-carpable:</b> ${esc(NONCARPABLE)}</p>
               ${c.extraNotes.map(n => `<p style="margin:8px 0 0"><b>Note:</b> ${esc(n)}</p>`).join("")}</div>
@@ -3799,11 +3957,10 @@ function openSR(seq) {
               <tr style="cursor:default"><th colspan="2">ARBs not annotated on Collective CLOA</th></tr>
               ${c.notAnnotated.map(([x, y]) => `<tr style="cursor:default"><td>${x}</td><td>${y}</td></tr>`).join("")}</tbody></table></div>
           </div></details>
-          ${gToggle}
-          ${ui.gMode === "guided" ? `<div class="gd">${gHtml()}</div>` : (() => { const secs = []; docSeq(s.route).forEach(x => { const b = checkBlock(x.gi, x.i, x.t, x.p); if (!b) return; const last = secs[secs.length - 1]; if (last && last.label === x.label) last.html += b; else secs.push({ label: x.label, html: b }); });
-            return secs.map(z => `<div class="group-label">${esc(z.label)}</div><div class="doc-list">${z.html}</div>`).join(""); })()}
-        </section>
-        <section class="sect"><h3>Edit log</h3><div class="edit-log" data-kind="check">${editLogHtml(s, "check")}</div></section>`}
+          <details class="more"><summary>Edit log: attachments and checks</summary><h3 class="eyebrow">Attachments</h3><div class="edit-log" data-kind="doc">${editLogHtml(s, "doc")}</div>
+            <h3 class="eyebrow">Checks</h3><div class="edit-log" data-kind="check">${editLogHtml(s, "check")}</div></details>
+          ${ui.gMode === "doc" ? `<p class="sub" style="margin:8px 0 0">${guideToggle}</p>` : ""}
+        </section>`}
         </div>
         <div class="pane" data-pane="notice" ${hid("notice")}>
         ${!c ? `<div class="banner"><div>The notice of findings is written from the checklist. Choose <b>For approval by</b> in Details first.</div></div>` : `
@@ -3849,7 +4006,9 @@ function openSR(seq) {
   const rs = root.querySelector("#dw-resub");
   if (rs) rs.onclick = () => { edit(seq, d => { d.status = "Ongoing Verification"; d.received = today(); d.statusDate = d.received; d.decided = ""; d.round = (d.round || 1) + 1;
     const [ans] = ansFor(d); Object.keys(ans).forEach(k => { if (ans[k] === "fail" || ans[k] === "missing") delete ans[k]; }); }); ui.step = null; toast("Round " + (s.round + 1) + ": the failed items are cleared for re-checking"); openSR(seq); };
-  root.querySelectorAll(".seg button").forEach(b => b.onclick = () => setAnswer(seq, b.dataset.key, b.dataset.v));
+  root.querySelectorAll(".seg button").forEach(b => b.onclick = () => { const k = b.dataset.key; setAnswer(seq, k, b.dataset.v);
+    if (ui.gMode === "doc" && b.closest(".cf-card")) { rerender(seq); const x = sr(seq), n = document.querySelector(`.cf-card [data-note="${k}"]`); // the card's counts follow the mark
+      if (n && ["fail", "missing"].includes(((x.ans || {})[x.route] || {})[k])) n.focus({ preventScroll: true }); } });
   root.querySelectorAll("[data-note]").forEach(inp => inp.oninput = () => { edit(seq, d => { const [, notes] = ansFor(d); notes[inp.dataset.note] = inp.value; }); refresh(seq); });
   root.querySelectorAll("[data-fx]").forEach(inp => inp.onchange = () => { const [di, key] = inp.dataset.fx.split("|"), v0 = inp.value.trim(), v = v0 === (inp.dataset.json || "").trim() ? "" : v0; // same as the JSON: nothing typed
     edit(seq, d => { d.vals = d.vals || {}; const r = d.vals[d.route] = d.vals[d.route] || {}, m = r[di] = r[di] || {};
@@ -3876,7 +4035,7 @@ function openSR(seq) {
   patBind(root, seq);
   root.querySelectorAll("[data-fxmark]").forEach(b => b.onclick = () => { // unanswered Auto items only; answers already given are kept
     const di = +b.dataset.fxmark, cur = sr(seq), D = fxDocs(seq), E = fxEngine(cur), a0 = (cur.ans || {})[cur.route] || {}, todo = [];
-    CL[cur.route].guide[di].checks.forEach((t, j) => { const k = `g${di}.${j}`; if (a0[k] || checkType(cur.route, di, t) !== "auto") return;
+    CL[cur.route].guide[di].checks.forEach((t, j) => { const k = `g${di}.${j}`; if (a0[k] || checkType(cur.route, di, t) !== "auto" || goneCheck(cur.route, di, t)) return;
       const g = fxSuggest(cur, di, j, D, E); if (g) todo.push([k, g]); });
     if (!todo.length) { toast("Nothing to mark: no unanswered Auto item has data to compare yet."); return; }
     edit(seq, d => { const [ans, notes] = ansFor(d); todo.forEach(([k, g]) => { ans[k] = g.v; if (g.v === "fail" && g.note && !notes[k]) notes[k] = g.note; });
@@ -3884,7 +4043,7 @@ function openSR(seq) {
     toast(`${todo.length} Auto item${todo.length > 1 ? "s" : ""} marked from the data (${todo.filter(x => x[1].v === "fail").length} failed). Items with no data are left for you.`); rerender(seq); });
   root.querySelectorAll("[data-passall]").forEach(b => b.onclick = () => {
     const di = +b.dataset.passall;
-    edit(seq, d => { const [ans] = ansFor(d); CL[d.route].guide[di].checks.forEach((t, i) => { const k = `g${di}.${i}`; if (!ans[k]) ans[k] = COND.test(t) ? "na" : "pass"; }); });
+    edit(seq, d => { const [ans] = ansFor(d); CL[d.route].guide[di].checks.forEach((t, i) => { const k = `g${di}.${i}`; if (!ans[k] && !goneCheck(d.route, di, t)) ans[k] = COND.test(t) ? "na" : "pass"; }); });
     rerender(seq);
   });
   const cp = root.querySelector("#dw-copy");
@@ -3895,6 +4054,28 @@ function openSR(seq) {
   if (co) co.onclick = () => { delete state.conflicts[seq]; save(); renderSyncbar(); openSR(seq); };
   const p = root.querySelector("#dw-primary");
   if (p) p.onclick = () => decide(seq);
+  // Document by document: each mark is saved with edit() and the card is drawn again (its counts and the Next label follow the marks).
+  const cSet = (k, v) => { let bad = false; edit(seq, d => { const [ans] = ansFor(d); ans[k] = ans[k] === v ? undefined : v; if (ans[k] === undefined) delete ans[k];
+      if (d.status === "Pending") d.status = "Ongoing Verification"; if (!d.verifier && state.me && state.me.role !== "admin") d.verifier = state.me.name; bad = ans[k] === "fail" || ans[k] === "missing"; });
+    rerender(seq); if (bad) { const n = document.querySelector(`.cf-card [data-note="${k}"]`); if (n) n.focus({ preventScroll: true }); } };
+  const cTop = () => { const el = document.querySelector(".cf-stops"); if (el) el.scrollIntoView({ block: "start" }); };
+  root.querySelectorAll("[data-cpres]").forEach(b => b.onclick = () => { const D = cDocs[ui.cPos[seq]]; if (D) cSet(D.dk, b.dataset.cpres); });
+  root.querySelectorAll("[data-cfail]").forEach(b => b.onclick = () => cSet(b.dataset.cfail, "fail"));
+  root.querySelectorAll("[data-cna]").forEach(b => b.onclick = () => cSet(b.dataset.cna, "na"));
+  root.querySelectorAll("[data-cq]").forEach(b => b.onclick = () => { const k = b.dataset.cq, q = b.dataset.qv; let nv = "";
+    edit(seq, d => { const [, notes] = ansFor(d), o = (notes[k] || "").trim(); notes[k] = nv = o ? (o.includes(q) ? o : o + "; " + q) : q; });
+    rerender(seq); const n = document.querySelector(`.cf-card [data-note="${k}"]`); if (n) { n.focus({ preventScroll: true }); n.setSelectionRange(nv.length, nv.length); } });
+  root.querySelectorAll("[data-cgo]").forEach(b => b.onclick = () => { ui.cPos[seq] = +b.dataset.cgo; rerender(seq); cTop(); });
+  root.querySelectorAll("[data-cnotice]").forEach(b => b.onclick = () => showStep("notice"));
+  root.querySelectorAll("[data-cnext]").forEach(b => b.onclick = () => { // the document is done: whatever is still unmarked gets its default
+    const ix = ui.cPos[seq], D = cDocs[ix]; if (!D) return;
+    const cur = sr(seq), a0 = (cur.ans || {})[cur.route] || {}, canD = canEdit(cur) && canAttach(cur), canC = canEdit(cur) && canCheck(cur), todo = [];
+    if (canD && !a0[D.dk]) todo.push([D.dk, "present", ""]);
+    if (canC && D.d && (a0[D.dk] || (canD ? "present" : "")) === "present") checkOrder(cur.route, D.di).forEach(j => { const t = D.d.checks[j], k = `g${D.di}.${j}`; if (a0[k]) return;
+      const g = cSug(D, j); todo.push([k, g ? g.v : COND.test(t) ? "na" : "pass", g && g.v === "fail" ? g.note || "" : ""]); });
+    if (todo.length) edit(seq, d => { const [ans, notes] = ansFor(d); todo.forEach(([k, v, n]) => { ans[k] = v; if (n && !(notes[k] || "").trim()) notes[k] = n; });
+      if (d.status === "Pending") d.status = "Ongoing Verification"; if (!d.verifier && state.me && state.me.role !== "admin") d.verifier = state.me.name; });
+    ui.cPos[seq] = ix + 1; rerender(seq); cTop(); });
   xcBind(seq, root);
   lbSectBind(seq, root);
   dmBind(root);
@@ -4012,7 +4193,7 @@ function refresh(seq) {
   document.getElementById("dw-coach").textContent = nextStep(s).text;
   const stn = (id, txt, cls) => { const el = document.getElementById("st-n-" + id); if (el) { el.textContent = txt; el.className = "n " + (cls || ""); } };
   { const part = kind => { const l = c ? keys.filter(k => k.kind === kind) : [], done = l.filter(k => a[k.key]).length; return [l.length ? `${done}/${l.length}` : "", l.length && done === l.length ? "ok" : ""]; };
-    stn("attach", ...part("doc")); stn("checks", ...part("check")); }
+    const all = c ? keys : [], done = all.filter(k => a[k.key]).length; stn("check", all.length ? `${done}/${all.length}` : "", all.length && done === all.length ? "ok" : ""); }
   stn("notice", c && t.fail ? String(t.fail) : "", "bad");
   stn("xc", docsFor(seq).length ? String(docsFor(seq).length) : "");
   const pill = document.getElementById("dw-status");
@@ -4025,8 +4206,9 @@ function refresh(seq) {
   const docs = keys.filter(k => k.kind === "doc"), checks = keys.filter(k => k.kind === "check");
   const cnt = list => { const done = list.filter(k => a[k.key]).length, bad = list.filter(k => ["fail", "missing"].includes(a[k.key])).length; return { done, bad, n: list.length }; };
   const dc = cnt(docs), cc = cnt(checks);
-  document.getElementById("dw-doc-count").textContent = `${dc.done}/${dc.n} marked${dc.bad ? ` · ${dc.bad} missing` : ""}`;
-  document.getElementById("dw-chk-count").textContent = `${cc.done}/${cc.n} checked${cc.bad ? ` · ${cc.bad} failed` : ""}`;
+  const dcEl = document.getElementById("dw-doc-count"), ccEl = document.getElementById("dw-chk-count"); // only in the Full list and One at a time views
+  if (dcEl) dcEl.textContent = `${dc.done}/${dc.n} marked${dc.bad ? ` · ${dc.bad} missing` : ""}`;
+  if (ccEl) ccEl.textContent = `${cc.done}/${cc.n} checked${cc.bad ? ` · ${cc.bad} failed` : ""}`;
   c.guide.forEach((d, di) => { const x = cnt(checks.filter(k => k.key.startsWith(`g${di}.`))); const el = document.getElementById("vc-" + di);
     if (!el) return; if (!x.n) { el.textContent = "skipped"; el.className = "count"; return; }
     el.textContent = x.bad ? `${x.bad} failed · ${x.done}/${x.n}` : `${x.done}/${x.n}`; el.className = "count" + (x.bad ? " has-fail" : x.done === x.n ? " done" : ""); });
@@ -4085,7 +4267,7 @@ function xcPlan(s, results) {
   const a = (s.ans || {})[s.route] || {}, fills = {}, differ = [], keys = {};
   allKeys(s.route).forEach(k => keys[k.key] = k);
   const auto = XC.plan(results, xcResolve(s.route)), FD = fxDocs(s.seq), FE = fxEngine(s);
-  (CL[s.route] ? CL[s.route].guide : []).forEach((g, di) => g.checks.forEach((t, j) => { if (!FX_ITEM[`${di}|${t}`] && !patOf(s, di, t)) return; // field items: same field on the other documents
+  (CL[s.route] ? CL[s.route].guide : []).forEach((g, di) => g.checks.forEach((t, j) => { if ((!FX_ITEM[`${di}|${t}`] && !patOf(s, di, t)) || goneCheck(s.route, di, t)) return; // field items: same field on the other documents
     const x = fxSuggest(s, di, j, FD, FE); if (x) auto[`g${di}.${j}`] = { v: x.v, note: x.note }; }));
   [...new Set(docsFor(s.seq).map(d => d.doc_type))].forEach(t => { const k = xcDocRow(s.route, t); if (k && !auto[k]) auto[k] = { v: "present", note: "" }; });
   Object.keys(auto).forEach(k => { const x = auto[k], cur = a[k], kk = keys[k]; if (!kk) return;
@@ -4649,7 +4831,7 @@ function gdFocus(root) {
   if (st && window.ResizeObserver && !st._gdRo) { let t = 0; st._gdRo = new ResizeObserver(() => { cancelAnimationFrame(t); t = requestAnimationFrame(draw); }); st._gdRo.observe(st); }
 }
 function gdSay(seq) {
-  if (!ui.gVoice || ui.step !== "checks" || ui.gMode !== "guided" || !window.speechSynthesis) return;
+  if (!ui.gVoice || ui.step !== "check" || ui.gMode !== "guided" || !window.speechSynthesis) return;
   const id = seq + "|" + ui.gPos[seq]; if (ui.gSpoken === id) return; ui.gSpoken = id;
   const g = document.querySelector(".gd"); if (!g) return;
   const fin = g.querySelector(".gd-finish h3"), t = g.querySelector(".gd-title"), how = g.querySelector(".gd-how:not(.none)"), num = g.querySelector(".gd-num");
@@ -4657,7 +4839,7 @@ function gdSay(seq) {
   try { window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(text)); } catch (e) {}
 }
 function gdBind(root, seq) {
-  root.querySelectorAll("[data-gmode]").forEach(b => b.onclick = () => { ui.gMode = b.dataset.gmode; try { localStorage.setItem(STORE + "-gmode", ui.gMode); } catch (e) {} gdHush(); rerender(seq); });
+  root.querySelectorAll("[data-gmode]").forEach(b => b.onclick = () => { ui.gMode = b.dataset.gmode; try { localStorage.setItem(STORE + "-gmode2", ui.gMode); } catch (e) {} gdHush(); rerender(seq); });
   root.querySelectorAll("[data-gvoice]").forEach(b => b.onclick = () => { ui.gVoice = !ui.gVoice; try { localStorage.setItem(STORE + "-gvoice", ui.gVoice ? "1" : "0"); } catch (e) {} gdHush(); rerender(seq); });
   const g = root.querySelector(".gd"); if (!g) return;
   g.querySelectorAll("[data-gto]").forEach(b => b.onclick = () => { if (b.hasAttribute("data-gback")) ui.gBack = null; gdGo(seq, +b.dataset.gto); });
@@ -4667,7 +4849,7 @@ function gdBind(root, seq) {
   g.querySelectorAll(".gd-answer .seg button").forEach(b => b.addEventListener("click", () => {
     const ix = ui.gPos[seq], key = b.dataset.key, s = sr(seq), v = ((s.ans || {})[s.route] || {})[key];
     const nbtn = document.querySelector(`.gd-answer .seg button[data-key="${key}"][data-v="${b.dataset.v}"]`); if (nbtn) nbtn.classList.add("pop");
-    if (v === "pass" || v === "na") setTimeout(() => { if (ui.open === seq && ui.step === "checks" && ui.gMode === "guided" && ui.gPos[seq] === ix) gdGo(seq, ix + 1); }, 480);
+    if (v === "pass" || v === "na") setTimeout(() => { if (ui.open === seq && ui.step === "check" && ui.gMode === "guided" && ui.gPos[seq] === ix) gdGo(seq, ix + 1); }, 480);
   }));
   // A click on a spot of the model jumps to the check that looks at it (the next one, when several do).
   const sp = g.querySelector(".gd-split");
@@ -4675,10 +4857,10 @@ function gdBind(root, seq) {
     const s = sr(seq), m = dmModelFor(CL[s.route].guide[cur.di].doc); if (!m) return;
     const hits = cur.D.steps.filter(k => dmIds(m, gdCur.steps[k].t).includes(rg.dataset.rg)); if (!hits.length) return;
     const k = hits.find(k => k > ui.gPos[seq]) ?? hits[0]; if (k !== ui.gPos[seq]) gdGo(seq, k); });
-  if (ui.step === "checks") { gdFocus(root); gdSay(seq); }
+  if (ui.step === "check") { gdFocus(root); gdSay(seq); }
 }
 document.addEventListener("keydown", e => {
-  if (!ui.open || ui.step !== "checks" || ui.gMode !== "guided" || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!ui.open || ui.step !== "check" || ui.gMode !== "guided" || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target && e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
   const g = document.querySelector(".gd"); if (!g) return;
   const v = { p: "pass", f: "fail", n: "na" }[e.key.toLowerCase()];
