@@ -417,7 +417,7 @@ button.fx-chip { font: inherit; font-size: 12px; cursor: pointer; } button.fx-ch
 .fx-rows { display: grid; gap: 4px; max-width: 460px; } .fx-row { display: flex; gap: 6px; align-items: center; } .fx-rn { width: 18px; text-align: right; font-size: 11.5px; color: var(--muted); }
 .fx-rows .fx-add { justify-self: start; }
 .fx-td { max-width: 520px; font-family: var(--mono, ui-monospace, Consolas, monospace); font-size: 12.5px; resize: vertical; }
-.fx-e2c { margin-top: 6px; } .fx-tdwrap { overflow-x: auto; } .fx-tdv { max-width: 640px; } .fx-tdv th { text-align: left; font-size: 11.5px; font-weight: 500; color: var(--muted); padding: 3px 6px; border-bottom: 1px solid var(--line); }
+.fx-e2c { margin-top: 6px; } .fx-dec { display: block; margin-top: 4px; font-size: 12.5px; font-variant-numeric: tabular-nums; } .fx-dec:empty { display: none; } .fx-tdwrap { overflow-x: auto; } .fx-tdv { max-width: 640px; } .fx-tdv th { text-align: left; font-size: 11.5px; font-weight: 500; color: var(--muted); padding: 3px 6px; border-bottom: 1px solid var(--line); }
 .fx-tdv td.num { text-align: right; font-variant-numeric: tabular-nums; } .fx-tdv td.mk { width: auto; white-space: nowrap; } .fx-tdv td.mk.ok { color: var(--pass); } .fx-tdv td.mk.bad, .fx-tdv td.bad { color: var(--fail); }
 .fx-res { font-weight: 500; } .fx-res.pass { color: var(--pass); } .fx-res.fail { color: var(--fail); }
 /* Document models in the Document checks tab (2026-11-22): model left, checks and data right; the glow moves to the field.
@@ -1471,6 +1471,8 @@ const FX_E2C_DIR = { 9: ["N", "E"], 7: ["N", "W"], 3: ["S", "E"], 1: ["S", "W"],
 const fxE2C = row => { const m = String(row).trim().match(/^(?:(\d+\s*-\s*\d+)\s+)?([1-46-9])\s+(\d{1,4}(?:\.\d+)?)\s+(\d+(?:\.\d+)?)$/); if (!m) return null;
   const dr = FX_E2C_DIR[m[2]], v = +m[3], min = dr[2] !== undefined ? dr[2] : Math.floor(v / 100) * 60 + (v % 100);
   return { lab: m[1] ? m[1].replace(/\s/g, "") : "", b: { ns: dr[0], ew: dr[1], min }, d: /\./.test(m[4]) ? +m[4] : +m[4] / 100, e2c: true }; };
+const fxTieDec = v => { v = String(v ?? "").trim(); if (!v) return ""; const p = fxTieParse(v);
+  return p ? `Reads as ${fxFmtB(p.b)}, ${p.d.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m` : "Not read: type direction DDMM distance, e.g. 9 4530 123456"; };
 const fxBrgDist = row => { const t = String(row).trim(), lm = t.match(/^(\d+\s*-\s*\d+)\s+/), r = lm ? t.slice(lm[0].length) : t;
   const u = r.replace(/\(.*?\)/g, " ").toUpperCase().replace(/DEG\.?/g, "°"), m = u.match(/[NS][^A-Z]*[EW]/); if (!m) return null;
   const b = XC._.bearing(m[0]), n = u.slice(m.index + m[0].length).replace(/,/g, "").match(/\d+(?:\.\d+)?/);
@@ -1573,6 +1575,7 @@ const FX_ITEM = {};
  [7, { "Registered owner's name": "owner", "Lot No.": "lot", "Area": "area" }]
 ].forEach(([di, m]) => Object.keys(m).forEach(t => { FX_ITEM[`${di}|${t}`] = m[t]; }));
 // Several fields under one item (2026-12-04, user): the reference LDC/LDS gets its tie point, tie line and TD typed in (TD in E2C form).
+FX_ITEM["1|Registered owner, et al."] = ["owner", "owners"]; // title 1.3 (2026-12-05, user): lead name with ET. AL. and the co-owners typed together
 FX_ITEM["1|Tie line"] = ["tiePt", "tie"]; // title: which monument (BLLM ...) with optional N, E, then the tie line
 FX_ITEM["4|Ref. LDC/LDS: check coordinates and Technical Description"] = ["tiePt", "tie", "td"];
 FX_ITEM["0|Boundary technical description"] = ["tiePt", "tie", "td"]; FX_ITEM["3|Bearing / Distance"] = "td"; FX_ITEM["3|Reference tie point"] = ["tiePt", "tie"];
@@ -1704,12 +1707,14 @@ function fxBox(s, di, j, text, off, editable, D, E, key) {
   // Survey type is a dropdown (2026-12-04): SUBDIVISION or CONSOLIDATION-SUBDIVISION; an older typed value stays listed so it is not lost.
   const inpSel = fx && fx.kind === "stype" ? (() => { const cur = String(fx.here.v || "").trim(), opts = ["SUBDIVISION", "CONSOLIDATION-SUBDIVISION"], extra = cur && !opts.includes(cur.toUpperCase()) ? [cur] : [];
     return `<select class="fx-in" data-fx="${di}|${fx.key}" data-json="${esc(fx.jsonHere)}" ${editable && !off ? "" : "disabled"}><option value="" ${cur ? "" : "selected"}>Choose the kind of survey</option>${[...opts, ...extra].map(o => `<option value="${esc(o)}" ${cur.toUpperCase() === o.toUpperCase() ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`; })() : "";
-  if (fx) { const inp = inpSet || inpPt || inpSel || `<input class="fx-in" data-fx="${di}|${fx.key}" data-json="${esc(fx.jsonHere)}" ${editable && !off ? "" : "disabled"} value="${esc(fx.here.v)}" placeholder="${fx.kind === "tiept" ? "e.g. BLLM 1, Cad-000-D; N 1,000,000.000; E 500,000.000" : fx.kind === "decl" ? "e.g. 0°40' E" : fx.kind === "tie" ? "Bearing and distance, e.g. N 45° 30' E 1,234.56" : "Type the value on this document"}">`;
+  if (fx) { const inp = inpSet || inpPt || inpSel || `<input class="fx-in" data-fx="${di}|${fx.key}" data-json="${esc(fx.jsonHere)}" ${editable && !off ? "" : "disabled"} value="${esc(fx.here.v)}" placeholder="${fx.kind === "tiept" ? "e.g. BLLM 1, Cad-000-D; N 1,000,000.000; E 500,000.000" : fx.kind === "decl" ? "e.g. 0°40' E" : fx.kind === "tie" ? "E2C style: direction DDMM distance, e.g. 9 4530 123456" : "Type the value on this document"}"${fx.kind === "tie" ? " data-tie spellcheck=\"false\"" : ""}>`;
     const src = fx.here.from === "typed" ? (fx.jsonHere ? `Typed (the JSON says ${esc(fx.jsonHere)})` : "Typed") : fx.here.from === "JSON" ? "From the JSON. Type over it to correct it." : "";
     const rows = fx.shared ? fx.others.map(o => { const st = !o.v ? "—" : o.unr ? "unreadable" : !fx.here.v ? "" : fxSame(fx.kind, fx.here.v, o.v) ? "✓" : fxNear(fx.kind, fx.here.v, o.v) ? "≈" : "✗";
       const tag = o.di === "R" ? "span" : "button", sk = o.di === "R" ? "" : docSkip(s, o.di);
       return `<${tag} ${tag === "button" ? `type="button" data-fxgo="${o.di}|${fx.key}"` : ""} class="fx-chip ${st === "✗" ? "bad" : st === "✓" ? "ok" : st === "≈" ? "near" : "none"} ${sk && o.v ? "skip" : ""}" title="${esc(sk && o.v ? `The ${FX_DOCS[o.di]} is marked ${sk} in Attachments, but its data is loaded. Click to open Attachments.` : (o.v || "no value") + (tag === "button" ? " · open it on the " + FX_DOCS[o.di] : ""))}">${esc(FX_DOCS[o.di])} ${st === "—" ? "no value" : st}${st === "✗" || st === "≈" || st === "" || st === "unreadable" ? " " + esc(o.v) : ""}${sk && o.v ? ` <span class="sk">· attachment ${sk}</span>` : ""}</${tag}>`; }).join("") : "";
-    h += `<div class="fx-here"><label>${esc(fx.label)} on this document</label>${inp}${src ? `<span class="sub">${src}</span>` : ""}</div>`
+    // Tie line typed E2C style (2026-12-05, user: "in the tie line I want the input to be the format of E2C"): keys shown, typed value decoded live.
+    const tieHelp = fx.kind === "tie" ? `<span class="fx-dec" data-tiedec>${esc(fxTieDec(fx.here.v))}</span><span class="sub">E2C keys: direction 9 NE · 7 NW · 3 SE · 1 SW (8 N · 2 S · 6 E · 4 W), bearing DDMM, distance × 100 (or metres with a decimal point). "N 45° 30' E 1,234.56" also works.</span>` : "";
+    h += `<div class="fx-here"><label>${esc(fx.label)} on this document</label>${inp}${tieHelp}${src ? `<span class="sub">${src}</span>` : ""}</div>`
       + (rows ? `<div class="fx-chips">${rows}</div>` : "")
       + `<div class="fx-res ${fx.v}">${fx.v === "pass" ? "✓ " : fx.v === "fail" ? "✗ " : ""}${esc(fx.status)}</div>`; }
   if (eng.length) { const sym = { pass: "✓", fail: "✗", warn: "!" }, list = eng.slice(0, 6);
@@ -2106,7 +2111,8 @@ function patBind(root, seq) {
 // Group order inside a document: Auto first, then the items checked by hand; each keeps its key (g<doc>.<index>).
 // Then (2026-12-05, user: "the very first in the documents are tie line/tie point. next is the TD input. same with other docs like plan,
 // ldc, and reference LDC"): an item that holds the tie point or tie line comes first, then the item that holds the TD, then the rest.
-const checkRank = (di, t) => { const k = fxKeys(di, t); return k.includes("tiePt") || k.includes("tie") ? 0 : k.includes("td") ? 1 : 2; };
+// Title only (2026-12-05, user: "move the lead name with et. al. input and co-owners input to 1.3"): the owner items come next, after the TD.
+const checkRank = (di, t) => { const k = fxKeys(di, t); return k.includes("tiePt") || k.includes("tie") ? 0 : k.includes("td") ? 1 : di === 1 && (k.includes("owner") || k.includes("owners")) ? 2 : 3; };
 const checkOrder = (route, di) => { const g = CL[route].guide[di], auto = j => checkType(route, di, g.checks[j]) === "auto", js = g.checks.map((_, j) => j);
   return [...js.filter(auto), ...js.filter(j => !auto(j))].map((j, n) => [checkRank(di, g.checks[j]), n, j]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]); };
 
@@ -2233,7 +2239,7 @@ const DM_MODELS = [
       regions: [["entry2", "Entry No.", 6, 7.8, 40, 2.4, "Entry No. ____________", null],
         ["coowners", "Names of the co-owners (civil status, residence)", 6, 14.2, 86, 42, "1. JUAN DELA CRUZ\n    Married to ……\n    Filipino of legal age\n    Resident of ……\n2. PEDRO DELA CRUZ\n    Married to ……\n    Filipino of legal age\n    Resident of ……\n3. …\nx-x-x-nothing follows-x-x-x", "owners", "m"],
         ["nothing", "Later annotations (after \"nothing follows\")", 6, 57.2, 86, 7, "N O T H I N G   F O L L O W S\nSubsequent annotations shall be stored in electronic form in the PHILARIS.", null, "m c"]] }],
-    on: { "OCT / TCT No.": ["titleNo", "orig"], "Registered owner, et al.": ["owner", "awardee"], "Barangay": ["brgy"], "Municipality": ["mun"], "Province": ["prov"], "Island": ["island"],
+    on: { "OCT / TCT No.": ["titleNo", "orig"], "Registered owner, et al.": ["owner", "awardee", "coref", "coowners"], "Barangay": ["brgy"], "Municipality": ["mun"], "Province": ["prov"], "Island": ["island"],
       "Area": ["area", "areaA"], "Lot No.": ["lotA"], "Survey symbol (Surv. Sym.)": ["survA"], "Tie line": ["tie"], "Technical description (TD)": ["tie", "td", "areaA"], "Bearing": ["bearing"],
       "Date of survey": ["origDate"], "GE": ["geOrig"], "Co-owners": ["coref", "coowners"], "Declination": ["bearing"], "Check annotation": ["annot", "nothing", "entry2"],
       "Entries should conform with plan, otherwise certify on field notes cover": ["owner", "lotA", "areaA", "td"] } },
@@ -3849,6 +3855,7 @@ function openSR(seq) {
     edit(seq, d => { d.vals = d.vals || {}; const r = d.vals[d.route] = d.vals[d.route] || {}, m = r[di] = r[di] || {};
       if (v) m[key] = v; else delete m[key]; valsStore[seq] = JSON.parse(JSON.stringify(d.vals)); });
     saveVals(); rerender(seq); });
+  root.querySelectorAll("input[data-tie]").forEach(inp => inp.addEventListener("input", () => { const o = inp.parentElement.querySelector("[data-tiedec]"); if (o) o.textContent = fxTieDec(inp.value); }));
   // Co-owner rows (2026-12-04): rows are added and removed in place; the list is saved, "; "-joined, when the focus leaves it.
   root.querySelectorAll("[data-fxrows]").forEach(box => { const hid = box.querySelector("[data-fx]");
     const commit = () => { const v = [...box.querySelectorAll(".fx-ri")].map(x => x.value.trim()).filter(Boolean).join("; "); if (v === hid.value) return; hid.value = v; if (hid.onchange) hid.onchange(); };
