@@ -386,6 +386,11 @@ html.peek body::before, html.peek body::after { display: none !important; }
 .tr-wrap { overflow-x: auto; padding: 0 16px; } .tr-t { width: 100%; border-collapse: collapse; font-size: 13px; } .tr-t th, .tr-t td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; } .tr-t th { font-size: 12px; color: var(--muted); font-weight: 600; }
 .tr-t .r { text-align: right; } .tr-t tr.on td { background: var(--surface-2); } .tr-t .tr-ge { padding: 3px 6px; width: 160px; } .tr-ok { color: var(--pass); } .tr-bad { color: var(--fail); }
 .tr-sum { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 16px; } .tr-sum .btn { margin-left: auto; }
+/* Certification as to Award Limit (2026-12-06) */
+.al-q { flex: 1 1 320px; max-width: 460px; } .al-list { padding: 4px 16px 0; } .al-sr { border-top: 1px solid var(--line); padding: 8px 0 10px; } .al-sr h4 { margin: 4px 0 6px; font-size: 14px; } .al-sr h4 .sub { font-weight: 400; }
+.al-in { width: 100%; min-width: 180px; padding: 3px 6px; } .al-w { font-family: var(--mono, monospace); font-size: 12px; line-height: 1.6; min-width: 230px; } .al-w > div { white-space: nowrap; } .al-w .wl { display: inline-block; width: 52px; color: var(--muted); font-family: inherit; }
+.al-w span.ok { color: var(--pass); } .al-w span.punct { color: var(--warn, #b7791f); text-decoration: underline dotted; } .al-w span.diff { color: var(--fail); font-weight: 700; text-decoration: underline; }
+.al-oth { margin-top: 3px; font-size: 12px; } .al-lab { display: inline-block; padding: 0 6px; margin-right: 4px; border-radius: 4px; background: var(--fail-bg); color: var(--fail); font-weight: 600; } .al-np { color: var(--muted); } .al-notes { margin: 6px 0 0; padding-left: 20px; color: var(--fail); font-size: 13px; }
 /* Printed transmittals list and viewer (2026-12-05) */
 .tr-log { padding: 4px 0 12px; border-top: 1px solid var(--line); } .tr-log h3 { margin: 10px 16px 8px; font-size: 15px; } .tr-log h3 .sub { display: block; font-weight: 400; font-size: 12px; margin-top: 2px; }
 .tr-t tr.tr-void td { color: var(--muted); } .tr-t tr.tr-void td:nth-child(n+2):nth-child(-n+7) { text-decoration: line-through; }
@@ -853,6 +858,7 @@ details.cf-auto .checks { margin: 0 8px 8px; }
       <button class="tab" role="tab" data-view="checklists" aria-selected="false">Checklists</button>
       <button class="tab" role="tab" data-view="lacking" aria-selected="false">Lacking Documents</button>
       <button class="tab" role="tab" data-view="transmittal" aria-selected="false">Transmittal</button>
+      <button class="tab" role="tab" data-view="award" aria-selected="false">Award Limit</button>
       <button class="tab" role="tab" data-view="rurban" aria-selected="false">RURBAN Code</button>
       <button class="tab" role="tab" data-view="settings" aria-selected="false">Settings</button>
     </nav>
@@ -2968,6 +2974,7 @@ function render() {
   else if (ui.view === "checklists") renderChecklists();
   else if (ui.view === "rurban") renderRurban();
   else if (ui.view === "transmittal") renderTransmittal();
+  else if (ui.view === "award") renderAward();
   else if (ui.view === "lacking") renderLacking();
   else if (ui.view === "settings") renderSettings();
   else renderRegister();
@@ -3285,6 +3292,168 @@ function trViewer(snap, title, voided) { let box = document.getElementById("tr-v
   box.innerHTML = `<div class="tr-vbar"><b>${esc(title)}</b><span class="grow"></span><button class="btn small primary" data-v="print">Print</button><button class="btn small" data-v="close">Close</button></div><iframe title="${esc(title)}" srcdoc="${esc(trDoc([snap], true, voided))}"></iframe>`;
   document.body.appendChild(box); const back = document.activeElement, close = () => { box.remove(); document.removeEventListener("keydown", esc_); if (back && back.focus) back.focus(); }, esc_ = e => { if (e.key === "Escape") close(); };
   box.querySelector('[data-v="close"]').onclick = close; box.querySelector('[data-v="print"]').onclick = () => trPrint([snap], voided); document.addEventListener("keydown", esc_); box.querySelector('[data-v="close"]').focus(); }
+/* ---------- Certification as to Award Limit (2026-12-06, user: "add in the SR Verification Desk the award limit print like the
+   transmittal but the award limit will get the data from profile and title. the co owners and lead name from the title is primarily
+   be in the award limit but if their names are not in the profile then there should be a replacement name in the award limit").
+   One page per ticked SR, in the layout of the DARPO certification (dm/award.jpg).
+   Names: every title owner (1.3 lead name and co-owners, typed or from the JSON), in title order. Each one's lots and areas are the
+   carpable profile lots whose claimant is that name (spelling variants up to 2 letters count). A title owner with no profile lot is
+   replaced by the claimant of a carpable profile lot that no title owner holds, in profile order; the verifier can type another name.
+   Profile claimants left over go under "potential farmer-beneficiaries". Non-carpable lots (roads, timberland) are left out.
+   Replacement names are kept with the SR (vals[route]["7"]["al~repl"]) so they sync; the letter details stay on this PC. ---------- */
+const AL_STORE = STORE + "-award";
+const AL_DEF = { date: "", place: "Department of Agrarian Reform Masbate Provincial Office", sign: "NAME OF PARPO", pos: "OIC-PARPO II", copies: "2",
+  foot: "DAR Provincial Office of Masbate\nAranghita Rd., Provincial Subdv., Brgy. Nursery, Masbate City, 5400" };
+let alCfg = {}; try { alCfg = JSON.parse(localStorage.getItem(AL_STORE)) || {}; } catch (e) { alCfg = {}; }
+// The signatory defaults to the one typed for the transmittal, so it is typed once.
+const alGet = k => alCfg[k] !== undefined ? alCfg[k] : (k === "sign" || k === "pos") && trCfg[k] ? trCfg[k] : AL_DEF[k];
+const alSave = () => { try { localStorage.setItem(AL_STORE, JSON.stringify(alCfg)); } catch (e) {} };
+let alPick = {}; try { alPick = JSON.parse(localStorage.getItem(AL_STORE + "-pick")) || {}; } catch (e) { alPick = {}; }
+const alSavePick = () => { try { localStorage.setItem(AL_STORE + "-pick", JSON.stringify(alPick)); } catch (e) {} };
+const AL_DI = "7", AL_KEY = "al~repl";
+const alSame = (a, b) => !!a && !!b && (fxSame("name", a, b) || fxNear("name", a, b));
+/* Profile entry -> the name to print and any other names written with it (2026-12-06, user: print the profile name, "get what is
+   entered in the profile to check the word per word and if there's other names along with what pulled from the profile label them
+   clearly"). "JUAN DELA CRUZ / REPRESENTED BY PEDRO SANTOS" -> name "JUAN DELA CRUZ", others [{label: "Represented by", ...}].
+   Parts are split at "/", at "REPRESENTED BY" / "REP. BY" and at " AND " / "&"; only the first part is printed. */
+const AL_LABELS = [[/^REP(?:RESENTED|\.)?\s*BY[:\s]*/i, "Represented by"], [/^(?:C\/O|CARE OF)[:\s]*/i, "Care of"], [/^HEIRS?\s+OF[:\s]*/i, "Heirs of"],
+  [/^(?:SPOUSE|WIFE|HUSBAND|MARRIED TO)[:\s]*/i, "Spouse"], [/^(?:ATTY\.?-IN-FACT|ATTORNEY[- ]IN[- ]FACT|SPA)[:\s]*/i, "Attorney-in-fact"]];
+function alSplit(raw) {
+  const s = String(raw || "").replace(/\s+/g, " ").trim(), parts = [];
+  s.split(/\s*\/\s*/).forEach(p => p.split(/\s+(?=REP(?:RESENTED|\.)?\s*BY\b)/i).forEach(q => q.split(/\s+(?:AND|&)\s+/i).forEach((x, i) => parts.push({ x: x.trim(), also: i > 0 }))));
+  const list = parts.filter(p => p.x), first = list.shift() || { x: "" };
+  return { name: first.x, others: list.map(p => { const L = AL_LABELS.find(l => l[0].test(p.x)); return { label: L ? L[1] : p.also ? "Also named" : "Other name", name: L ? p.x.replace(L[0], "").trim() : p.x }; }) }; }
+const alClean = n => alSplit(n).name;
+// Word by word: the title name against the profile name. Words equal letter for letter are "ok"; equal but for punctuation ("JR." / "JR")
+// are "punct"; the rest are "diff" (a word in one name and not the other, or spelled differently). -> {same, punct, diff, t: [...], p: [...]}
+function alWords(title, prof) {
+  const T = String(title || "").toUpperCase().trim().split(/\s+/).filter(Boolean), P = String(prof || "").toUpperCase().trim().split(/\s+/).filter(Boolean);
+  const k = w => w.replace(/[^A-Z0-9Ñ]/g, ""), m = T.length, n = P.length, L = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+  for (let i = m - 1; i >= 0; i--) for (let j = n - 1; j >= 0; j--) L[i][j] = k(T[i]) && k(T[i]) === k(P[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const t = T.map(w => ({ w, st: "diff" })), p = P.map(w => ({ w, st: "diff" }));
+  for (let i = 0, j = 0; i < m && j < n;) { if (k(T[i]) && k(T[i]) === k(P[j])) { const st = T[i] === P[j] ? "ok" : "punct"; t[i].st = p[j].st = st; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
+  const diff = t.filter(x => x.st === "diff").length + p.filter(x => x.st === "diff").length, punct = t.filter(x => x.st === "punct").length;
+  return { same: !diff && !punct, punct, diff, t, p }; }
+const alCarp = r => r.status ? !/non/i.test(r.status) : !NONCARP_RX.test(r.use || "");
+const alNk = n => fxNorm("name", n);
+// Lots kept for a beneficiary still to be named ("FOR FB IDENTIFICATION", "TO BE IDENTIFIED"): potential farmer-beneficiaries, never a replacement.
+const alFb = n => /IDENTIF/.test(String(n || "").toUpperCase().replace(/[^A-Z]/g, ""));
+// -> { owners, lots, rows: [{name, lot, ha, kind: "title"|"repl"|"typed"|"profile", of}], pfb: [{name, lot, ha}], notes: [], total }
+function alData(s) {
+  const D = fxDocs(s.seq), pick = (key, di) => (fxValues(s, key, D).find(x => String(x.di) === di) || { v: "" }).v;
+  const owners = fxSet(pick("owners", "1")).list, carp = lotsParse(pick("lots", "5")).filter(r => r.claimant && alCarp(r)), lots = carp.filter(r => !alFb(r.claimant)), fb = carp.filter(r => alFb(r.claimant));
+  let repl = {}; try { repl = JSON.parse(vget(s, AL_DI, AL_KEY) || "{}") || {}; } catch (e) { repl = {}; }
+  const used = new Set(), take = name => lots.filter((r, i) => !used.has(i) && alSame(name, alClean(r.claimant)) && (used.add(i), true));
+  const own = owners.map(n => ({ name: n, lots: take(n) }));
+  // Profile claimants that no title owner holds, one entry per person, in profile order
+  const free = []; lots.forEach((r, i) => { if (used.has(i)) return; const nm = alClean(r.claimant), f = free.find(x => alSame(x.name, nm));
+    if (f) f.lots.push(r); else free.push({ name: nm, lots: [r] }); });
+  // Printed name = the profile entry's name (2026-12-06, user); raw keeps the whole entry for the word check and the other names.
+  const rows = [], notes = [], ha = r => isNaN(r.area) ? NaN : r.area / 10000;
+  own.forEach(o => {
+    if (o.lots.length) { o.lots.forEach(r => rows.push({ name: alClean(r.claimant), raw: r.claimant, title: o.name, lot: r.lot, ha: ha(r), kind: "title" })); return; }
+    const typed = String(repl[alNk(o.name)] || "").trim();
+    // A typed name takes that claimant's lots when it is on the profile, otherwise the next free lot (the typed name is printed).
+    let f = (typed && free.find(x => alSame(x.name, typed))) || free[0];
+    if (f) { free.splice(free.indexOf(f), 1); f.lots.forEach(r => rows.push({ name: typed || alClean(r.claimant), raw: r.claimant, lot: r.lot, ha: ha(r), kind: typed && !alSame(typed, f.name) ? "typed" : "repl", of: o.name, held: f.name })); }
+    else if (typed) { rows.push({ name: typed, lot: "", ha: NaN, kind: "typed", of: o.name }); notes.push(`${typed} (for ${o.name}) has no lot on the profile: lot and area are blank`); }
+    else { rows.push({ name: o.name, lot: "", ha: NaN, kind: "none", of: o.name }); notes.push(`${o.name} is not on the profile and no profile claimant is left to replace them: type a replacement name`); } });
+  if (!owners.length) { free.splice(0).forEach(f => f.lots.forEach(r => rows.push({ name: alClean(r.claimant), raw: r.claimant, lot: r.lot, ha: ha(r), kind: "profile" }))); if (rows.length) notes.push("No title owners entered (1.3): the profile claimants are printed"); }
+  const pfb = []; free.forEach(f => f.lots.forEach(r => pfb.push({ name: alClean(r.claimant), raw: r.claimant, lot: r.lot, ha: ha(r) }))); fb.forEach(r => pfb.push({ name: "FOR FB IDENTIFICATION", raw: r.claimant, lot: r.lot, ha: ha(r) }));
+  const lim = 3, per = {}; rows.forEach(r => { if (!isNaN(r.ha)) per[alNk(r.name)] = (per[alNk(r.name)] || { n: r.name, t: 0 }), per[alNk(r.name)].t += r.ha; });
+  Object.values(per).filter(p => p.t > lim + 1e-9).forEach(p => notes.push(`${p.n}: ${p.t.toFixed(4)} has., over the award limit of 3 hectares`));
+  rows.filter(r => r.kind === "title").forEach(r => { const w = alWords(r.title, r.name); if (w.diff) notes.push(`Lot ${r.lot}: profile name "${r.name}" is not word for word the title name "${r.title}"`); });
+  rows.concat(pfb).forEach(r => { const o = alSplit(r.raw).others; if (o.length) notes.push(`Lot ${r.lot}: the profile entry also names ${o.map(x => `${x.label.toLowerCase()} ${x.name}`).join("; ")} (not printed)`); });
+  if (!carp.length) notes.push("No carpable profile lots (5): lot and area are blank");
+  const total = rows.reduce((t, r) => t + (isNaN(r.ha) ? 0 : r.ha), 0);
+  return { owners, lots: carp, own, rows, pfb, notes, total, repl }; }
+const alCands = () => allSRs().filter(Boolean).map(s => ({ s, a: alData(s) })).filter(x => x.a.owners.length || x.a.lots.length);
+const alSnap = (s, a) => ({ seq: String(s.seq), title: String(s.title || ""), date: alGet("date"), rows: a.rows, pfb: a.pfb, total: a.total,
+  cfg: Object.fromEntries(["place", "sign", "pos", "foot"].map(k => [k, alGet(k)])) });
+const alOrd = d => { const n = +d, t = n % 100; return n + (t >= 11 && t <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"); };
+function alPage(P) {
+  const C = Object.assign({}, AL_DEF, P.cfg || {}), lines = t => esc(t).split("\n"), haT = h => isNaN(h) ? "" : h.toFixed(4);
+  const d = isIso(P.date) ? new Date(P.date + "T00:00:00") : null, yr = d ? d.getFullYear() : new Date().getFullYear();
+  const day = d ? `<u>&nbsp;${alOrd(d.getDate())}&nbsp;</u>` : "<u>" + "&nbsp;".repeat(10) + "</u>", mon = d ? `<u>&nbsp;${d.toLocaleDateString("en-US", { month: "long" })}&nbsp;</u>` : "<u>" + "&nbsp;".repeat(24) + "</u>";
+  const pad = (list, n) => list.concat(Array(Math.max(0, n - list.length)).fill(null));
+  const row = r => r ? `<tr><td>${esc(r.name)}</td><td class="c">${esc(r.lot)}</td><td class="c">${haT(r.ha)}</td></tr>` : `<tr><td>&nbsp;</td><td></td><td></td></tr>`;
+  return `<section class="cert">
+  <header><div class="ll"><img src="${TR_LOGOS.dar}" alt="DAR"></div><div class="hd"><div class="rp">REPUBLIC OF THE PHILIPPINES</div><div class="dp">DEPARTMENT OF AGRARIAN REFORM</div><div class="tg">Tunay na Pagbabago sa Repormang Agraryo</div></div><div class="rl"><img src="${TR_LOGOS.bp}" alt="Bagong Pilipinas"><img src="${TR_LOGOS.iso}" alt="ISO 9001:2015 certified"></div></header>
+  <h1>C E R T I F I C A T I O N</h1>
+  <p>TO WHOM IT MAY CONCERN:</p>
+  ${(P.pfb || []).length ? `<p class="ind">THIS IS TO CERTIFY THAT based on EP/CLOA and survey database, the area awarded to the following Agrarian Reform Beneficiaries (ARBs) does not exceed the award limit of three (3) hectares, to wit:</p>
+  <table><thead><tr><th class="w1">Name of Agrarian Reform Beneficiary</th><th class="w2">Lot No.</th><th class="w3">Area (has.)</th></tr></thead>
+  <tbody>${pad(P.rows || [], 7).map(row).join("")}<tr class="tot"><td><b>Total</b></td><td></td><td class="c"><b>${(P.rows || []).length ? P.total.toFixed(4) : ""}</b></td></tr></tbody></table>
+  <p class="ind">This further certifies that the area to be awarded to the hereunder potential farmer-beneficiary/ies will not exceed the award limit of three (3) hectares, to wit:</p>
+  <table><thead><tr><th class="w1">Name of Potential Farmer-Beneficiary</th><th class="w2">Lot No.</th><th class="w3">Area (has.)</th></tr></thead>
+  <tbody>${pad(P.pfb || [], 1).map(row).join("")}</tbody></table>`
+  /* No potential farmer-beneficiaries (2026-12-06, user, with a sample: "if the lower part has no name use this other form"): ARBs only,
+     wording of that form (no "survey database"), full-width table with only the ARB rows, left-aligned, capital headers. */
+  : `<p class="ind">THIS IS TO CERTIFY that based on EP/CLOA the area awarded to the following agrarian reform beneficiaries (ARBs) does not exceed to the award limit of three hectares (3), to wit:</p>
+  <table class="arb"><thead><tr><th class="w1">NAME OF AGRARIAN REFORM BENEFICIARIES</th><th class="w2">LOT NO.</th><th class="w3">AREA(HECTARES)</th></tr></thead>
+  <tbody>${pad(P.rows || [], 1).map(r => r ? `<tr><td>${esc(r.name)}</td><td>${esc(r.lot)}</td><td>${haT(r.ha)}</td></tr>` : `<tr><td>&nbsp;</td><td></td><td></td></tr>`).join("")}<tr><td>TOTAL</td><td></td><td><b>${(P.rows || []).length ? P.total.toFixed(4) : ""}</b></td></tr></tbody></table>`}
+  <p class="ind iss">Issued this ${day} day of ${mon}, <b>${yr}</b> at <b>${esc(C.place)}</b>.</p>
+  <p class="sg"><b>${esc(C.sign)}</b>${lines(C.pos).map(x => "<br>" + x).join("")}</p>
+  <footer>${lines(C.foot).map((x, i) => i ? x : `<b>${x}</b>`).join("<br>")}</footer></section>`; }
+const AL_CSS = `@page { size: A4; margin: 12mm 16mm; } body { margin: 0; font: 11.5pt Verdana, Geneva, sans-serif; color: #000; background: #fff; }
+.cert { max-width: 178mm; min-height: 268mm; margin: 0 auto; position: relative; page-break-after: always; } .cert:last-child { page-break-after: auto; }
+header { display: grid; grid-template-columns: 70px 1fr 120px; align-items: center; gap: 8px; margin-bottom: 14px; } .ll img { height: 62px; } .rl { display: flex; gap: 6px; justify-content: flex-end; } .rl img { height: 54px; }
+.hd { font-family: Arial, Helvetica, sans-serif; } .rp { font-size: 11pt; } .dp { font-weight: 700; font-size: 15pt; white-space: nowrap; } .tg { font-size: 10pt; }
+h1 { text-align: center; font: 700 12pt Arial, sans-serif; margin: 16px 0 18px; } p { margin: 0 0 14px; line-height: 1.75; text-align: justify; } .ind { text-indent: 3em; }
+table { width: 80%; margin: 18px auto 22px; border-collapse: collapse; font-size: 11pt; } th, td { border: 1px solid #000; padding: 3px 8px; height: 1.6em; } th { font-weight: 700; text-align: center; line-height: 1.15; }
+.w1 { width: 49%; } .w2 { width: 23%; } .w3 { width: 28%; } table.arb { width: 100%; margin: 26px 0 40px; font-size: 11.5pt; } table.arb th { text-align: left; vertical-align: top; } table.arb .w1 { width: 54%; } table.arb .w2 { width: 19%; } table.arb .w3 { width: 27%; } td.c { text-align: center; } .iss { margin-top: 28px; line-height: 1.4; }
+.sg { margin: 54px 0 0 56%; text-align: center; font-family: Arial, sans-serif; line-height: 1.3; } .sg b { font-size: 12.5pt; }
+footer { position: absolute; left: 0; right: 0; bottom: 0; border-top: 2px solid #777; padding-top: 3px; font: 8.5pt Arial, sans-serif; color: #444; }`;
+const alDoc = (snaps, prev) => { const n = Math.max(1, Math.min(5, parseInt(alGet("copies"), 10) || 1)), pages = snaps.flatMap(P => Array(prev ? 1 : n).fill(P));
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Certification as to Award Limit</title><style>${AL_CSS}${prev ? " body { background: #e9ece8; padding: 12px 0; } .cert { background: #fff; padding: 12mm 14mm; margin: 0 auto 12px; box-shadow: 0 1px 4px rgba(0,0,0,.25); box-sizing: content-box; } footer { left: 14mm; right: 14mm; bottom: 12mm; }" : ""}</style></head><body>${pages.map(alPage).join("")}</body></html>`; };
+function alPrint(snaps) { const w = window.open("", "_blank"); if (!w) { toast("The print window was blocked. Allow pop-ups for this page."); return false; }
+  w.document.write(alDoc(snaps, false)); w.document.close();
+  const go = () => { try { w.focus(); w.print(); } catch (e) {} }; if (w.document.readyState === "complete") setTimeout(go, 300); else w.onload = go; return true; }
+function alSetRepl(seq, owner, name) { const s = sr(seq); if (!s) return; let m = {}; try { m = JSON.parse(vget(s, AL_DI, AL_KEY) || "{}") || {}; } catch (e) { m = {}; }
+  if (name.trim()) m[alNk(owner)] = name.trim(); else delete m[alNk(owner)];
+  valSet(seq, AL_DI, AL_KEY, Object.keys(m).length ? JSON.stringify(m) : ""); }
+function renderAward() {
+  const q = (ui.alQ || "").trim().toUpperCase(), all = alCands();
+  const show = all.filter(x => alPick[x.s.seq] || !q || [x.s.seq, x.s.title, x.s.claimant, x.s.mun, x.s.darmo].some(v => String(v || "").toUpperCase().includes(q)));
+  const picked = all.filter(x => alPick[x.s.seq]);
+  const kindTag = r => r.kind === "title" ? '<span class="tr-ok">on the profile</span>' : r.kind === "repl" ? '<span class="pill">replacement from the profile</span>' : r.kind === "typed" ? (r.held ? `<span class="pill">typed; profile lot of ${esc(r.held)}</span>` : '<span class="tr-bad">typed, not on the profile</span>') : r.kind === "none" ? '<span class="tr-bad">not on the profile</span>' : r.kind === "pfb" ? '<span class="sub">profile, not on the title</span>' : '<span class="sub">profile</span>';
+  const fld = (k, l, ta, rows = 3) => `<div class="field"><label for="al-${k}">${l}</label>${ta ? `<textarea id="al-${k}" data-al="${k}" rows="${rows}">${esc(alGet(k))}</textarea>` : `<input id="al-${k}" data-al="${k}" ${k === "date" ? 'type="date"' : k === "copies" ? 'type="number" min="1" max="5"' : ""} value="${esc(alGet(k))}">`}</div>`;
+  // Word check of one profile name against its title name, and the other names written in the profile entry, labelled.
+  const wordHtml = (t, p) => { const w = alWords(t, p), seg = xs => xs.map(x => `<span class="${x.st}">${esc(x.w)}</span>`).join(" ");
+    return `<div class="al-w"><div><span class="wl">Title</span>${seg(w.t)}</div><div><span class="wl">Profile</span>${seg(w.p)}</div><div class="${w.diff ? "tr-bad" : w.punct ? "" : "tr-ok"}">${w.diff ? `${w.diff} word${w.diff > 1 ? "s" : ""} differ` : w.punct ? "Same words; punctuation differs" : "✓ Same word for word"}</div></div>`; };
+  const others = raw => alSplit(raw).others.map(x => `<div class="al-oth"><span class="al-lab">${esc(x.label)}</span>${esc(x.name)} <span class="al-np">(written in the profile entry, not printed)</span></div>`).join("");
+  const line = (owner, r, ctl) => `<tr><td>${owner}</td><td>${ctl || `<b>${esc(r.name)}</b>`}${r.raw && String(r.raw).trim() !== r.name ? `<div class="sub">Profile entry: ${esc(r.raw)}</div>` : ""}${others(r.raw)}</td>
+    <td>${r.kind === "title" ? wordHtml(r.title, r.name) : r.kind === "repl" || r.kind === "typed" ? '<span class="sub">Replacement: a different person, not compared with the title name</span>' : '<span class="sub">No title name to compare</span>'}</td>
+    <td>${esc(r.lot)}</td><td class="r num">${isNaN(r.ha) ? "" : r.ha.toFixed(4)}</td><td>${kindTag(r)}</td></tr>`;
+  const detail = ({ s, a }) => `<div class="al-sr"><h4>SR ${esc(s.seq)} <span class="sub">${esc(s.title)} · ${esc(s.claimant)}</span></h4>
+    <table class="tr-t"><thead><tr><th>Title owner (1.3)</th><th>Printed name (from the profile)</th><th>Word check</th><th>Lot No.</th><th class="r">Area (has.)</th><th>Source</th></tr></thead><tbody>
+    ${a.own.length ? a.own.map(o => { const rs = a.rows.filter(r => r.kind === "title" ? r.title === o.name : r.of === o.name); if (!rs.length) return "";
+      if (rs[0].kind === "title") return rs.map((r, i) => line(i ? "" : esc(o.name), r)).join("");
+      const ctl = `<input class="al-in" data-alrepl="${esc(s.seq)}" data-alown="${esc(o.name)}" aria-label="Replacement name for ${esc(o.name)}" value="${esc(a.repl[alNk(o.name)] || "")}" placeholder="${esc(rs[0].kind === "repl" ? rs[0].name : "Type the replacement name")}">`;
+      return rs.map((r, i) => line(i ? "" : esc(o.name), r, i ? '<span class="sub">same as above</span>' : ctl)).join(""); }).join("")
+      : a.rows.map(r => line('<span class="sub">none</span>', r)).join("")}
+    ${a.pfb.map(r => line('<span class="sub">potential farmer-beneficiary</span>', Object.assign({ kind: "pfb" }, r))).join("")}
+    <tr><td></td><td class="r"><b>Total</b></td><td></td><td></td><td class="r num"><b>${a.total.toFixed(4)}</b></td><td></td></tr></tbody></table>
+    ${a.notes.length ? `<ul class="al-notes">${a.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}</div>`;
+  view.innerHTML = `<div class="panel tr" style="max-width:1100px"><div class="panel-head"><h2>Certification as to Award Limit</h2><span class="sub">The ARBs are the title owners (1.3 lead name and co-owners); the printed name, lot and area come from the profile entry (5), and each name is checked word for word against the title. A title owner not on the profile is replaced by a profile claimant, or by a name you type. One page per ticked SR.</span></div>
+    <div class="tr-tools no-print"><input type="search" id="al-q" class="al-q" placeholder="Find an SR: Seq. No., CCLOA No., claimant, municipality" aria-label="Find an SR" value="${esc(ui.alQ || "")}"><button class="btn small" id="al-none">Untick all</button></div>
+    ${show.length ? `<div class="tr-wrap"><table class="tr-t"><thead><tr><th><span class="sr-t">Ticked</span></th><th>Seq. No.</th><th>CCLOA No.</th><th>Claimant</th><th>Municipality</th><th class="r">Names</th><th class="r">Area (has.)</th><th>Notes</th></tr></thead><tbody>
+      ${show.slice(0, 200).map(({ s, a }) => `<tr class="${alPick[s.seq] ? "on" : ""}"><td><input type="checkbox" data-als="${esc(s.seq)}" ${alPick[s.seq] ? "checked" : ""} aria-label="Include SR ${esc(s.seq)}"></td><td class="num"><button type="button" class="fx-go" data-alopen="${esc(s.seq)}" title="Open SR ${esc(s.seq)}">${esc(s.seq)}</button></td><td>${esc(s.title)}</td><td>${esc(s.claimant)}</td><td>${esc(s.mun || s.darmo)}</td><td class="r num">${a.rows.length}${a.rows.some(r => r.kind === "repl" || r.kind === "typed") ? ` <span class="pill" title="Title owners replaced by a profile claimant">${a.rows.filter(r => r.kind === "repl" || r.kind === "typed").length} repl.</span>` : ""}</td><td class="r num">${a.total ? a.total.toFixed(4) : ""}</td><td>${a.notes.length ? `<span class="tr-bad">${a.notes.length} to look at</span>` : '<span class="tr-ok">✓</span>'}</td></tr>`).join("")}</tbody></table>${show.length > 200 ? `<p class="sub">Showing 200 of ${show.length}. Type in Find to narrow the list.</p>` : ""}</div>`
+      : `<p class="sub" style="padding:0 16px">${all.length ? "No SR matches." : "No SR has title owners (1.3) or profile lots (5) yet. Load the SR's JSON or type them in the Check tab."}</p>`}
+    ${picked.length ? `<div class="al-list">${picked.map(detail).join("")}</div>` : ""}
+    <div class="tr-sum"><b>${picked.length}</b> ticked
+      <button class="btn primary" id="al-print" ${picked.length ? "" : "disabled"}>Print the certification${picked.length > 1 ? `s (${picked.length})` : ""}</button></div>
+    <details class="tr-cfg" ${alCfg.sign ? "" : "open"}><summary>Certification details (kept on this PC only)</summary><div class="tr-grid">${fld("date", "Date issued (leave blank to fill in by hand)")}${fld("copies", "Copies of each")}${fld("place", "Issued at")}${fld("sign", "Signatory")}${fld("pos", "Position (one line each)", true, 2)}${fld("foot", "Footer (office and address)", true, 2)}</div></details>
+    <div class="tr-prev">${picked.length ? `<iframe class="tr-frame" title="Preview of the certification" srcdoc="${esc(alDoc(picked.map(x => alSnap(x.s, x.a)), true))}"></iframe>` : '<p class="sub">Tick SRs to see the certification here.</p>'}</div></div>`;
+  const fr = view.querySelector(".tr-frame"); if (fr) fr.onload = () => { try { fr.style.height = (fr.contentDocument.documentElement.scrollHeight + 20) + "px"; } catch (e) {} };
+  const qi = view.querySelector("#al-q"); qi.oninput = () => { ui.alQ = qi.value; const at = qi.selectionStart; renderAward(); const n = view.querySelector("#al-q"); n.focus(); try { n.setSelectionRange(at, at); } catch (e) {} };
+  view.querySelectorAll("[data-als]").forEach(c => c.onchange = () => { if (c.checked) alPick[c.dataset.als] = true; else delete alPick[c.dataset.als]; alSavePick(); renderAward(); });
+  view.querySelectorAll("[data-alopen]").forEach(b => b.onclick = () => openSR(b.dataset.alopen));
+  view.querySelectorAll("[data-alrepl]").forEach(i => i.onchange = () => { alSetRepl(i.dataset.alrepl, i.dataset.alown, i.value); renderAward(); });
+  view.querySelectorAll("[data-al]").forEach(i => i.onchange = () => { alCfg[i.dataset.al] = i.value; alSave(); renderAward(); });
+  view.querySelector("#al-none").onclick = () => { alPick = {}; alSavePick(); renderAward(); };
+  view.querySelector("#al-print").onclick = () => { const snaps = picked.map(x => alSnap(x.s, x.a)); if (snaps.length) alPrint(snaps); };
+}
 function renderTransmittal() {
   trSent = trSentMap();
   const cands = trCands();
