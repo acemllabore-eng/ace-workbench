@@ -374,6 +374,9 @@ html.peek body::before, html.peek body::after { display: none !important; }
 .grp-label { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; padding: 10px 12px 4px; border-top: 1px solid var(--line); }
 .fx { margin: -2px 0 8px 42px; padding: 8px 10px; border-left: 3px solid var(--accent-bg); background: var(--surface-2); border-radius: 0 var(--radius) var(--radius) 0; display: grid; gap: 6px; font-size: 13px; min-width: 0; }
 .fx-here { display: grid; gap: 3px; } .fx-here label { font-size: 11.5px; color: var(--muted); }
+.fx-hist { margin-top: 2px; font-size: 12px; } .fx-hist summary { cursor: pointer; color: var(--muted); } .fx-hist .hist { margin-top: 4px; }
+.fx-ok { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 2px; } .fx-st { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; }
+.fx-st.ok { color: var(--pass); background: var(--pass-bg); } .fx-st.cor { color: var(--accent, #c9a227); background: rgba(201, 162, 39, .14); } .fx-st.un { color: var(--muted); background: rgba(127, 127, 127, .14); }
 .fx-in { border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius); padding: 5px 8px; min-width: 0; width: 100%; max-width: 420px; }
 .fx-tab { border-collapse: collapse; width: 100%; max-width: 520px; } .fx-tab td { padding: 3px 6px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; } .fx-tab td:first-child { color: var(--muted); white-space: nowrap; width: 1%; } .fx-tab .mk { width: 1%; text-align: center; font-weight: 600; }
 .fx-tab tr.ok .mk { color: var(--pass); } .fx-tab tr.bad td { color: var(--fail); }
@@ -1723,6 +1726,38 @@ function fxValues(s, key, D) { const f = FX_FIELDS[key], typed = ((s.vals || {})
     if (t !== undefined && String(t).trim() !== "") return { di, v: String(t).trim(), from: "typed", unr: false };
     const j = f.src[di](D, s); if (fxUnr(j)) return { di, v: fxStr(j), from: "JSON", unr: true };
     const v = fxStr(j); return { di, v, from: v ? "JSON" : "", unr: false }; }); }
+/* Per-field check of values from the JSON (2026-12-06, user: staff "will only check" the loaded values; checkers can correct them).
+   A field whose value came from the JSON is "unchecked" until the verifier marks it OK; the mark is the value they saw, kept in
+   vals[route][di]["ok~" + key] so it syncs with the SR, and lapses when the value changes. A typed value that differs from the JSON is
+   "corrected". A field with no JSON value and a typed one is "typed" (entered by hand). Unreadable values can be marked OK only when
+   the JSON gave a reading. */
+function fxState(s, di, key, D) { const f = FX_FIELDS[key]; if (!f || !f.src[di]) return null;
+  D = D || fxDocs(s.seq); const j = f.src[di](D, s), unr = fxUnr(j), jv = fxStr(j), here = fxValues(s, key, D).find(x => String(x.di) === String(di)) || { v: "" };
+  if (!unr && !jv) return here.v ? { st: "typed", v: here.v } : null;
+  if (here.from === "typed") return { st: "corrected", v: here.v, json: jv, unr };
+  const okv = vget(s, di, "ok~" + key);
+  return { st: okv !== undefined && okv === here.v && here.v !== "" ? "ok" : "unchecked", v: here.v, json: jv, unr }; }
+function fxOkCtl(s, di, key, editable, off, D) { const id = `${di}|${key}`, corr = `<div class="fx-corr" data-fxc="${id}">${fxCorrHtml(s, di, key)}</div>`;
+  return fxOkCtl1(s, di, key, editable, off, D) + corr; }
+/* Correction log (2026-12-06): the saved changes of one field, from SR DESK CORRECTIONS (read with the status history). */
+function fxCorrHtml(s, di, key) { const h = histCache[s.seq]; if (!h || !Array.isArray(h.corrections)) return "";
+  const list = h.corrections.filter(c => c.route === s.route && String(c.di) === String(di) && c.key === key); if (!list.length) return "";
+  const val = (v, c) => v ? `<b>${esc(clipText(v, 80))}</b>` : c.ocr ? `the JSON's reading (${esc(clipText(c.ocr, 60))})` : "<i>blank</i>";
+  return `<details class="fx-hist"><summary>Changes (${list.length})</summary><div class="hist">${list.slice().reverse().map(c =>
+    `<div class="hist-row"><span class="when">${fmtTime(c.at)}</span><span>${val(c.old, c)} &rarr; ${val(c["new"], c)}</span><span class="sub">by ${esc(c.by)}</span></div>`).join("")}</div></details>`; }
+function fxOkCtl1(s, di, key, editable, off, D) { const x = fxState(s, di, key, D); if (!x) return "";
+  const can = editable && !off, id = `${di}|${key}`;
+  if (x.st === "ok") return `<div class="fx-ok ok"><span class="fx-st ok">✓ Checked against the paper</span>${can ? `<button type="button" class="btn small link" data-fxundo="${id}">Undo</button>` : ""}</div>`;
+  if (x.st === "corrected") return `<div class="fx-ok cor"><span class="fx-st cor">Corrected</span><span class="sub">the JSON said ${esc(x.json || "nothing readable")}${x.unr ? " (marked unreadable)" : ""}</span></div>`;
+  if (x.st === "typed") return "";
+  return `<div class="fx-ok un"><span class="fx-st un">${x.unr ? "Unreadable in the scan: check on paper" : "Not checked yet"}</span>${can ? (x.v ? `<button type="button" class="btn small" data-fxok="${id}" title="The value matches the paper (Enter in the box does the same)">✓ OK</button>` : `<span class="sub">Type the value from the paper</span>`) : ""}</div>`; }
+// Every field from the JSON on this SR's documents (documents marked Missing or N/A left out): counts and the unchecked list.
+function fxTally(s, only) { const c = CL[s.route], out = { n: 0, ok: 0, cor: 0, un: 0 }; if (!c || !docsFor(s.seq).length) return out;
+  const D = fxDocs(s.seq), seen = new Set();
+  c.guide.forEach((g, di) => { if (docSkip(s, di) || (only !== undefined && only !== null && String(only) !== String(di))) return;
+    (g.checks || []).forEach(text => fxKeys(di, text).forEach(key => { const id = di + "|" + key; if (seen.has(id)) return; seen.add(id);
+      const x = fxState(s, di, key, D); if (!x || x.st === "typed") return; out.n++; out[x.st === "ok" ? "ok" : x.st === "corrected" ? "cor" : "un"]++; })); });
+  return out; }
 // Result for one Auto item on one document.
 function fxCheck(s, di, text, D, key) {
   key = key || fxKeys(di, text)[0]; if (!key) return null;
@@ -1771,7 +1806,7 @@ function fxBox(s, di, j, text, off, editable, D, E, key) {
   const fx = fxCheck(s, di, text, D, key), eng = (E || {})[`g${di}.${j}`] || [];
   if (!fx && !eng.length) return `<div class="fx"><span class="sub">${docsFor(s.seq).length ? "No result from the loaded JSON for this item: check it by hand." : "No data yet: load the documents' JSON in the Cross-check tab."}</span></div>`;
   let h = "";
-  if (fx && fx.kind === "td") return `<div class="fx">${fxTdBox(fx, off, editable, di)}${fxEngList(fx, eng)}</div>`;
+  if (fx && fx.kind === "td") return `<div class="fx">${fxTdBox(fx, off, editable, di)}${fxOkCtl(s, di, fx.key, editable, off, D)}${fxEngList(fx, eng)}</div>`;
   if (fx && fx.kind === "set") { const ro = !(editable && !off), names = fx.here.v ? String(fx.here.v).split(/;/).map(x => x.trim()).filter(Boolean) : [];
     const row = (n, i) => `<div class="fx-row"><span class="fx-rn">${i + 1}</span><input class="fx-in fx-ri" ${ro ? "disabled" : ""} value="${esc(n)}" placeholder="Name of the co-owner">${ro ? "" : `<button type="button" class="btn small fx-del" title="Remove this row">✕</button>`}</div>`;
     var inpSet = `<div class="fx-rows" data-fxrows>${(names.length ? names : [""]).map(row).join("")}${ro ? "" : `<button type="button" class="btn small fx-add">+ Add row</button>`}`
@@ -1791,7 +1826,7 @@ function fxBox(s, di, j, text, off, editable, D, E, key) {
       return `<${tag} ${tag === "button" ? `type="button" data-fxgo="${o.di}|${fx.key}"` : ""} class="fx-chip ${st === "✗" ? "bad" : st === "✓" ? "ok" : st === "≈" ? "near" : "none"} ${sk && o.v ? "skip" : ""}" title="${esc(sk && o.v ? `The ${FX_DOCS[o.di]} is marked ${sk} in Attachments, but its data is loaded. Click to open Attachments.` : (o.v || "no value") + (tag === "button" ? " · open it on the " + FX_DOCS[o.di] : ""))}">${esc(FX_DOCS[o.di])} ${st === "—" ? "no value" : st}${st === "✗" || st === "≈" || st === "" || st === "unreadable" ? " " + esc(o.v) : ""}${sk && o.v ? ` <span class="sk">· attachment ${sk}</span>` : ""}</${tag}>`; }).join("") : "";
     // Tie line typed E2C style (2026-12-05, user: "in the tie line I want the input to be the format of E2C"): keys shown, typed value decoded live.
     const tieHelp = fx.kind === "tie" ? `<span class="fx-dec" data-tiedec>${esc(fxTieDec(fx.here.v))}</span><span class="sub">E2C keys: direction 9 NE · 7 NW · 3 SE · 1 SW (8 N · 2 S · 6 E · 4 W), bearing DDMM, distance × 100 (or metres with a decimal point). "N 45° 30' E 1,234.56" also works.</span>` : "";
-    h += `<div class="fx-here"><label>${esc(fx.label)} on this document</label>${inp}${tieHelp}${src ? `<span class="sub">${src}</span>` : ""}</div>`
+    h += `<div class="fx-here"><label>${esc(fx.label)} on this document</label>${inp}${tieHelp}${src ? `<span class="sub">${src}</span>` : ""}${fxOkCtl(s, di, fx.key, editable, off, D)}</div>`
       + (rows ? `<div class="fx-chips">${rows}</div>` : "")
       + `<div class="fx-res ${fx.v}">${fx.v === "pass" ? "✓ " : fx.v === "fail" ? "✗ " : ""}${esc(fx.status)}</div>`; }
   if (eng.length) { const sym = { pass: "✓", fail: "✗", warn: "!" }, list = eng.slice(0, 6);
@@ -2835,8 +2870,16 @@ async function syncNow(opts = {}) {
       if (bad) toast(`${bad} change${bad > 1 ? "s were" : " was"} refused. Open the SR marked "Needs attention".`);
     }
     await trFlush(); // printed transmittals waiting on this PC
+    try { await docFlush(); } catch (e) { toast("Document files not shared: " + (e.message || e)); } // shared document files waiting on this PC
     const p = await api("GET", "pull");
     if (Array.isArray(p.transmittals)) { trLog = p.transmittals; trKeep(TR_LOG, trLog); } // a web app older than 2026-12-05 sends none: keep the copy
+    if (p.docs && typeof p.docs === "object") { docIdx = p.docs; // a web app older than 2026-12-06 sends none: files stay on the PC
+      // Files loaded on this PC before sharing existed (no record of a Sheet version): share them, or, if the Sheet already has files, ask.
+      Object.keys(docStore).filter(sq => docShared(sq) && !docMeta[sq] && docsFor(sq).length).forEach(sq => {
+        if (docIdx[sq]) docMeta[sq] = { v: 0, conflict: { record: docIdx[sq], error: "Loaded on this PC before sharing", at: new Date().toISOString() } };
+        else { docMeta[sq] = { v: 0 }; docQueue(sq); } });
+      saveDocMeta();
+      if (ui.open && docStale(ui.open)) docFetch(ui.open).then(ok => { if (ok && ui.open) rerender(ui.open); }); }
     state.me = p.me; state.register = p.register.filter(inBatch); state.sources = p.sources || []; state.registerBuilt = p.register_built || ""; state.verifiers = p.verifiers; state.pulledAt = p.server_time;
     state.records = {}; p.records.forEach(r => state.records[r.seq] = r);
     indexRegister();
@@ -3679,6 +3722,8 @@ function nextStep(s) {
   if (fd) return { step: "attach", row: fd.key, text: dLeft < docs.length ? `Attachments: ${dLeft} of ${docs.length} left to mark. Continue with: ${cut(fd.text)}.` : "Start with the attachments: mark each document Present, Missing or N/A." };
   const fc = chks.find(k => !a[k.key]), cLeft = chks.filter(k => !a[k.key]).length;
   if (fc) return { step: "checks", row: fc.key, text: cLeft < chks.length ? `Document checks: ${cLeft} of ${chks.length} left. Continue with: ${cut(fc.doc)}.` : "Attachments are marked. Now check the details inside each document." };
+  const fv = fxTally(s); // values from the JSON not yet marked OK or corrected (2026-12-06)
+  if (fv.un) return { step: ui.gMode === "doc" ? "check" : "checks", text: `Check ${fv.un} value${fv.un > 1 ? "s" : ""} from the JSON against the paper: press OK, or type the correct value.` };
   const noNote = keys.filter(k => ["fail", "missing"].includes(a[k.key]) && !(nt[k.key] || "").trim());
   if (noNote.length) return { step: noNote[0].kind === "doc" ? "attach" : "checks", note: noNote[0].key, text: `Write a note for ${noNote.length} finding${noNote.length > 1 ? "s" : ""}: what is wrong, with the figure or page.` };
   if (t.fail) return { step: "notice", text: `Read the notice of findings (${t.fail}), then press Return for compliance.` };
@@ -3801,7 +3846,7 @@ function openSR(seq) {
     if (checkType(s.route, D.di, D.d.checks[j]) === "auto") try { g = fxSuggest(s, D.di, j, FXD, FXE); } catch (e) { g = null; } return (cSugM[k] = g); };
   const cLive = D => !!D.d && canCheck(s) && !skipped(a, D.dk);
   const cJs = D => checkOrder(s.route, D.di); // the document's checks that count (retired ones left out)
-  const cOpen = D => !a[D.dk] || (cLive(D) && cJs(D).some(j => !a[`g${D.di}.${j}`]));
+  const cOpen = D => !a[D.dk] || (cLive(D) && (cJs(D).some(j => !a[`g${D.di}.${j}`]) || (D.di !== null && fxTally(s, D.di).un > 0))); // JSON values not checked keep it open (2026-12-06)
   const cFails = D => (a[D.dk] === "missing" ? 1 : 0) + (D.d && !skipped(a, D.dk) ? cJs(D).filter(j => a[`g${D.di}.${j}`] === "fail").length : 0);
   const cFind = () => activeKeys(s.route, a).filter(k => a[k.key] === "fail" || a[k.key] === "missing").map(k => { const ix = cDocIdx(s, k.key), D = cDocs[ix];
     return { key: k.key, kind: k.kind, ix, doc: D ? D.t : k.doc || k.text, text: k.kind === "doc" ? "Missing from the envelope" : k.text }; })
@@ -3839,8 +3884,8 @@ function openSR(seq) {
       const mdl = dmModelFor(D.d.doc), rgOf = t => mdl ? dmIds(mdl, t).join(" ") : "";
       let au = "";
       if (auto.length) { const st = auto.map(j => { const k = `g${D.di}.${j}`; if (a[k]) return a[k]; const g = cSug(D, j); return g ? g.v : "nodata"; });
-        const nBad = st.filter(x => x === "fail").length, nNo = st.filter(x => x === "nodata").length, nOk = auto.length - nBad - nNo;
-        au = `<details class="cf-auto" ${nBad || nNo ? "open" : ""}><summary>${nBad ? `<span class="cf-pill bad">${nBad} differ</span>` : ""}${nOk ? `<span class="cf-pill ok">${nOk} agree</span>` : ""}${nNo ? `<span class="cf-pill wait">${nNo} no data yet: check by eye or type the values</span>` : ""}<span><b>${auto.length}</b> checked by the data</span><span class="cf-chev">${nBad || nNo ? "" : "show"}</span></summary>
+        const nBad = st.filter(x => x === "fail").length, nNo = st.filter(x => x === "nodata").length, nOk = auto.length - nBad - nNo, nUn = fxTally(s, D.di).un; /* JSON values not yet OK'd keep it open (2026-12-06) */
+        au = `<details class="cf-auto" ${nBad || nNo || nUn ? "open" : ""}><summary>${nBad ? `<span class="cf-pill bad">${nBad} differ</span>` : ""}${nOk ? `<span class="cf-pill ok">${nOk} agree</span>` : ""}${nNo ? `<span class="cf-pill wait">${nNo} no data yet: check by eye or type the values</span>` : ""}${nUn ? `<span class="cf-pill wait">${nUn} value${nUn > 1 ? "s" : ""} to check against the paper</span>` : ""}<span><b>${auto.length}</b> checked by the data</span><span class="cf-chev">${nBad || nNo || nUn ? "" : "show"}</span></summary>
           <div class="checks">${auto.map((j, n) => { const t = D.d.checks[j], k = `g${D.di}.${j}`, g = a[k] ? null : cSug(D, j);
             return row(k, n + 1, t, "check", false, D.d.doc, "auto").replace('<div class="row', `<div data-rg="${rgOf(t)}" class="row`)
               + (g ? `<div class="cf-sug ${g.v}">The data says <b>${g.v === "fail" ? "Fail" : g.v === "pass" ? "Pass" : "N/A"}</b>${g.note ? ": " + esc(g.note) : ""}. Next marks it so.</div>` : "")
@@ -4012,8 +4057,24 @@ function openSR(seq) {
   root.querySelectorAll("[data-note]").forEach(inp => inp.oninput = () => { edit(seq, d => { const [, notes] = ansFor(d); notes[inp.dataset.note] = inp.value; }); refresh(seq); });
   root.querySelectorAll("[data-fx]").forEach(inp => inp.onchange = () => { const [di, key] = inp.dataset.fx.split("|"), v0 = inp.value.trim(), v = v0 === (inp.dataset.json || "").trim() ? "" : v0; // same as the JSON: nothing typed
     edit(seq, d => { d.vals = d.vals || {}; const r = d.vals[d.route] = d.vals[d.route] || {}, m = r[di] = r[di] || {};
+      /* correction log: what the JSON read, the document and the field, sent with the save (not kept in the record) */
+      const fj = d.fxj = d.fxj || {}, fr = fj[d.route] = fj[d.route] || {}; (fr[di] = fr[di] || {})[key] = { j: inp.dataset.json || "", d: FX_DOCS[di] || "", l: (FX_FIELDS[key] || {}).label || key };
       if (v) m[key] = v; else delete m[key]; valsStore[seq] = JSON.parse(JSON.stringify(d.vals)); });
     saveVals(); rerender(seq); });
+  // OK / Undo on a field from the JSON (2026-12-06). Enter in an unchanged box marks it OK and moves to the next unchecked field.
+  const fxMark = (id, on) => { const [di, key] = id.split("|"), x = fxState(sr(seq), di, key); if (!x) return false; if (on && (x.st !== "unchecked" || !x.v)) return false;
+    edit(seq, d => { d.vals = d.vals || {}; const r = d.vals[d.route] = d.vals[d.route] || {}, m = r[di] = r[di] || {};
+      if (on) m["ok~" + key] = x.v; else delete m["ok~" + key]; valsStore[seq] = JSON.parse(JSON.stringify(d.vals)); });
+    saveVals(); return true; };
+  const fxNext = id => { const all = [...document.querySelectorAll("[data-fxok]")], ids = all.map(b => b.dataset.fxok), order = [...document.querySelectorAll("[data-fx]")].map(e => e.dataset.fx);
+    const at = order.indexOf(id), nx = order.slice(at + 1).concat(order.slice(0, at + 1)).find(k => ids.includes(k)); if (!nx) return;
+    const el = document.querySelector(`.fx-in[data-fx="${nx}"]`) || document.querySelector(`[data-fxok="${nx}"]`); if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: "center" }); } };
+  root.querySelectorAll("[data-fxok]").forEach(b => b.onclick = () => { const id = b.dataset.fxok; if (fxMark(id, true)) { rerender(seq); fxNext(id); } });
+  root.querySelectorAll("[data-fxundo]").forEach(b => b.onclick = () => { if (fxMark(b.dataset.fxundo, false)) rerender(seq); });
+  root.querySelectorAll("input.fx-in[data-fx]").forEach(inp => inp.addEventListener("keydown", e => { if (e.key !== "Enter" || e.isComposing) return;
+    const id = inp.dataset.fx, [di, key] = id.split("|"), x = fxState(sr(seq), di, key); if (!x) return;
+    e.preventDefault(); if (inp.value.trim() !== x.v) { inp.blur(); return; } // changed: saved by onchange as a correction
+    if (fxMark(id, true)) { rerender(seq); fxNext(id); } }));
   root.querySelectorAll("input[data-tie]").forEach(inp => inp.addEventListener("input", () => { const o = inp.parentElement.querySelector("[data-tiedec]"); if (o) o.textContent = fxTieDec(inp.value); }));
   // Co-owner rows (2026-12-04): rows are added and removed in place; the list is saved, "; "-joined, when the focus leaves it.
   root.querySelectorAll("[data-fxrows]").forEach(box => { const hid = box.querySelector("[data-fx]");
@@ -4114,8 +4175,9 @@ async function loadHistory(seq) {
   histCache[seq] = Object.assign(c || {}, { loading: true });
   try { const j = await api("GET", "history&seq=" + encodeURIComponent(seq));
     if (!Array.isArray(j.history)) throw new Error("the web app is older than version 6");
-    histCache[seq] = { version: ver, at: Date.now(), list: j.history, edits: Array.isArray(j.edits) ? j.edits : null }; }
-  catch (e) { histCache[seq] = { version: ver, at: Date.now(), list: c && c.list, edits: c && c.edits, error: String(e.message || e) }; }
+    histCache[seq] = { version: ver, at: Date.now(), list: j.history, edits: Array.isArray(j.edits) ? j.edits : null, corrections: Array.isArray(j.corrections) ? j.corrections : null }; }
+  catch (e) { histCache[seq] = { version: ver, at: Date.now(), list: c && c.list, edits: c && c.edits, corrections: c && c.corrections, error: String(e.message || e) }; }
+  if (ui.open === seq) { const s0 = sr(seq); if (s0) document.querySelectorAll("[data-fxc]").forEach(el => { const [di, key] = el.dataset.fxc.split("|"); el.innerHTML = fxCorrHtml(s0, di, key); }); }
   const b = document.getElementById("hist-body");
   if (b && ui.open === seq) { const s = sr(seq); if (s) { b.innerHTML = histHtml(s); document.querySelectorAll(".edit-log").forEach(el => { el.innerHTML = editLogHtml(s, el.dataset.kind); }); } }
 }
@@ -4214,15 +4276,16 @@ function refresh(seq) {
     el.textContent = x.bad ? `${x.bad} failed · ${x.done}/${x.n}` : `${x.done}/${x.n}`; el.className = "count" + (x.bad ? " has-fail" : x.done === x.n ? " done" : ""); });
   if (isOpen(s)) document.getElementById("dw-bar").innerHTML = `<i class="p" style="width:${t.pass / t.total * 100}%"></i><i class="n" style="width:${t.na / t.total * 100}%"></i><i class="f" style="width:${t.fail / t.total * 100}%"></i>`;
   const missingNotes = keys.filter(k => ["fail", "missing"].includes(a[k.key]) && !(nt[k.key] || "").trim()).length;
+  const fv = fxTally(s), fvTxt = fv.n ? ` · ${fv.un ? `${fv.un} of ${fv.n} JSON values not checked` : `all ${fv.n} JSON values checked`}${fv.cor ? `, ${fv.cor} corrected` : ""}` : "";
   if (isOpen(s)) document.getElementById("dw-sum").textContent = (t.left ? `${t.left} of ${t.total} items left to check` + (t.fail ? ` · ${t.fail} finding${t.fail > 1 ? "s" : ""}` : "")
     : t.fail ? `All ${t.total} items checked · ${t.fail} finding${t.fail > 1 ? "s" : ""}` + (missingNotes ? ` · ${missingNotes} without a note` : "") : `All ${t.total} items checked · no findings`)
-    + (s.pending ? (HOSTED ? " · sending to the Sheet…" : " · saved on this PC, not yet synced") : "");
+    + fvTxt + (s.pending ? (HOSTED ? " · sending to the Sheet…" : " · saved on this PC, not yet synced") : "");
   const p = document.getElementById("dw-primary");
   if (p) {
-    const blocked = t.left > 0 || (t.fail > 0 && missingNotes > 0);
+    const blocked = t.left > 0 || fv.un > 0 || (t.fail > 0 && missingNotes > 0);
     p.classList.toggle("return", !t.left && t.fail > 0);
     p.disabled = blocked;
-    p.textContent = t.left ? `Check ${t.left} more to finish` : t.fail ? (missingNotes ? `Add ${missingNotes} note${missingNotes > 1 ? "s" : ""} to return` : "Return for compliance") : `Endorse: move to ${AT_RPMO}`;
+    p.textContent = t.left ? `Check ${t.left} more to finish` : fv.un ? `Check ${fv.un} JSON value${fv.un > 1 ? "s" : ""} to finish` : t.fail ? (missingNotes ? `Add ${missingNotes} note${missingNotes > 1 ? "s" : ""} to return` : "Return for compliance") : `Endorse: move to ${AT_RPMO}`;
   }
   document.getElementById("dw-findings").textContent = findingsText(s);
 }
@@ -4248,6 +4311,64 @@ let docStore = {};
 try { docStore = JSON.parse(localStorage.getItem(DOCS_STORE)) || {}; } catch (e) { docStore = {}; }
 function saveDocs() { try { localStorage.setItem(DOCS_STORE, JSON.stringify(docStore)); return true; } catch (e) { return false; } }
 const docsFor = seq => docStore[seq] || [];
+/* Shared document files (2026-12-06, user: the loaded JSON "can be viewed by others so that if there's a correction and needs the
+   other staff to work at its available"). docStore stays the PC's working copy; each SR's list is also saved to SR DESK DOCS in the
+   web app, versioned. docMeta[seq] = {v: Sheet version this copy is based on, out: client id of a save waiting to go, conflict, prob}.
+   docIdx = the Sheet's index from the last pull. A newer Sheet version is fetched when the SR is opened, unless this PC has a save
+   waiting; a save over a newer version comes back as a conflict, and the verifier picks the Sheet's copy or theirs. Practice SR: PC only. */
+const DOCS_META = DOCS_STORE + "-meta";
+let docMeta = {}, docIdx = null; const docFetching = {};
+try { docMeta = JSON.parse(localStorage.getItem(DOCS_META)) || {}; } catch (e) { docMeta = {}; }
+function saveDocMeta() { try { localStorage.setItem(DOCS_META, JSON.stringify(docMeta)); } catch (e) {} }
+const docShared = seq => !isPractice(seq);
+function docQueue(seq) { if (!docShared(seq)) return; const m = docMeta[seq] = docMeta[seq] || { v: 0 };
+  m.out = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); m.at = new Date().toISOString(); delete m.prob; saveDocMeta(); scheduleSync(); }
+// Sheet copy newer than this PC's and nothing of ours waiting: fetch it.
+const docStale = seq => { const x = docIdx && docIdx[seq], m = docMeta[seq] || {}; return !!x && docShared(seq) && !m.out && !m.conflict && x.version !== (m.v || 0); }; /* any difference: the Sheet is the reference (an older Sheet version too, e.g. a tab rebuilt) */
+async function docFetch(seq, force) {
+  if (docFetching[seq] || !state.cfg.url || !state.cfg.key || (!force && !docStale(seq))) return false;
+  docFetching[seq] = true;
+  try {
+    const r = await fetch(state.cfg.url + "?" + new URLSearchParams({ action: "docs", seq, key: state.cfg.key }), { redirect: "follow" }), j = await r.json();
+    if (!j.ok) throw new Error(j.error || "Server said no");
+    if (!Array.isArray(j.docs)) throw new Error("The SR Desk web app (Apps Script) needs the update that shares document files.");
+    if (j.docs.length) docStore[seq] = j.docs; else delete docStore[seq];
+    docMeta[seq] = { v: j.version || 0 }; saveDocs(); saveDocMeta();
+    if (docIdx && j.version) docIdx[seq] = { seq, version: j.version, count: j.count, files: j.files, saved_by: j.saved_by, saved_at: j.saved_at };
+    return true;
+  } catch (e) { toast(`Document files for SeqNo ${seq} not fetched: ${e.message || e}`); return false; }
+  finally { delete docFetching[seq]; }
+}
+// Saves waiting on this PC, sent at every sync (before the pull).
+async function docFlush() {
+  const seqs = Object.keys(docMeta).filter(s => docMeta[s].out && docShared(s)); if (!seqs.length || !state.cfg.url || !state.cfg.key) return;
+  const sent = seqs.map(seq => ({ type: "docs", seq, baseVersion: docMeta[seq].v || 0, docs: docsFor(seq), client_id: docMeta[seq].out, client_time: docMeta[seq].at }));
+  const j = await api("POST", { changes: sent });
+  (j.results || []).forEach((res, i) => { const c = sent[i], m = docMeta[c.seq]; if (!m) return;
+    const mine = m.out === c.client_id; // not changed again while the request was out
+    if (res.result === "saved" && res.version) { m.v = res.version; if (mine) delete m.out;
+      if (docIdx) docIdx[c.seq] = res.record;
+      if (res.check_error) m.prob = res.check_error; }
+    else if (res.result === "conflict") { m.conflict = { record: res.record, error: res.error, at: new Date().toISOString() }; if (mine) delete m.out; }
+    else { m.prob = res.result === "saved" || /^SeqNo\s/.test(res.error || "") ? "Not shared: the SR Desk web app (Apps Script) needs the update that shares document files." : res.error || res.result;
+      if (mine) delete m.out; } });
+  saveDocMeta();
+  const n = sent.filter(c => docMeta[c.seq] && (docMeta[c.seq].conflict || docMeta[c.seq].prob)).length;
+  if (n) toast(`Document files of ${n} SR${n > 1 ? "s" : ""} need attention. Open the SR's Check tab.`);
+}
+function docStatusHtml(seq) {
+  const m = docMeta[seq] || {}, x = docIdx && docIdx[seq], when = t => { const d = new Date(t); return t && !isNaN(d) ? d.toLocaleString("en-PH", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : ""; };
+  if (!docShared(seq)) return "Practice SR: the files stay on this PC.";
+  if (m.conflict) { const r = m.conflict.record || {};
+    return `<div class="banner" style="margin:0"><div><b>Changed on another PC.</b> ${esc(r.saved_by || "Someone")} saved ${r.count || 0} document file${r.count === 1 ? "" : "s"} (version ${r.version || "?"}, ${esc(when(r.saved_at))}) after this PC's copy was taken. Yours are shown and not saved.
+      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" id="xc-theirs">Use the Sheet's copy</button><button class="btn small" id="xc-mine">Keep mine and save over it</button></div></div></div>`; }
+  const prob = m.prob ? `<div class="banner" style="margin:0 0 6px"><div><b>Document files not shared:</b> ${esc(m.prob)} <button class="btn small link" id="xc-retry">Try again</button> <button class="btn small link" id="xc-dismiss">Dismiss</button></div></div>` : "";
+  if (!state.cfg.url || !state.cfg.key) return prob + "Not signed in: the files stay on this PC until you sign in.";
+  if (m.out) return prob + "Saved on this PC; waiting to be shared to the Sheet.";
+  if (docFetching[seq] || docStale(seq)) return prob + `Getting the Sheet's copy (version ${x.version}, saved by ${esc(x.saved_by)})…`;
+  if (x && x.version) return prob + `Shared with the unit: version ${x.version}, saved by ${esc(x.saved_by)} on ${esc(when(x.saved_at))}.`;
+  return prob + (docsFor(seq).length ? "On this PC; shared at the next sync." : "Files loaded here are shared with the unit.");
+}
 const listOf = t => String(t || "").split(/,\s*/).map(x => x.trim()).filter(Boolean);
 function xcResolve(route) { // [document prefix(es), check text] -> "g<doc>.<check>" in this route's checklist, or ""
   const c = CL[route]; if (!c) return () => "";
@@ -4285,7 +4406,8 @@ function xcSection(s, editable) {
   const p = docs.length && c ? xcPlan(s, R) : null, nf = p ? Object.keys(p.fills).length : 0;
   const cnt = v => p ? Object.values(p.fills).filter(x => x.v === v).length : 0;
   return `<section class="sect" id="xc"><h3>Cross-check from document JSON <span>${docs.length ? `${docs.length} document${docs.length > 1 ? "s" : ""} loaded` : "none loaded"}</span></h3>
-    <p class="readonly-note" style="margin:0 0 8px">Load one JSON per document, or one bundle file for the whole SR. Every document is compared against the title, and the computations are re-worked from their coordinates. The files stay on this PC; they are not synced.</p>
+    <p class="readonly-note" style="margin:0 0 8px">Load one JSON per document, or one bundle file for the whole SR. Every document is compared against the title, and the computations are re-worked from their coordinates. </p>
+    <div class="readonly-note" id="xc-share" style="margin:0 0 8px">${docStatusHtml(s.seq)}</div>
     <div class="xc-tools">${editable || !docs.length ? `<label class="btn small" for="xc-file">Load JSON files</label><input type="file" id="xc-file" accept=".json,application/json" multiple hidden>` : ""}
       <button class="btn small" id="xc-tpl">Download the blank format</button>${docs.length ? `<button class="btn small link" id="xc-clear">Remove all files</button>` : ""}</div>
     ${docs.length ? `<ul class="xc-files">${docs.map((d, i) => `<li><span><b>${esc(XC.label(d))}</b> <span class="sub">${esc(d.file)}${d.pages ? " · " + esc(d.pages) : ""}</span></span><button class="btn small link" data-xcdel="${i}" aria-label="Remove ${esc(XC.label(d))}">Remove</button></li>`).join("")}</ul>
@@ -4312,15 +4434,24 @@ function xcBind(seq, root) {
       catch (e) { errs.push(e.message); }
     }
     if (added.length) { const names = new Set(added.map(d => d.file)); docStore[seq] = docsFor(seq).filter(d => !names.has(d.file)).concat(added);
-      if (!saveDocs()) errs.push("Could not keep the files on this PC (browser storage full or blocked); they are used until the page is closed"); }
+      if (!saveDocs()) errs.push("Could not keep the files on this PC (browser storage full or blocked); they are used until the page is closed");
+      docQueue(seq); }
     toast(errs.length ? errs.join(". ") : `${added.length} document${added.length > 1 ? "s" : ""} loaded`);
     rerender(seq); const x = document.getElementById("xc"); if (x) x.scrollIntoView({ block: "start" });
   };
   const tp = root.querySelector("#xc-tpl");
   if (tp) tp.onclick = () => downloadText("sr-desk-document-format.json", JSON.stringify(XC.template(), null, 2));
   const cl = root.querySelector("#xc-clear");
-  if (cl) cl.onclick = () => { if (!confirm(`Remove all ${docsFor(seq).length} document files for SeqNo ${seq} from this PC? The checklist marks stay.`)) return; delete docStore[seq]; saveDocs(); rerender(seq); };
-  root.querySelectorAll("[data-xcdel]").forEach(b => b.onclick = () => { const l = docsFor(seq).slice(); l.splice(+b.dataset.xcdel, 1); docStore[seq] = l; if (!l.length) delete docStore[seq]; saveDocs(); rerender(seq); });
+  if (cl) cl.onclick = () => { if (!confirm(`Remove all ${docsFor(seq).length} document files for SeqNo ${seq} from this PC? The checklist marks stay.${docShared(seq) ? " They are also removed for the rest of the unit." : ""}`)) return; delete docStore[seq]; saveDocs(); docQueue(seq); rerender(seq); };
+  root.querySelectorAll("[data-xcdel]").forEach(b => b.onclick = () => { const l = docsFor(seq).slice(); l.splice(+b.dataset.xcdel, 1); docStore[seq] = l; if (!l.length) delete docStore[seq]; saveDocs(); docQueue(seq); rerender(seq); });
+  const m = docMeta[seq] || {}, th = root.querySelector("#xc-theirs"), mi = root.querySelector("#xc-mine"), rt = root.querySelector("#xc-retry"), dm = root.querySelector("#xc-dismiss");
+  if (th) th.onclick = async () => { if (!confirm(`Replace this PC's ${docsFor(seq).length} document file(s) for SeqNo ${seq} with the Sheet's copy?`)) return;
+    const was = m.conflict; delete m.conflict; saveDocMeta();
+    if (await docFetch(seq, true)) toast("The Sheet's copy is loaded"); else { (docMeta[seq] = docMeta[seq] || m).conflict = was; saveDocMeta(); } rerender(seq); };
+  if (mi) mi.onclick = () => { const r = (m.conflict || {}).record || {}; m.v = r.version || m.v || 0; delete m.conflict; saveDocMeta(); docQueue(seq); toast("Your files will be saved over the Sheet's copy at the next sync"); rerender(seq); };
+  if (rt) rt.onclick = () => { docQueue(seq); rerender(seq); };
+  if (dm) dm.onclick = () => { delete m.prob; saveDocMeta(); rerender(seq); };
+  if (docStale(seq)) docFetch(seq).then(ok => { if (ok && ui.open === seq) rerender(seq); });
   const ap = root.querySelector("#xc-apply");
   if (ap) ap.onclick = () => {
     const s = sr(seq), p = xcPlan(s, xcRun(s)), n = Object.keys(p.fills).length; if (!n) return;
