@@ -169,7 +169,7 @@ td.dec.bad{color:var(--bad)}
       <input id="attachfile" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" multiple hidden>
     </div>
     <div id="pastebox" hidden style="margin-top:8px">
-      <textarea id="pastetxt" rows="8" placeholder="Paste the TD as printed, e.g.&#10;Beginning at a point marked &quot;1&quot; on plan, being S. 19 deg. 10'W., 6250.56 m. from BLLM No. 1, Cad-810-D; thence S. 37 deg. 22'E., 298.95 m. to point 2; …&#10;&#10;or a JSON from the Template / AI prompt."></textarea>
+      <textarea id="pastetxt" aria-label="Technical description as printed" rows="8" placeholder="Paste the TD as printed, e.g.&#10;Beginning at a point marked &quot;1&quot; on plan, being S. 19 deg. 10'W., 6250.56 m. from BLLM No. 1, Cad-810-D; thence S. 37 deg. 22'E., 298.95 m. to point 2; …&#10;&#10;or a JSON from the Template / AI prompt."></textarea>
       <div class="btnrow"><button id="pasteload" class="primary">Read</button><button id="pastecancel">Cancel</button>
         <button id="promptbtn" title="Copy instructions to give another AI together with the title image">Copy AI prompt</button>
         <button id="tplbtn" title="Download an example JSON file">JSON template</button></div>

@@ -365,7 +365,7 @@ function listHtml() {
   const groups = {};
   rows.forEach(v => { const g = v.start.slice(0, 7); (groups[g] = groups[g] || []).push(v); });
   return connectHint() + `<div class="toolbar">
-      <input id="lq" type="search" placeholder="Search title, place, people" value="${esc(filt.q)}" style="min-width:200px;flex:1">
+      <input id="lq" type="search" aria-label="Search title, place, people" placeholder="Search title, place, people" value="${esc(filt.q)}" style="min-width:200px;flex:1">
       <select id="lact"><option value="">All activities</option>${ACTIVITIES.map(a => `<option${a === filt.act ? " selected" : ""}>${esc(a)}</option>`).join("")}</select>
       <select id="lwho"><option value="">All personnel</option>${state.people.map(p => `<option${p.name === filt.who ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>
       <label class="chk" style="align-items:center"><input type="checkbox" id="lpast"${filt.past ? " checked" : ""}> Show past</label>

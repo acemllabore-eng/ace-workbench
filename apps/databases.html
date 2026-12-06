@@ -576,7 +576,7 @@ function renderLibrary(){
     </div>
     <div class="bar">
       <div class="seg" role="group" aria-label="Program">${["", ...programs].map(p => `<button class="pill" data-prog="${esc(p)}" aria-pressed="${f.program === p}">${esc(p || "All programs")}</button>`).join("")}</div>
-      <div class="search">${ICO.search}<input class="f" id="libQ" placeholder="Search workbooks, tabs, what they hold" value="${esc(f.q)}"></div>
+      <div class="search">${ICO.search}<input class="f" id="libQ" aria-label="Search workbooks" placeholder="Search workbooks, tabs, what they hold" value="${esc(f.q)}"></div>
     </div>
     ${cats.length > 1 ? `<div class="bar"><div class="seg" role="group" aria-label="Category">${["", ...cats].map(c => `<button class="pill" data-cat="${esc(c)}" aria-pressed="${f.category === c}">${esc(c || "All categories")}</button>`).join("")}</div></div>` : ""}
     ${body || (bks.length ? `<div class="empty"><b>No workbook matches</b>Try another word or clear the filters.</div>` : state.cfg.key ? `<div class="empty"><b>Loading the Directory…</b>Reading the DAR DATABASE DIRECTORY sheet.</div>` : "")}`;
@@ -724,7 +724,7 @@ function renderTable(){
     ${d.err ? `<div class="banner warn"><div class="grow"><b>Showing the copy kept on this device</b>${esc(errText(d.err))} Kept ${new Date(d.at).toLocaleString("en-PH")}.${canEdit() ? " Edits you make are kept here and sent when online." : ""}</div></div>`
       : d.kept ? `<div class="banner warn" id="keptNote"><div class="grow"><b>Saved copy from ${new Date(d.at).toLocaleString("en-PH")}</b>Loading the live tab…</div></div>` : ""}
     <div class="tbar">
-      <div class="search">${ICO.search}<input class="f" id="tq" placeholder="Search every column" value="${esc(d.q || "")}"></div>
+      <div class="search">${ICO.search}<input class="f" id="tq" aria-label="Search every column" placeholder="Search every column" value="${esc(d.q || "")}"></div>
       <select class="f" id="fcol" aria-label="Filter column"><option value="">Filter by column…</option>${colOpts}</select>
       ${vals.length ? `<select class="f" id="fval" aria-label="Filter value"><option value="">Any value</option>${vals.map(x => `<option ${d.fval === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>` : ""}
       <button class="btn sm" id="colsBtn">Columns</button>

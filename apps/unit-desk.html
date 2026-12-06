@@ -386,7 +386,7 @@ window.addEventListener("storage", e => {
 });
 function custodyHtml() {
   if (!state.cfg.key) return `<div class="empty"><b>Connect first</b>Sign in with <b>Sign in</b> in the top bar of the Survey Unit panel; the SRs each verifier holds then show here.</div>`;
-  const head = `<div class="toolbar"><input type="search" id="cQ" placeholder="Search Seq No., title, LO, lot, DARMO, remarks" value="${esc(cf.q)}">
+  const head = `<div class="toolbar"><input type="search" id="cQ" aria-label="Search Seq No., title, LO, lot, DARMO" placeholder="Search Seq No., title, LO, lot, DARMO, remarks" value="${esc(cf.q)}">
       <select id="cWho" aria-label="Verifier"><option value="">Every verifier</option><option value="-"${cf.who === "-" ? " selected" : ""}>Unassigned</option>${[...new Set((state.custody ? state.custody.rows : []).map(r => r.verifier).filter(Boolean))].sort().map(n => `<option${cf.who === n ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>
       <span class="grow"></span><button class="btn" id="cRefresh"${srBusy ? " disabled" : ""}>${srBusy ? "Reading…" : "Read SR Desk again"}</button></div>`;
   if (!state.custody) return head + custodyNote() + (srBusy || srError ? "" : `<div class="empty"><b>Not read yet</b>Press Read SR Desk again.</div>`);
@@ -600,7 +600,7 @@ function logHtml() {
       <select id="fWho" aria-label="Assigned to">${opt("", "Anyone", filt.who)}${opt("-", "Not assigned", filt.who)}${state.people.map(p => opt(p.name, p.name, filt.who)).join("")}</select>
       <select id="fWhen" aria-label="Date">${[["", "Any date"], ["today", "Today"], ["week", "This week"], ["month", "This month"], ["last30", "Last 30 days"], ["lastmonth", "Last month"], ["year", "This year"], ["custom", "Date range…"]].map(([v, t]) => opt(v, t, filt.when)).join("")}</select>
       ${filt.when === "custom" ? `<span class="drange"><input type="date" id="fFrom" aria-label="From date" value="${esc(filt.from)}"><span class="muted">to</span><input type="date" id="fTo" aria-label="To date" value="${esc(filt.to)}"></span>` : ""}
-      <input type="search" id="fQ" placeholder="Search no., subject, office, ref no." value="${esc(filt.q)}">
+      <input type="search" id="fQ" aria-label="Search no., subject, office, ref no." placeholder="Search no., subject, office, ref no." value="${esc(filt.q)}">
       <button class="btn" id="csv">Export CSV</button>
       <button class="btn primary" data-new="1">New entry</button>
     </div>
