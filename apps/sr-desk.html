@@ -574,6 +574,11 @@ button.fx-chip { font: inherit; font-size: 12px; cursor: pointer; } button.fx-ch
 .lack-tab .lack-tx { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lack-tab b { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 1.6em; text-align: center; padding: 1px 6px; border-radius: 999px; background: var(--accent-bg); }
 .lack-act { min-width: 220px; } .lack-act textarea { width: 100%; min-width: 200px; font: inherit; font-size: 13px; resize: vertical; }
+.lk-ck { width: 34px; text-align: center; } .lk-ck input { width: 17px; height: 17px; cursor: pointer; } tr.lk-on td { background: var(--surface-2); }
+.lk-bar { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 0 0 12px; background: var(--surface); }
+.lk-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; } .lk-row .grow { flex: 1; } .lk-warn { color: var(--fail); margin: 8px 0 0; font-size: 13px; }
+.lk-bar details { margin-top: 8px; } .lk-bar summary { cursor: pointer; font-size: 13px; } .lk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 8px; }
+.lk-f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; } .lk-f input, .lk-f textarea { font: inherit; font-size: 13px; } .lk-wide { grid-column: span 2; }
 .lack-act .sr-t { display: none; } @media print { .lack-act textarea { display: none; } .lack-act .sr-t { display: inline; } }
 .lack-tab.zero { opacity: .55; } .lack-tab.zero b { background: none; }
 .lack-tab:hover { border-color: var(--accent); }
@@ -3881,6 +3886,95 @@ function lackDocs(route) { const c = CL[route]; if (!c) return [];
   return c.docGroups.flatMap((g, gi) => g.items.map((text, i) => ({ dk: `d${gi}.${i}`, text }))); }
 function lackList(route, dk) { return allSRs().filter(s => s.route === route && (((s.ans || {})[route] || {})[dk]) === "missing")
   .sort((a, b) => String(a.darmo || "").localeCompare(String(b.darmo || "")) || (Number(a.seq) - Number(b.seq))); }
+/* Letters for lacking documents (2026-12-07, user: "make a letter for each lacking document. for Plan make a letter for reprint for
+   G.E. Contractor, for Certified copy of title make a letter request to ROD, then Memo to DARMO for lacking profile"). Shown on the
+   Lacking Documents tab for those three attachments. The letters cover the SRs listed (the search narrows them); one letter per GE for
+   the plan, one letter to the ROD for the titles, one memo per DARMO for the profile. Not numbered by the Sheet (plain office letters).
+   Names and addresses are typed in Letter details and kept on this PC only, as the page itself is public; the signatory starts from
+   the one typed for the transmittal. */
+const LK_STORE = STORE + "-lackletters";
+const LK_KINDS = [
+  { id: "ge", test: /^Plan\b/i, label: "Letter to the G.E. contractor: reprint of the plan", by: s => trGe(s) || "", one: "letter" },
+  { id: "rod", test: /Certified True Copy of Title|Verified copy of Title/i, label: "Letter to the Register of Deeds: request for certified true copies", by: () => "ROD", one: "letter" },
+  { id: "darmo", test: /CARP Survey Profile/i, label: "Memorandum to the DARMO: lacking CARP Survey Profile", by: s => String(s.darmo || "").trim(), one: "memo" } ];
+const LK_DEF = { date: "", initials: "INITIALS/of/the/staff",
+  rodTo: "NAME OF THE REGISTER OF DEEDS\nRegister of Deeds\nRegistry of Deeds for the Province of Masbate\nMasbate City" };
+let lkCfg = {}; try { lkCfg = JSON.parse(localStorage.getItem(LK_STORE)) || {}; } catch (e) { lkCfg = {}; }
+const lkSave = () => { try { localStorage.setItem(LK_STORE, JSON.stringify(lkCfg)); } catch (e) {} };
+const lkGet = k => lkCfg[k] !== undefined ? lkCfg[k] : (k === "sign" || k === "pos") ? trGet(k) : LK_DEF[k];
+// Ticks (2026-12-07, user: "add a select option to the LHs that will need a letter"): per route and attachment, kept on this PC.
+// Nothing is ticked at first; only ticked LHs go into the letters.
+const LK_SEL = LK_STORE + "-sel";
+let lkSel = {}; try { lkSel = JSON.parse(localStorage.getItem(LK_SEL)) || {}; } catch (e) { lkSel = {}; }
+const lkSelOf = (R, dk) => lkSel[R + "|" + dk] = lkSel[R + "|" + dk] || {};
+const lkSelSave = () => { try { localStorage.setItem(LK_SEL, JSON.stringify(lkSel)); } catch (e) {} };
+const lkKind = text => LK_KINDS.find(k => k.test.test(String(text || "")));
+// Addressee of one letter: typed per GE / per DARMO, else a default with the name filled in.
+const lkToDef = (kind, g) => kind === "ge" ? `ENGR. ${g || "NAME OF THE G.E. CONTRACTOR"}\nGeodetic Engineer / G.E. Contractor\nADDRESS`
+  : kind === "darmo" ? `NAME OF THE MARPO\nMunicipal Agrarian Reform Program Officer\nDARMO ${String(g || "NAME OF THE DARMO").replace(/^DARMO\s*/i, "")}` : lkGet("rodTo");
+const lkTo = (kind, g) => kind === "rod" ? lkGet("rodTo") : ((lkCfg[kind + "To"] || {})[g] ?? lkToDef(kind, g));
+function lkGroups(kind, list) { const K = LK_KINDS.find(k => k.id === kind), m = new Map();
+  list.filter(s => !isPractice(s.seq)).forEach(s => { const g = K.by(s); if (!m.has(g)) m.set(g, []); m.get(g).push(s); });
+  return [...m.entries()].sort((a, b) => (a[0] ? 0 : 1) - (b[0] ? 0 : 1) || a[0].localeCompare(b[0])).map(([g, rows]) => ({ g, rows })); }
+const lkPlace = s => [s.mun || s.darmo, s.brgy].filter(Boolean).join(" / ");
+const lkHead = () => `<header><div class="ll"><img src="${TR_LOGOS.dar}" alt="DAR"><img src="${TR_LOGOS.bp}" alt="Bagong Pilipinas"></div><div class="hd"><div class="rp">REPUBLIC OF THE PHILIPPINES</div><div class="dp">DEPARTMENT OF AGRARIAN REFORM</div><div class="tg">Tunay na Pagbabago sa Repormang Agraryo</div></div><div class="rl"><img src="${TR_LOGOS.split}" alt="SPLIT"><img src="${TR_LOGOS.iso}" alt="ISO 9001:2015 certified"></div></header>`;
+const lkRouteName = R => R === "LRA" ? "the Land Registration Authority (LRA)" : R === "DENR" ? "the DENR" : esc(R);
+function lkLetter(kind, grp, R, dk) {
+  const lines = t => esc(t).split("\n"), to = lines(lkTo(kind, grp.g)), d = lkGet("date") || today(), n = grp.rows.length;
+  const nt = s => ((s.notes || {})[R] || {})[dk] || "", sign = `<p class="sg"><b>${esc(lkGet("sign"))}</b>${lines(lkGet("pos")).map(x => "<br>" + x).join("")}</p>`;
+  const foot = `<p class="ft">${lines(lkGet("initials")).join("<br>")}</p>`, words = `${trWords(n)} (${n})`;
+  const addr = `<p class="dt">${esc(fmtLong(d))}</p><p class="to"><b>${to[0] || ""}</b>${to.slice(1).map(x => "<br>" + x).join("")}</p><p>${kind === "rod" ? "Sir:" : "Sir/Madam:"}</p>`;
+  if (kind === "ge") return `<section class="letter">${lkHead()}${addr}
+  <p>This refers to the Survey Return${n === 1 ? "" : "s"} of the herein-described landholding${n === 1 ? "" : "s"} under the SPLIT Project, now under verification at this Office prior to submission for approval at ${lkRouteName(R)}.</p>
+  <p>Upon verification, the plan${n === 1 ? "" : "s"} of the following ${words} Survey Return${n === 1 ? " was" : "s were"} found to contain substantial errors and findings that must be corrected before submission for approval, and therefore need${n === 1 ? "s" : ""} to be reprinted, to wit:</p>
+  <table><thead><tr><th></th><th>Seq. No.</th><th>Title No.</th><th>Lot No.</th><th>Municipality / Barangay</th></tr></thead>
+  <tbody>${grp.rows.map((s, i) => `<tr><td class="c">${i + 1}</td><td class="c">${esc(s.seq)}</td><td class="c">${esc(s.title)}</td><td class="c">${esc(s.lot)}</td><td>${esc(lkPlace(s))}</td></tr>`).join("")}</tbody></table>
+  <p>The plan${n === 1 ? "" : "s"}, marked with the findings, ${n === 1 ? "is" : "are"} attached herewith for your reference.</p>
+  <p>In this regard, may we request your good office to correct and reprint the said plan${n === 1 ? "" : "s"} and submit the same to this Office at the soonest possible time, so that the Survey Return${n === 1 ? "" : "s"} may be forwarded for approval.</p>
+  <p>Thank you and we look forward to your usual cooperation.</p><p>Very truly yours,</p>${sign}${foot}</section>`;
+  if (kind === "rod") return `<section class="letter">${lkHead()}${addr}
+  <p>In connection with the implementation of the Support to Parcelization of Lands for Individual Titling (SPLIT) Project, may we respectfully request from your good office the Certified True Copy of the following ${words} title${n === 1 ? "" : "s"}, needed to complete the Survey Return${n === 1 ? "" : "s"} for approval at ${lkRouteName(R)}, to wit:</p>
+  <table><thead><tr><th></th><th>Title No.</th><th>Registered owner / LO</th><th>Lot No.</th><th>Municipality / Barangay</th></tr></thead>
+  <tbody>${grp.rows.map((s, i) => `<tr><td class="c">${i + 1}</td><td class="c">${esc(s.title)}</td><td>${esc(s.claimant)}</td><td class="c">${esc(s.lot)}</td><td>${esc(lkPlace(s))}</td></tr>`).join("")}</tbody></table>
+  <p>Your favorable action on this request is highly appreciated.</p><p>Very truly yours,</p>${sign}${foot}</section>`;
+  return `<section class="letter memo">${lkHead()}<h1>MEMORANDUM</h1>
+  <div class="mm"><span>FOR</span><span>:</span><span><b>${to[0] || ""}</b>${to.slice(1).map(x => "<br>" + x).join("")}</span>
+  <span>FROM</span><span>:</span><span><b>${esc(lkGet("sign"))}</b>${lines(lkGet("pos")).map(x => "<br>" + x).join("")}</span>
+  <span>SUBJECT</span><span>:</span><span><b>Submission of the Lacking CARP Survey Profile</b></span>
+  <span>DATE</span><span>:</span><span>${esc(fmtLong(d))}</span></div><hr>
+  <p>This is to inform your office that the Survey Return${n === 1 ? "" : "s"} of the following ${words} landholding${n === 1 ? "" : "s"} within your area of coverage, now under verification at this Office for approval at ${lkRouteName(R)}, ${n === 1 ? "lacks" : "lack"} the CARP Survey Profile, to wit:</p>
+  <table><thead><tr><th></th><th>Seq. No.</th><th>Title No.</th><th>LO / Claimant</th><th>Lot No.</th><th>Barangay</th><th>Remarks</th></tr></thead>
+  <tbody>${grp.rows.map((s, i) => `<tr><td class="c">${i + 1}</td><td class="c">${esc(s.seq)}</td><td class="c">${esc(s.title)}</td><td>${esc(s.claimant)}</td><td class="c">${esc(s.lot)}</td><td>${esc(s.brgy || "")}</td><td>${esc(nt(s))}</td></tr>`).join("")}</tbody></table>
+  <p>In view thereof, may we request your office to submit the duly accomplished and signed CARP Survey Profile of the above landholding${n === 1 ? "" : "s"} to this Office at the earliest possible time, so that the Survey Return${n === 1 ? "" : "s"} may be submitted for approval.</p>
+  <p>For your immediate compliance.</p>${foot}</section>`; }
+const LK_CSS = ` .memo h1 { font: 700 14pt Arial, sans-serif; text-align: center; margin: 4px 0 16px; letter-spacing: .04em; } .mm { display: grid; grid-template-columns: 90px 18px 1fr; row-gap: 8px; margin-bottom: 10px; } .memo hr { border: 0; border-top: 1.5px solid #000; margin: 4px 0 16px; } .letter td { vertical-align: top; }`;
+const lkDoc = (sections, prev) => `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Lacking documents letters</title><style>${TR_CSS}${LK_CSS}${prev ? " body { background: #e9ece8; padding: 12px 0; } .letter { background: #fff; padding: 14mm 16mm; margin: 0 auto 12px; box-shadow: 0 1px 4px rgba(0,0,0,.25); }" : ""}</style></head><body>${sections.join("")}</body></html>`;
+function lkPrint(sections) { const w = window.open("", "_blank"); if (!w) { toast("The print window was blocked. Allow pop-ups for this page."); return; }
+  w.document.write(lkDoc(sections, false)); w.document.close(); const go = () => { try { w.focus(); w.print(); } catch (e) {} }; if (w.document.readyState === "complete") setTimeout(go, 300); else w.onload = go; }
+// The letter box above the list: what will be made, Preview, Print, and the details (date, signatory, addressees).
+function lkBarHtml(K, groups, nSR) { if (!K) return "";
+  const n = groups.length, noGe = K.id === "ge" ? (groups.find(x => !x.g) || { rows: [] }).rows.length : 0, noDarmo = K.id === "darmo" ? (groups.find(x => !x.g) || { rows: [] }).rows.length : 0;
+  const box = (k, g, i) => `<label class="lk-f lk-wide">${K.id === "rod" ? "To (Register of Deeds)" : `${K.id === "ge" ? "To, GE" : "For, DARMO"} ${esc(g || "(not set)")} · ${groups[i].rows.length} SR${groups[i].rows.length === 1 ? "" : "s"}`}<textarea rows="4" data-lkto="${i}">${esc(lkTo(K.id, g))}</textarea></label>`;
+  return `<div class="lk-bar no-print"><div class="lk-row"><b>${esc(K.label)}</b><span class="sub">${n ? `${n} ${K.one}${n === 1 ? "" : "s"} for the ${nSR} SR${nSR === 1 ? "" : "s"} ticked${K.id === "ge" ? ", one per GE" : K.id === "darmo" ? ", one per DARMO" : ""}.` : "Tick the LHs in the list that need a letter."}</span>
+    <span class="grow"></span><button class="btn small" data-lk="prev"${n ? "" : " disabled"}>Preview</button><button class="btn small primary" data-lk="print"${n ? "" : " disabled"}>Print</button></div>
+    ${noGe ? `<p class="lk-warn">${noGe} SR${noGe === 1 ? " has" : "s have"} no GE on file; ${noGe === 1 ? "its letter goes" : "their letter goes"} to a placeholder. Type the GE in Letter details.</p>` : ""}${noDarmo ? `<p class="lk-warn">${noDarmo} SR${noDarmo === 1 ? " has" : "s have"} no DARMO in the tracker.</p>` : ""}
+    <details${ui.lkOpen ? " open" : ""} data-lkdet><summary>Letter details</summary><p class="sub">Kept on this PC only. The signatory starts from the one typed for the transmittal.</p><div class="lk-grid">
+      <label class="lk-f">Date<input type="date" data-lkf="date" value="${esc(lkGet("date"))}"><span class="sub">${lkGet("date") ? "" : "Blank prints today's date."}</span></label>
+      <label class="lk-f">Signatory<input data-lkf="sign" value="${esc(lkGet("sign"))}"></label>
+      <label class="lk-f">Position<input data-lkf="pos" value="${esc(lkGet("pos"))}"></label>
+      <label class="lk-f">Initials line<input data-lkf="initials" value="${esc(lkGet("initials"))}"></label>
+      ${K.id === "rod" ? box("rod", "", 0) : groups.map((x, i) => box(K.id, x.g, i)).join("")}</div></details></div>`; }
+function lkBind(K, groups, R, dk) { if (!K) return;
+  const make = () => groups.map(x => lkLetter(K.id, x, R, dk));
+  view.querySelectorAll("[data-lk]").forEach(b => b.onclick = () => { const secs = make(); if (!secs.length) return;
+    if (b.dataset.lk === "print") return lkPrint(secs);
+    outViewer(lkDoc(secs, true), `${K.label} · ${secs.length} ${K.one}${secs.length === 1 ? "" : "s"}`, () => lkPrint(make()));
+    const p = document.querySelector('#tr-viewer [data-v="print"]'); if (p) p.textContent = "Print"; });
+  const det = view.querySelector("[data-lkdet]"); if (det) det.ontoggle = () => { ui.lkOpen = det.open; };
+  view.querySelectorAll("[data-lkf]").forEach(t => t.onchange = () => { lkCfg[t.dataset.lkf] = t.value; lkSave(); toast("Letter details saved on this PC"); });
+  view.querySelectorAll("[data-lkto]").forEach(t => t.onchange = () => { const g = groups[+t.dataset.lkto]; if (!g) return;
+    if (K.id === "rod") lkCfg.rodTo = t.value; else { const m = lkCfg[K.id + "To"] = lkCfg[K.id + "To"] || {}; m[g.g] = t.value; }
+    lkSave(); toast("Addressee saved on this PC"); }); }
 function renderLacking() {
   const routes = Object.keys(CL), R = routes.includes(ui.lackRoute) ? ui.lackRoute : (routes.includes("LRA") ? "LRA" : routes[0]);
   const docs = lackDocs(R), counts = Object.fromEntries(docs.map(d => [d.dk, lackList(R, d.dk).length]));
@@ -3888,6 +3982,7 @@ function renderLacking() {
   let dk = (ui.lackDoc || {})[R]; if (!docs.some(d => d.dk === dk)) dk = (docs.find(d => counts[d.dk]) || docs[0] || {}).dk;
   const doc = docs.find(d => d.dk === dk), list = doc ? lackList(R, dk) : [], q = (ui.lackQ || "").trim().toLowerCase();
   const show = q ? list.filter(s => [s.seq, s.title, s.claimant, s.lot, s.darmo, s.brgy, s.kind, s.verifier, ((s.notes || {})[R] || {})[dk], ((s.notes || {})[R] || {})[LACK_ACT + dk]].join(" ").toLowerCase().includes(q)) : list;
+  const K = doc ? lkKind(doc.text) : null, sel = K ? lkSelOf(R, dk) : {}, picked = K ? show.filter(s => sel[s.seq] && !isPractice(s.seq)) : [], lkG = K ? lkGroups(K.id, picked) : []; // letters for this attachment (2026-12-07)
   view.innerHTML = `<div class="panel">
     <h2>Lacking Documents</h2>
     <p class="lead">SRs whose attachment is marked <b>Missing</b> in the SR panel's Attachments tab, one list per attachment, with the remark typed on that row.</p>
@@ -3896,8 +3991,9 @@ function renderLacking() {
     ${doc ? `<div class="list-head" style="margin:14px 0 8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">${esc(doc.text)}</h3>
       <span class="sub">${list.length} SR${list.length === 1 ? "" : "s"} lacking it${q ? ` · ${show.length} shown` : ""}</span>
       <input class="no-print" id="lack-q" aria-label="Search this list" placeholder="Search this list" value="${esc(ui.lackQ || "")}" style="margin-left:auto;min-width:220px"></div>
-    ${show.length ? `<div class="table-scroll"><table class="gtable"><thead><tr><th>#</th><th>SeqNo</th><th>Title</th><th>LO / Claimant</th><th>Lot</th><th>DARMO / Barangay</th><th>Kind of survey</th><th>Survey status</th><th>Verifier</th><th>Remarks</th><th>Action taken</th></tr></thead>
-      <tbody>${show.map((s, n) => { const nt = ((s.notes || {})[R] || {})[dk] || "", act = ((s.notes || {})[R] || {})[LACK_ACT + dk] || ""; return `<tr><td class="num">${n + 1}</td><td class="num"><button type="button" class="fx-go" data-lopen="${esc(s.seq)}" title="Open SR ${esc(s.seq)}">${esc(s.seq)}</button></td><td>${esc(s.title)}</td><td><button type="button" class="fx-go" data-lopen="${esc(s.seq)}" title="Open SR ${esc(s.seq)}">${esc(s.claimant)}</button></td><td>${esc(s.lot)}</td><td>${esc(s.darmo)}${s.brgy ? `<br><span class="sub">${esc(s.brgy)}</span>` : ""}</td><td>${esc(s.kind || "")}</td><td>${esc(s.survey || "")}</td><td>${esc(s.verifier || "Unassigned")}</td><td>${nt ? esc(nt) : '<span class="sub">No remark typed</span>'}</td><td class="lack-act">${canEdit(s) ? `<textarea rows="2" data-lact="${esc(s.seq)}" placeholder="What was done, and when" aria-label="Action taken for SR ${esc(s.seq)}">${esc(act)}</textarea>` : act ? esc(act) : '<span class="sub">None yet</span>'}<span class="sr-t">${esc(act)}</span></td></tr>`; }).join("")}</tbody></table></div>`
+    ${lkBarHtml(K, lkG, picked.length)}
+    ${show.length ? `<div class="table-scroll"><table class="gtable"><thead><tr>${K ? `<th class="lk-ck"><input type="checkbox" data-lkall aria-label="Tick all LHs listed for the letter"${show.length && show.every(s => sel[s.seq]) ? " checked" : ""}></th>` : ""}<th>#</th><th>SeqNo</th><th>Title</th><th>LO / Claimant</th><th>Lot</th><th>DARMO / Barangay</th><th>Kind of survey</th><th>Survey status</th><th>Verifier</th><th>Remarks</th><th>Action taken</th></tr></thead>
+      <tbody>${show.map((s, n) => { const nt = ((s.notes || {})[R] || {})[dk] || "", act = ((s.notes || {})[R] || {})[LACK_ACT + dk] || ""; return `<tr${K && sel[s.seq] ? ' class="lk-on"' : ""}>${K ? `<td class="lk-ck"><input type="checkbox" data-lksel="${esc(s.seq)}" aria-label="Letter for SR ${esc(s.seq)}"${sel[s.seq] ? " checked" : ""}${isPractice(s.seq) ? " disabled title=\"Practice SR: never in a letter\"" : ""}></td>` : ""}<td class="num">${n + 1}</td><td class="num"><button type="button" class="fx-go" data-lopen="${esc(s.seq)}" title="Open SR ${esc(s.seq)}">${esc(s.seq)}</button></td><td>${esc(s.title)}</td><td><button type="button" class="fx-go" data-lopen="${esc(s.seq)}" title="Open SR ${esc(s.seq)}">${esc(s.claimant)}</button></td><td>${esc(s.lot)}</td><td>${esc(s.darmo)}${s.brgy ? `<br><span class="sub">${esc(s.brgy)}</span>` : ""}</td><td>${esc(s.kind || "")}</td><td>${esc(s.survey || "")}</td><td>${esc(s.verifier || "Unassigned")}</td><td>${nt ? esc(nt) : '<span class="sub">No remark typed</span>'}</td><td class="lack-act">${canEdit(s) ? `<textarea rows="2" data-lact="${esc(s.seq)}" placeholder="What was done, and when" aria-label="Action taken for SR ${esc(s.seq)}">${esc(act)}</textarea>` : act ? esc(act) : '<span class="sub">None yet</span>'}<span class="sr-t">${esc(act)}</span></td></tr>`; }).join("")}</tbody></table></div>`
       : `<div class="empty" style="padding:18px 0">${list.length ? "No SR in this list matches the search." : `No SR for ${esc(R)} approval has this attachment marked Missing.`}</div>`}` : `<div class="empty">No checklist for ${esc(R)}.</div>`}
   </div>`;
   view.querySelectorAll("[data-lroute]").forEach(b => b.onclick = () => { ui.lackRoute = b.dataset.lroute; ui.lackQ = ""; renderLacking(); });
@@ -3906,6 +4002,10 @@ function renderLacking() {
   view.querySelectorAll("[data-lact]").forEach(t => t.onchange = () => { const v = t.value.trim().slice(0, 500);
     edit(t.dataset.lact, d => { const notes = d.notes[R] = d.notes[R] || {}; if (v) notes[LACK_ACT + dk] = v; else delete notes[LACK_ACT + dk]; }, { keepVerifier: true });
     toast(v ? "Action taken saved" : "Action taken cleared"); });
+  lkBind(K, lkG, R, dk);
+  const keepY = f => { const y = window.scrollY; f(); renderLacking(); window.scrollTo(0, y); };
+  view.querySelectorAll("[data-lksel]").forEach(c => c.onchange = () => keepY(() => { if (c.checked) sel[c.dataset.lksel] = true; else delete sel[c.dataset.lksel]; lkSelSave(); }));
+  const all = view.querySelector("[data-lkall]"); if (all) all.onchange = () => keepY(() => { show.forEach(s => { if (all.checked && !isPractice(s.seq)) sel[s.seq] = true; else delete sel[s.seq]; }); lkSelSave(); });
   const qi = document.getElementById("lack-q"); if (qi) qi.oninput = () => { ui.lackQ = qi.value; const at = qi.selectionStart; renderLacking(); const n = document.getElementById("lack-q"); if (n) { n.focus(); n.setSelectionRange(at, at); } };
 }
 
