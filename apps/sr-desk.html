@@ -848,6 +848,10 @@ details.cf-auto .checks { margin: 0 8px 8px; }
 @media print { .lb { display: none; } }
 </style>
 <!--SRD-HOSTED-->
+<script>/* Office-only scan guide (2026-12-05, user: the rescanned SR 49299 / O-1332 documents "as a new model", with the boxes mapped in
+   SR-49299-labels.zip as the guide): real names, signatures and seals, so it lives in vendor/scan-guide/ and is never copied to the
+   public site (build_pages.py skips it; user decision "Office copy only"). Not loaded on the public site. */
+if (!/github\.io$/.test(location.hostname)) document.write('<script src="vendor/scan-guide/guide.js" onerror="this.remove()"><\/script>');</script>
 </head>
 <body>
 <header class="top">
@@ -2508,7 +2512,9 @@ const DM_MODELS = [
     on: { "Registered owner's name": ["names"], "Lot No.": ["lots"], "Area": ["areas"], "CA/VOS/OLT: 3.0000 has.": ["rule", "areas", "total"], "Signature": ["sig"] } }
 ];
 // Not verified live: the phone version takes the images from the Pages site, which must carry apps/dm/ (see the README).
-const dmImgSrc = k => (typeof HOSTED !== "undefined" && HOSTED ? "https://acemllabore-eng.github.io/ace-workbench/apps/" : "") + "dm/" + k + ".jpg";
+// The office scan guide (vendor/scan-guide/guide.js, when present) replaces the reference copies page by page: image and spots.
+if (window.SCAN_GUIDE) Object.keys(window.SCAN_GUIDE).forEach(k => { DM_IMG[k] = window.SCAN_GUIDE[k]; });
+const dmImgSrc = k => DM_IMG[k] && DM_IMG[k].src ? DM_IMG[k].src : (typeof HOSTED !== "undefined" && HOSTED ? "https://acemllabore-eng.github.io/ace-workbench/apps/" : "") + "dm/" + k + ".jpg";
 const dmModelFor = doc => DM_MODELS.find(m => m.match.test(doc)) || null;
 const dmRegs = m => m.pages.flatMap((p, pi) => p.regions.map(g => ({ g, pi })));
 function dmIds(m, text) {
