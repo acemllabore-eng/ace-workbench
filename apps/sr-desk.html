@@ -859,6 +859,7 @@ details.cf-auto .checks { margin: 0 8px 8px; }
       <button class="tab" role="tab" data-view="lacking" aria-selected="false">Lacking Documents</button>
       <button class="tab" role="tab" data-view="transmittal" aria-selected="false">Transmittal</button>
       <button class="tab" role="tab" data-view="award" aria-selected="false">Award Limit</button>
+      <button class="tab" role="tab" data-view="joint" aria-selected="false">Joint Cert</button>
       <button class="tab" role="tab" data-view="rurban" aria-selected="false">RURBAN Code</button>
       <button class="tab" role="tab" data-view="settings" aria-selected="false">Settings</button>
     </nav>
@@ -2977,6 +2978,7 @@ function render() {
   else if (ui.view === "rurban") renderRurban();
   else if (ui.view === "transmittal") renderTransmittal();
   else if (ui.view === "award") renderAward();
+  else if (ui.view === "joint") renderJoint();
   else if (ui.view === "lacking") renderLacking();
   else if (ui.view === "settings") renderSettings();
   else renderRegister();
@@ -3414,11 +3416,11 @@ function qrSvg(text){
    code made by the web app with a secret only it holds, and a QR code to the web app's public check page (?verify=number&code=code; "c" is kept by Google, 400).
    The stamp also says who printed it and when, and REPRINT n on a reprint (counted on the Sheet). So printing needs the Sheet: with no
    connection the page refuses an official print. A preview, a practice SR or a letter still waiting to log prints with a mark across it
-   and no number. Void and reprint work for all three, like the transmittals. The Joint Certification is not printed by the SR Desk
-   (user, 2026-12-07: "Skip it for now"). ---------- */
+   and no number. Void and reprint work for all of them, like the transmittals. The Joint Certification was skipped at first (user,
+   2026-12-07: "Skip it for now") and added the same day as JC- (user: "add another tab for Joint Cert printing"). ---------- */
 const OUT_LOG = TR_STORE + "-outputs";
 let outLog = trLoad(OUT_LOG), outProb = [];
-const OUT_KIND = { NOF: "Notice of Findings", AL: "Certification as to Award Limit", TR: "Transmittal to DARRO" };
+const OUT_KIND = { NOF: "Notice of Findings", AL: "Certification as to Award Limit", JC: "Joint PARPO-MARPO-GE Certification", TR: "Transmittal to DARRO" };
 const recNo = r => r ? r.tr_id || r.doc_id || "" : "";
 const verifyUrl = r => state.cfg.url && r && r.check ? state.cfg.url + "?verify=" + encodeURIComponent(recNo(r)) + "&code=" + encodeURIComponent(r.check) : "";
 // The number under the letterhead, on the right.
@@ -3471,9 +3473,10 @@ function outListHtml(kind, seq) { const me = state.me || {}, mine = o => me.role
       <td class="tr-acts"><button class="btn small" data-outview="${esc(o.doc_id)}">View</button><button class="btn small" data-outprint="${esc(o.doc_id)}">Print</button>${!v && mine(o) ? `<button class="btn small link armed" data-outvoid="${esc(o.doc_id)}">Void</button>` : ""}</td></tr>`; }).join("");
   return `<section class="tr-log"><h3>Printed ${kind === "NOF" ? "notices" : "certifications"} <span class="sub">${list.length} on the Sheet. Each has a number, a check code and a QR code; Print gives a reprint marked REPRINT n; Void makes its QR check page say VOIDED.</span></h3>${prob}
     ${rows ? `<div class="tr-wrap"><table class="tr-t"><thead><tr><th>No.</th>${seq ? "" : "<th>SR</th>"}<th>Date</th><th>Check code</th><th>Printed by</th><th class="r">Reprints</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="sub" style="padding:0 16px">None yet.</p>`}</section>`; }
-function outBind(root, kind, rerender) { const byId = id => outLog.find(o => o.doc_id === id), doc = kind === "NOF" ? (o, m) => nofDoc([{ S: o.snapshot, rec: o, mark: m }], false) : (o, m) => alDoc([{ P: o.snapshot, rec: o, mark: m }], false);
+const outDocOf = (kind, o, m, prev) => kind === "NOF" ? nofDoc([{ S: o.snapshot, rec: o, mark: m }], prev) : kind === "JC" ? jcDoc([{ P: o.snapshot, rec: o, mark: m }], prev) : alDoc([{ P: o.snapshot, rec: o, mark: m }], prev);
+function outBind(root, kind, rerender) { const byId = id => outLog.find(o => o.doc_id === id), doc = (o, m) => outDocOf(kind, o, m, false);
   root.querySelectorAll("[data-outview]").forEach(b => b.onclick = () => { const o = byId(b.dataset.outview); if (!o) return;
-    const html = kind === "NOF" ? nofDoc([{ S: o.snapshot, rec: o, mark: o.status === "Voided" ? OUT_MARKS.void : "" }], true) : alDoc([{ P: o.snapshot, rec: o, mark: o.status === "Voided" ? OUT_MARKS.void : "" }], true);
+    const html = outDocOf(kind, o, o.status === "Voided" ? OUT_MARKS.void : "", true);
     outViewer(html, `${o.doc_id} · SR ${o.seq}${o.status === "Voided" ? " · VOIDED" : ""}`, () => outReprint(o, r => doc(r, r.status === "Voided" ? OUT_MARKS.void : ""))); });
   root.querySelectorAll("[data-outprint]").forEach(b => b.onclick = () => { const o = byId(b.dataset.outprint); if (o) outReprint(o, r => doc(r, r.status === "Voided" ? OUT_MARKS.void : "")).then(rerender); });
   root.querySelectorAll("[data-outvoid]").forEach(b => b.onclick = () => { const o = byId(b.dataset.outvoid); if (o) outVoid(o, `${OUT_KIND[kind]}, SR ${o.seq}`, rerender); });
@@ -3679,6 +3682,141 @@ function renderAward() {
     if (prac.length) toast(`${prac.length} practice SR${prac.length > 1 ? "s" : ""} left out of the official print.`);
     outIssuePrint(real.map(x => ({ change: { type: "output", client_id: outCid(), kind: "AL", seq: x.P.seq, snap: x.P }, build: r => ({ P: x.P, rec: r }) })), list => alDoc(list, false), c => `Award Limit for SR ${c.seq}`).then(() => { if (ui.view === "award") renderAward(); }); };
   outBind(view, "AL", () => { if (ui.view === "award") renderAward(); });
+}
+/* ---------- Joint PARPO-MARPO-GE Certification (2026-12-07, user: "add another tab for Joint Cert printing"; numbered and QR-secured
+   like the Award Limit; signatories as defaults the verifier can change per SR; "survey by Administration / Contract" by batch).
+   One page per ticked SR, in the layout of 02_DAR_HQ/TEMPLATES/joint_certification(_contract).docx (Letter, 1 in margins, Verdana 12).
+   Values: title (1) first, then the joint certification JSON (6), then the register row. Landowner = lead name + ", ET. AL." when the
+   title has co-owners; Location = BARANGAY, MUNICIPALITY, PROVINCE; Lot/Project No. = LOT n, SURVEY (PLS 62 prints PLS-62, as the
+   delivered certs write it); Area (has.) = title area in m² / 10 000. GE = the transmittal's GE for the SR; two engineers written
+   "A/B" sign on separate lines. MARPO is typed once per municipality; PARPO and its position default to the transmittal signatory.
+   Survey kind: SBA batches print "Administration" (and "DAR Geodetic Engineer"), 2025-A and other year batches "Contract" (and
+   "Geodetic Engineer"). Every value can be changed per SR; changes, signatories and details stay on this PC (the page holds no names). */
+const JC_STORE = STORE + "-joint";
+const JC_DEF = { date: "", copies: "2", parpo: "", pos: "", prov: "MASBATE" };
+let jcCfg = {}; try { jcCfg = JSON.parse(localStorage.getItem(JC_STORE)) || {}; } catch (e) { jcCfg = {}; }
+const jcSave = () => { try { localStorage.setItem(JC_STORE, JSON.stringify(jcCfg)); } catch (e) {} };
+const jcGet = k => jcCfg[k] !== undefined && jcCfg[k] !== "" ? jcCfg[k] : k === "parpo" ? (trCfg.sign || "NAME OF PARPO") : k === "pos" ? (trCfg.pos || "OIC-PARPO II") : JC_DEF[k];
+let jcPick = {}; try { jcPick = JSON.parse(localStorage.getItem(JC_STORE + "-pick")) || {}; } catch (e) { jcPick = {}; }
+const jcSavePick = () => { try { localStorage.setItem(JC_STORE + "-pick", JSON.stringify(jcPick)); } catch (e) {} };
+const jcOv = seq => ((jcCfg.ov || {})[seq]) || {};
+function jcSetOv(seq, k, v) { jcCfg.ov = jcCfg.ov || {}; const o = Object.assign({}, jcCfg.ov[seq] || {}); if (String(v).trim()) o[k] = String(v).trim(); else delete o[k];
+  if (Object.keys(o).length) jcCfg.ov[seq] = o; else delete jcCfg.ov[seq]; jcSave(); }
+const jcMarpo = mun => ((jcCfg.marpo || {})[String(mun || "").toUpperCase()]) || "";
+function jcSetMarpo(mun, v) { jcCfg.marpo = jcCfg.marpo || {}; const k = String(mun || "").toUpperCase(); if (String(v).trim()) jcCfg.marpo[k] = String(v).trim(); else delete jcCfg.marpo[k]; jcSave(); }
+const jcSurveyDefault = s => /^SBA\b/i.test(s.kind || "") ? "Administration" : /^\d{4}-/.test(s.kind || "") ? "Contract" : "";
+const jcSurvNo = v => String(v || "").trim().toUpperCase().replace(/^([A-Z]+)\s+(?=\d)/, "$1-").replace(/,\s*/g, ", ");
+const jcTitleCase = v => String(v || "").toLowerCase().replace(/(^|[\s(-])([a-zñ])/g, (m, a, b) => a + b.toUpperCase());
+// -> { v: {owner, loc, lot, title, area, mun, survey, marpo, ge, munKey}, src: {field: "title"|"joint"|"register"|"typed"|""}, notes: [] }
+function jcData(s) {
+  const D = fxDocs(s.seq), pick = (key, di) => { const x = fxValues(s, key, D).find(y => String(y.di) === di); return x && !x.unr ? x.v : ""; };
+  const from = (key, reg) => { const t = pick(key, "1"); if (t) return [t, "title"]; const j = pick(key, "6"); if (j) return [j, "joint"]; return reg ? [String(reg).trim(), "register"] : ["", ""]; };
+  const src = {}, v = {}, ov = jcOv(s.seq), notes = [];
+  // Landowner: lead name, ET. AL. for co-owners
+  const own = fxSet(pick("owners", "1")), lead = own.list[0] || "";
+  if (lead) { v.owner = (lead + (own.list.length > 1 || own.etal ? ", ET. AL." : "")).toUpperCase(); src.owner = "title"; }
+  else { const [o, w] = from("owner", s.claimant); v.owner = o.toUpperCase().replace(/,?\s*ET\.?\s*AL\.?$/i, ", ET. AL."); src.owner = w; }
+  const [b, bw] = from("brgy", s.brgy), [m, mw] = from("mun", s.mun || s.darmo), [p] = from("prov", "");
+  v.munKey = m.toUpperCase();
+  v.loc = [b, m, p || jcGet("prov")].filter(Boolean).map(x => String(x).toUpperCase()).join(", "); src.loc = bw && mw ? (bw === mw ? bw : bw + "/" + mw) : bw || mw;
+  const [l, lw] = from("lot", s.lot), [sv] = from("survNo", "");
+  const lotTxt = String(l).toUpperCase().replace(/^LOTS?\s*(NO\.?)?\s*/, "");
+  v.lot = lotTxt ? `${/[&,]| AND /.test(lotTxt) ? "LOTS" : "LOT"} ${lotTxt}${sv && !lotTxt.includes(jcSurvNo(sv)) ? ", " + jcSurvNo(sv) : ""}` : ""; src.lot = lw;
+  if (lotTxt && !sv) notes.push("No survey number (title or joint certification JSON): the lot prints without it");
+  const [t, tw] = from("titleNo", s.title); v.title = String(t).toUpperCase(); src.title = tw;
+  const sq = pick("area", "1"), sqn = parseFloat(String(sq).replace(/,/g, ""));
+  if (sq && !isNaN(sqn)) { v.area = (sqn / 10000).toFixed(4); src.area = "title"; }
+  else if (!isNaN(trArea(s))) { v.area = trArea(s).toFixed(4); src.area = "register"; } else { v.area = ""; src.area = ""; }
+  v.mun = jcTitleCase(m); src.mun = mw;
+  v.survey = jcSurveyDefault(s); src.survey = v.survey ? "batch " + (s.kind || "") : "";
+  v.marpo = jcMarpo(v.munKey); src.marpo = v.marpo ? "typed for " + (v.munKey || "the municipality") : "";
+  v.ge = trGe(s); src.ge = v.ge ? "transmittal GE" : "";
+  Object.keys(ov).forEach(k => { v[k] = ov[k]; src[k] = "typed"; });
+  [["owner", "Landowner"], ["loc", "Location"], ["lot", "Lot/Project No."], ["title", "Title No."], ["area", "Area"], ["mun", "Municipal office"], ["survey", "Kind of survey"], ["marpo", "MARPO"], ["ge", "GE"]]
+    .forEach(([k, n]) => { if (!String(v[k] || "").trim()) notes.push(`${n} is blank: type it below`); });
+  ["owner", "loc", "lot", "title", "area"].forEach(k => { if (src[k] === "register") notes.push(`${{ owner: "Landowner", loc: "Location", lot: "Lot", title: "Title No.", area: "Area" }[k]} from the register, not from the title: check it against the title`); });
+  if (v.area && isNaN(parseFloat(v.area))) notes.push("Area is not a number");
+  return { v, src, notes }; }
+const jcCands = () => allSRs().filter(Boolean).map(s => ({ s, a: jcData(s) }));
+const jcSnap = (s, a) => ({ seq: String(s.seq), title: a.v.title, owner: a.v.owner, loc: a.v.loc, lot: a.v.lot, area: parseFloat(a.v.area) || 0, areaText: a.v.area,
+  mun: a.v.mun, survey: a.v.survey, marpo: a.v.marpo, ge: a.v.ge, date: jcGet("date"), cfg: { parpo: jcGet("parpo"), pos: jcGet("pos") } });
+function jcPage(P, rec, mark) {
+  const C = P.cfg || {}, contract = /contract/i.test(P.survey || ""), ges = String(P.ge || "").split(/\s*\/\s*/).filter(Boolean);
+  const d = isIso(P.date) ? new Date(P.date + "T00:00:00") : null, yr = d ? d.getFullYear() : new Date().getFullYear();
+  const day = d ? `<u>&nbsp;${alOrd(d.getDate())}&nbsp;</u>` : "_______", mon = d ? `<u>&nbsp;${d.toLocaleDateString("en-US", { month: "long" })}&nbsp;</u>` : "_____________";
+  const sigGe = ges.length ? ges.map((g, i) => `<b class="nm">${esc(g)}${i < ges.length - 1 ? "/" : ""}</b>`).join('<span class="gap"></span>') : '<b class="nm">&nbsp;</b>';
+  return `<section class="jc"${outMarkAttr(mark)}>
+  <header><div class="ll"><img src="${TR_LOGOS.dar}" alt="DAR"></div><div class="hd"><div class="rp">REPUBLIC OF THE PHILIPPINES</div><div class="dp">DEPARTMENT OF AGRARIAN REFORM</div><div class="tg">Tunay na Pagbabago sa Repormang Agraryo</div></div><div class="rl"><img src="${TR_LOGOS.bp}" alt="Bagong Pilipinas"></div></header>
+  ${outNoHtml(rec)}<h1>JOINT PARPO-MARPO-GE CERTIFICATION</h1>
+  <p>TO WHOM IT MAY CONCERN:</p>
+  <p>THIS IS TO CERTIFY that the subdivision survey of the landholding included in survey by ${esc(P.survey || "__________")} and have been duly executed and completed under the supervision by <b>${esc(P.ge || "__________")}</b>, to wit:</p>
+  <table class="lh"><tbody>${[["Landowner", P.owner], ["Location", P.loc], ["Lot/Project No.", P.lot], ["Title No.", P.title], ["Area (has.)", P.areaText || (P.area ? Number(P.area).toFixed(4) : "")]]
+    .map(([k, x]) => `<tr><td class="k">${k}</td><td class="c">:</td><td><b>${esc(x || "")}</b></td></tr>`).join("")}</tbody></table>
+  <p>THIS IS TO CERTIFY FURTHER that the resultant subdivided lots had been duly and completely monumented, survey profile had been validated and confirmed to be true and correct and that subject landholding is not covered by ongoing, pending, and/or approved surveys.</p>
+  <p>THIS IS TO CERTIFY FURTHER that this Office will no longer request any corrections, amendments, and/or any kind of changes in the Approved Survey Plan (ASP) of the subject landholding as the same was thoroughly reviewed and validated by the undersigned. However, this certification does not apply to technical errors that may be noted later after the approval of the survey, and request for the changes shall be made within 15 days upon receipt of the Approved Survey Plan (ASP).</p>
+  <p>Issued this ${day} day of ${mon}, ${yr} at DAR Municipal Office, ${esc(P.mun || "__________")}.</p>
+  <table class="sg"><tbody>
+    <tr><td></td><td>With my concurrence:</td></tr>
+    <tr><td class="nmc"><b class="nm">${esc(P.marpo || " ")}</b><br>MARPO</td><td class="nmc">${sigGe}<br>${contract ? "Geodetic Engineer" : "DAR Geodetic Engineer"}</td></tr>
+    <tr><td class="nmc"><div class="nl">Noted:</div><span class="gap2"></span><b class="nm">${esc(C.parpo || "")}</b>${esc(C.pos || "").split("\n").map(x => "<br>" + x).join("")}</td><td class="st">${outStamp(rec)}</td></tr></tbody></table></section>`; }
+const JC_CSS = `@page { size: 8.5in 11in; margin: 0.6in 1in 0.5in; } body { margin: 0; font: 12pt Verdana, Geneva, sans-serif; color: #000; background: #fff; }
+.jc { max-width: 6.5in; margin: 0 auto; position: relative; page-break-after: always; } .jc:last-child { page-break-after: auto; }
+header { display: grid; grid-template-columns: 76px 1fr 76px; align-items: center; gap: 8px; margin-bottom: 16px; padding-bottom: 6px; border-bottom: 1px solid #000; } .ll img { height: 64px; } .rl { text-align: right; } .rl img { height: 62px; }
+.hd { text-align: center; font-family: Arial, Helvetica, sans-serif; } .rp { font-size: 10pt; } .dp { font-weight: 700; font-size: 15pt; white-space: nowrap; } .tg { font-size: 10pt; font-style: italic; }
+h1 { text-align: center; font: 700 12pt Verdana, sans-serif; margin: 14px 0 18px; } p { margin: 0 0 10px; text-align: justify; text-indent: 0.5in; line-height: 1.25; } p:first-of-type { text-indent: 0; }
+table.lh { margin: 6px 0 14px 0.4in; border-collapse: collapse; } table.lh td { padding: 1px 4px; vertical-align: top; } table.lh .k { width: 1.6in; } table.lh .c { width: 0.2in; }
+table.sg { width: 100%; border-collapse: collapse; margin-top: 18px; page-break-inside: avoid; break-inside: avoid; } table.sg td { width: 50%; vertical-align: top; padding: 0 6px 16px 0; }
+table.sg .nmc { text-align: center; line-height: 1.25; } .nm { text-decoration: underline; } .gap { display: block; height: 2.4em; } .gap2 { display: block; height: 2.6em; } table.sg .nl { text-align: left; }
+table.sg td.st { vertical-align: bottom; padding-right: 0; } .jc .sdx { border-top: 0; margin-top: 0; padding-top: 0; } .jc .sdx-q svg { width: 19mm; height: 19mm; }`;
+// items: [{P, rec, mark}]; each prints in the number of copies set (a preview shows one).
+const jcDoc = (items, prev) => { const n = Math.max(1, Math.min(5, parseInt(jcGet("copies"), 10) || 1)), pages = items.flatMap(x => Array(prev ? 1 : n).fill(x));
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Joint PARPO-MARPO-GE Certification</title><style>${JC_CSS}${OUT_MARK_CSS(".jc")} ${prev ? " body { background: #e9ece8; padding: 12px 0; } .jc { background: #fff; padding: 0.6in 1in 0.5in; margin: 0 auto 12px; box-shadow: 0 1px 4px rgba(0,0,0,.25); box-sizing: content-box; }" : ""}</style></head><body>${pages.map(x => jcPage(x.P, x.rec, x.mark)).join("")}${JC_FIT}</body></html>`; };
+// One page each, like fill_template.py --fit-one-page: a certification taller than the page (long names or lots) is set in a
+// smaller type, half a point at a time, down to 10 pt. Page height: 11 in less the 0.6 in and 0.5 in margins.
+const JC_FIT = "<script>(function(){var L=9.9*96-14;[].forEach.call(document.querySelectorAll('.jc'),function(j){var f=12,h=function(){return j.lastElementChild.getBoundingClientRect().bottom-j.firstElementChild.getBoundingClientRect().top;};while(h()>L&&f>10){f-=0.5;j.style.fontSize=f+'pt';}});})();<\/script>";
+function renderJoint() {
+  const q = (ui.jcQ || "").trim().toUpperCase(), all = jcCands();
+  const show = all.filter(x => jcPick[x.s.seq] || !q || [x.s.seq, x.s.title, x.s.claimant, x.s.mun, x.s.darmo, x.s.kind].some(v => String(v || "").toUpperCase().includes(q)));
+  const picked = all.filter(x => jcPick[x.s.seq]);
+  const fld = (k, l, ta) => `<div class="field"><label for="jc-${k}">${l}</label>${ta ? `<textarea id="jc-${k}" data-jc="${k}" rows="2">${esc(jcGet(k))}</textarea>` : `<input id="jc-${k}" data-jc="${k}" ${k === "date" ? 'type="date"' : k === "copies" ? 'type="number" min="1" max="5"' : ""} value="${esc(jcGet(k))}">`}</div>`;
+  const srcTag = w => !w ? '<span class="tr-bad">blank</span>' : w === "typed" ? '<span class="pill">typed</span>' : w === "register" ? '<span class="tr-bad">register</span>' : `<span class="sub">${esc(w)}</span>`;
+  const rowIn = (s, a, k, label) => { const ov = jcOv(s.seq)[k];
+    const ctl = k === "survey" ? `<select class="al-in" data-jcov="${esc(s.seq)}" data-k="survey" aria-label="${label} for SR ${esc(s.seq)}"><option value="" ${ov ? "" : "selected"}>${a.v.survey && !ov ? "Batch: " + esc(a.v.survey) : "Choose"}</option>${["Administration", "Contract"].map(o => `<option ${ov === o ? "selected" : ""}>${o}</option>`).join("")}</select>`
+      : k === "marpo" ? `<input class="al-in" data-jcmarpo="${esc(a.v.munKey)}" data-seq="${esc(s.seq)}" aria-label="MARPO for ${esc(a.v.munKey || "this municipality")}" value="${esc(ov ? "" : jcMarpo(a.v.munKey))}" placeholder="MARPO of ${esc(a.v.mun || "the municipality")}">`
+      : `<input class="al-in" data-jcov="${esc(s.seq)}" data-k="${k}" aria-label="${label} for SR ${esc(s.seq)}" value="${esc(ov || "")}" placeholder="${esc(ov ? "" : a.v[k] || "Type it")}">`;
+    return `<tr><td>${label}</td><td>${ctl}</td><td>${srcTag(a.src[k])}</td></tr>`; };
+  const detail = ({ s, a }) => `<div class="al-sr"><h4>SR ${esc(s.seq)} <span class="sub">${esc(s.title)} · ${esc(s.claimant)} · ${esc(s.kind || "")}</span></h4>
+    <table class="tr-t"><thead><tr><th>On the certification</th><th>Value (type to change it for this SR; blank keeps the value shown)</th><th>From</th></tr></thead><tbody>
+    ${[["owner", "Landowner"], ["loc", "Location"], ["lot", "Lot/Project No."], ["title", "Title No."], ["area", "Area (has.)"], ["mun", "DAR Municipal Office"], ["survey", "Survey by"], ["marpo", "MARPO (kept per municipality)"], ["ge", "Geodetic Engineer (A/B for two)"]].map(([k, l]) => rowIn(s, a, k, l)).join("")}</tbody></table>
+    ${a.notes.length ? `<ul class="al-notes">${a.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}</div>`;
+  view.innerHTML = `<div class="panel tr" style="max-width:1100px"><div class="panel-head"><h2>Joint PARPO-MARPO-GE Certification</h2><span class="sub">Landowner, location, lot, title and area come from the title (1), then the joint certification JSON (6), then the register. The GE is the transmittal's GE; the MARPO is typed once per municipality; "survey by" follows the batch (SBA: Administration, 2025-A: Contract). Change any value per SR below. One page per ticked SR.</span></div>
+    <div class="tr-tools no-print"><input type="search" id="jc-q" class="al-q" placeholder="Find an SR: Seq. No., CCLOA No., claimant, municipality, batch" aria-label="Find an SR" value="${esc(ui.jcQ || "")}"><button class="btn small" id="jc-none">Untick all</button></div>
+    ${show.length ? `<div class="tr-wrap"><table class="tr-t"><thead><tr><th><span class="sr-t">Ticked</span></th><th>Seq. No.</th><th>CCLOA No.</th><th>Claimant</th><th>Municipality</th><th>Batch</th><th class="r">Area (has.)</th><th>Notes</th></tr></thead><tbody>
+      ${show.slice(0, 200).map(({ s, a }) => `<tr class="${jcPick[s.seq] ? "on" : ""}"><td><input type="checkbox" data-jcs="${esc(s.seq)}" ${jcPick[s.seq] ? "checked" : ""} aria-label="Include SR ${esc(s.seq)}"></td><td class="num"><button type="button" class="fx-go" data-jcopen="${esc(s.seq)}" title="Open SR ${esc(s.seq)}">${esc(s.seq)}</button></td><td>${esc(s.title)}</td><td>${esc(s.claimant)}</td><td>${esc(s.mun || s.darmo)}</td><td>${esc(s.kind || "")}</td><td class="r num">${esc(a.v.area)}</td><td>${a.notes.length ? `<span class="tr-bad">${a.notes.length} to look at</span>` : '<span class="tr-ok">✓</span>'}</td></tr>`).join("")}</tbody></table>${show.length > 200 ? `<p class="sub">Showing 200 of ${show.length}. Type in Find to narrow the list.</p>` : ""}</div>`
+      : `<p class="sub" style="padding:0 16px">${all.length ? "No SR matches." : "No SRs on this PC yet."}</p>`}
+    ${picked.length ? `<div class="al-list">${picked.map(detail).join("")}</div>` : ""}
+    <div class="tr-sum"><b>${picked.length}</b> ticked
+      <button class="btn primary" id="jc-print" ${picked.length ? "" : "disabled"}>Print the certification${picked.length > 1 ? `s (${picked.length})` : ""}</button></div>
+    ${outListHtml("JC")}
+    <details class="tr-cfg" ${jcCfg.parpo ? "" : "open"}><summary>Certification details (kept on this PC only)</summary><div class="tr-grid">${fld("date", "Date issued (leave blank to fill in by hand)")}${fld("copies", "Copies of each")}${fld("parpo", "PARPO (Noted)")}${fld("pos", "PARPO position (one line each)", true)}${fld("prov", "Province (when the title gives none)")}</div></details>
+    <div class="tr-prev">${picked.length ? `<iframe class="tr-frame" title="Preview of the joint certification" srcdoc="${esc(jcDoc(picked.map(x => ({ P: jcSnap(x.s, x.a), mark: OUT_MARKS.prev })), true))}"></iframe>` : '<p class="sub">Tick SRs to see the certification here.</p>'}</div></div>`;
+  const fr = view.querySelector(".tr-frame"); if (fr) fr.onload = () => { try { fr.style.height = (fr.contentDocument.documentElement.scrollHeight + 20) + "px"; } catch (e) {} };
+  const qi = view.querySelector("#jc-q"); qi.oninput = () => { ui.jcQ = qi.value; const at = qi.selectionStart; renderJoint(); const n = view.querySelector("#jc-q"); n.focus(); try { n.setSelectionRange(at, at); } catch (e) {} };
+  view.querySelectorAll("[data-jcs]").forEach(c => c.onchange = () => { if (c.checked) jcPick[c.dataset.jcs] = true; else delete jcPick[c.dataset.jcs]; jcSavePick(); renderJoint(); });
+  view.querySelectorAll("[data-jcopen]").forEach(b => b.onclick = () => openSR(b.dataset.jcopen));
+  view.querySelectorAll("[data-jcov]").forEach(i => i.onchange = () => { jcSetOv(i.dataset.jcov, i.dataset.k, i.value); renderJoint(); });
+  view.querySelectorAll("[data-jcmarpo]").forEach(i => i.onchange = () => { jcSetMarpo(i.dataset.jcmarpo, i.value); renderJoint(); });
+  view.querySelectorAll("[data-jc]").forEach(i => i.onchange = () => { jcCfg[i.dataset.jc] = i.value; jcSave(); renderJoint(); });
+  view.querySelector("#jc-none").onclick = () => { jcPick = {}; jcSavePick(); renderJoint(); };
+  // Number first, then print; a practice SR prints marked, with no number.
+  view.querySelector("#jc-print").onclick = () => { const items = picked.map(x => ({ P: jcSnap(x.s, x.a), seq: x.s.seq })), real = items.filter(x => !isPractice(x.seq)), prac = items.filter(x => isPractice(x.seq));
+    if (!items.length) return;
+    const blank = picked.filter(x => x.a.notes.some(n => /is blank/.test(n)));
+    if (blank.length && !confirm(`${blank.length} certification${blank.length > 1 ? "s have" : " has"} blank values (SR ${blank.map(x => x.s.seq).join(", ")}). Print anyway?`)) return;
+    if (!real.length) { const w = outWin(); if (w) outWrite(w, jcDoc(prac.map(x => ({ P: x.P, mark: OUT_MARKS.practice })), false)); return; }
+    if (prac.length) toast(`${prac.length} practice SR${prac.length > 1 ? "s" : ""} left out of the official print.`);
+    outIssuePrint(real.map(x => ({ change: { type: "output", client_id: outCid(), kind: "JC", seq: x.P.seq, snap: x.P }, build: r => ({ P: x.P, rec: r }) })), list => jcDoc(list, false), c => `Joint Certification for SR ${c.seq}`).then(() => { if (ui.view === "joint") renderJoint(); }); };
+  outBind(view, "JC", () => { if (ui.view === "joint") renderJoint(); });
 }
 function renderTransmittal() {
   trSent = trSentMap();
