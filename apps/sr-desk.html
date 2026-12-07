@@ -2820,7 +2820,8 @@ function edit(seq, mutate, opts = {}) {
   const verBefore = cur.verifier || "";
   mutate(cur);
   // Verifier = whoever edited last (user, 2026-11-21). A change made in the Verifier box itself is kept as chosen.
-  if (!opts.keepVerifier && state.me && state.me.name && (cur.verifier || "") === verBefore) cur.verifier = state.me.name;
+  // The Admin's edits never take the Verifier (user, 2026-12-07: an Admin edit would "overwrite who the current verifier is").
+  if (!opts.keepVerifier && state.me && state.me.name && state.me.role !== "admin" && (cur.verifier || "") === verBefore) cur.verifier = state.me.name;
   if (isPractice(seq)) { practice = cur; try { localStorage.setItem(STORE + "-practice", JSON.stringify(cur)); } catch (e) {} return; }
   if (HOSTED && (!navigator.onLine || netDown)) { // the phone version keeps nothing for later
     toast("No connection: this change was not saved. Check the signal, then press Sync now.");
