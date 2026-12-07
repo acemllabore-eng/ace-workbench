@@ -3921,7 +3921,7 @@ const lkHead = () => `<header><div class="ll"><img src="${TR_LOGOS.dar}" alt="DA
 const lkRouteName = R => R === "LRA" ? "the Land Registration Authority (LRA)" : R === "DENR" ? "the DENR" : esc(R);
 function lkLetter(kind, grp, R, dk) {
   const lines = t => esc(t).split("\n"), to = lines(lkTo(kind, grp.g)), d = lkGet("date") || today(), n = grp.rows.length;
-  const nt = s => ((s.notes || {})[R] || {})[dk] || "", sign = `<p class="sg"><b>${esc(lkGet("sign"))}</b>${lines(lkGet("pos")).map(x => "<br>" + x).join("")}</p>`;
+  const sign =`<p class="sg"><b>${esc(lkGet("sign"))}</b>${lines(lkGet("pos")).map(x => "<br>" + x).join("")}</p>`;
   const foot = `<p class="ft">${lines(lkGet("initials")).join("<br>")}</p>`, words = `${trWords(n)} (${n})`;
   const addr = `<p class="dt">${esc(fmtLong(d))}</p><p class="to"><b>${to[0] || ""}</b>${to.slice(1).map(x => "<br>" + x).join("")}</p><p>${kind === "rod" ? "Sir:" : "Sir/Madam:"}</p>`;
   if (kind === "ge") return `<section class="letter">${lkHead()}${addr}
@@ -3937,15 +3937,23 @@ function lkLetter(kind, grp, R, dk) {
   <table><thead><tr><th></th><th>Title No.</th><th>Registered owner / LO</th><th>Lot No.</th><th>Municipality / Barangay</th></tr></thead>
   <tbody>${grp.rows.map((s, i) => `<tr><td class="c">${i + 1}</td><td class="c">${esc(s.title)}</td><td>${esc(s.claimant)}</td><td class="c">${esc(s.lot)}</td><td>${esc(lkPlace(s))}</td></tr>`).join("")}</tbody></table>
   <p>Your favorable action on this request is highly appreciated.</p><p>Very truly yours,</p>${sign}${foot}</section>`;
+  // Memo for (2026-12-07, user: "add an option for profile then another for SPA/Authorization for the ARBs did not sign to the
+  // profile and represented by other people"): lkCfg.darmoFor, "profile" (default) or "spa", kept on this PC.
+  const spa = lkGet("darmoFor") === "spa", sL = n === 1 ? "" : "s";
+  const subj = spa ? "Submission of the Lacking Special Power of Attorney (SPA) / Authorization" : "Submission of the Lacking CARP Survey Profile";
+  const open = spa ? `<p>This is to inform your office that the CARP Survey Profile${sL} of the following ${words} landholding${sL} within your area of coverage, now under verification at this Office for approval at ${lkRouteName(R)}, ${n === 1 ? "was" : "were"} not signed by the concerned Agrarian Reform Beneficiaries (ARBs) themselves but by other persons representing them. However, the Special Power of Attorney (SPA) or Authorization issued by the said ARBs in favor of their representatives is lacking, to wit:</p>`
+    : `<p>This is to inform your office that the Survey Return${sL} of the following ${words} landholding${sL} within your area of coverage, now under verification at this Office for approval at ${lkRouteName(R)}, ${n === 1 ? "lacks" : "lack"} the CARP Survey Profile, to wit:</p>`;
+  const ask = spa ? `<p>In view thereof, may we request your office to submit the duly executed Special Power of Attorney (SPA) or Authorization of the concerned ARBs for the above landholding${sL} to this Office at the earliest possible time, so that the Survey Return${sL} may be submitted for approval.</p>`
+    : `<p>In view thereof, may we request your office to submit the duly accomplished and signed CARP Survey Profile of the above landholding${sL} to this Office at the earliest possible time, so that the Survey Return${sL} may be submitted for approval.</p>`;
   return `<section class="letter memo">${lkHead()}<h1>MEMORANDUM</h1>
   <div class="mm"><span>FOR</span><span>:</span><span><b>${to[0] || ""}</b>${to.slice(1).map(x => "<br>" + x).join("")}</span>
   <span>FROM</span><span>:</span><span><b>${esc(lkGet("sign"))}</b>${lines(lkGet("pos")).map(x => "<br>" + x).join("")}</span>
-  <span>SUBJECT</span><span>:</span><span><b>Submission of the Lacking CARP Survey Profile</b></span>
+  <span>SUBJECT</span><span>:</span><span><b>${subj}</b></span>
   <span>DATE</span><span>:</span><span>${esc(fmtLong(d))}</span></div><hr>
-  <p>This is to inform your office that the Survey Return${n === 1 ? "" : "s"} of the following ${words} landholding${n === 1 ? "" : "s"} within your area of coverage, now under verification at this Office for approval at ${lkRouteName(R)}, ${n === 1 ? "lacks" : "lack"} the CARP Survey Profile, to wit:</p>
-  <table><thead><tr><th></th><th>Seq. No.</th><th>Title No.</th><th>LO / Claimant</th><th>Lot No.</th><th>Barangay</th><th>Remarks</th></tr></thead>
-  <tbody>${grp.rows.map((s, i) => `<tr><td class="c">${i + 1}</td><td class="c">${esc(s.seq)}</td><td class="c">${esc(s.title)}</td><td>${esc(s.claimant)}</td><td class="c">${esc(s.lot)}</td><td>${esc(s.brgy || "")}</td><td>${esc(nt(s))}</td></tr>`).join("")}</tbody></table>
-  <p>In view thereof, may we request your office to submit the duly accomplished and signed CARP Survey Profile of the above landholding${n === 1 ? "" : "s"} to this Office at the earliest possible time, so that the Survey Return${n === 1 ? "" : "s"} may be submitted for approval.</p>
+  ${open}
+  <table><thead><tr><th></th><th>Seq. No.</th><th>Title No.</th><th>LO / Claimant</th><th>Lot No.</th><th>Barangay</th></tr></thead>
+  <tbody>${grp.rows.map((s, i) => `<tr><td class="c">${i + 1}</td><td class="c">${esc(s.seq)}</td><td class="c">${esc(s.title)}</td><td>${esc(s.claimant)}</td><td class="c">${esc(s.lot)}</td><td>${esc(s.brgy || "")}</td></tr>`).join("")}</tbody></table>
+  ${ask}
   <p>For your immediate compliance.</p>${foot}</section>`; }
 const LK_CSS = ` .memo h1 { font: 700 14pt Arial, sans-serif; text-align: center; margin: 4px 0 16px; letter-spacing: .04em; } .mm { display: grid; grid-template-columns: 90px 18px 1fr; row-gap: 8px; margin-bottom: 10px; } .memo hr { border: 0; border-top: 1.5px solid #000; margin: 4px 0 16px; } .letter td { vertical-align: top; }`;
 const lkDoc = (sections, prev) => `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Lacking documents letters</title><style>${TR_CSS}${LK_CSS}${prev ? " body { background: #e9ece8; padding: 12px 0; } .letter { background: #fff; padding: 14mm 16mm; margin: 0 auto 12px; box-shadow: 0 1px 4px rgba(0,0,0,.25); }" : ""}</style></head><body>${sections.join("")}</body></html>`;
@@ -3956,6 +3964,7 @@ function lkBarHtml(K, groups, nSR) { if (!K) return "";
   const n = groups.length, noGe = K.id === "ge" ? (groups.find(x => !x.g) || { rows: [] }).rows.length : 0, noDarmo = K.id === "darmo" ? (groups.find(x => !x.g) || { rows: [] }).rows.length : 0;
   const box = (k, g, i) => `<label class="lk-f lk-wide">${K.id === "rod" ? "To (Register of Deeds)" : `${K.id === "ge" ? "To, GE" : "For, DARMO"} ${esc(g || "(not set)")} · ${groups[i].rows.length} SR${groups[i].rows.length === 1 ? "" : "s"}`}<textarea rows="4" data-lkto="${i}">${esc(lkTo(K.id, g))}</textarea></label>`;
   return `<div class="lk-bar no-print"><div class="lk-row"><b>${esc(K.label)}</b><span class="sub">${n ? `${n} ${K.one}${n === 1 ? "" : "s"} for the ${nSR} SR${nSR === 1 ? "" : "s"} ticked${K.id === "ge" ? ", one per GE" : K.id === "darmo" ? ", one per DARMO" : ""}.` : "Tick the LHs in the list that need a letter."}</span>
+    ${K.id === "darmo" ? `<label class="sub">Memo for <select data-lkf="darmoFor"><option value="profile"${lkGet("darmoFor") === "spa" ? "" : " selected"}>CARP Survey Profile</option><option value="spa"${lkGet("darmoFor") === "spa" ? " selected" : ""}>SPA / Authorization (ARB represented)</option></select></label>` : ""}
     <span class="grow"></span><button class="btn small" data-lk="prev"${n ? "" : " disabled"}>Preview</button><button class="btn small primary" data-lk="print"${n ? "" : " disabled"}>Print</button></div>
     ${noGe ? `<p class="lk-warn">${noGe} SR${noGe === 1 ? " has" : "s have"} no GE on file; ${noGe === 1 ? "its letter goes" : "their letter goes"} to a placeholder. Type the GE in Letter details.</p>` : ""}${noDarmo ? `<p class="lk-warn">${noDarmo} SR${noDarmo === 1 ? " has" : "s have"} no DARMO in the tracker.</p>` : ""}
     <details${ui.lkOpen ? " open" : ""} data-lkdet><summary>Letter details</summary><p class="sub">Kept on this PC only. The signatory starts from the one typed for the transmittal.</p><div class="lk-grid">
