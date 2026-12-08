@@ -88,12 +88,14 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0}
 .load i{position:absolute;top:0;bottom:0;left:0;width:35%;background:linear-gradient(90deg,transparent,var(--accent),transparent);box-shadow:0 0 10px rgba(var(--accent-rgb),.8)}
 .net{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--line);font-size:12px;color:var(--muted);white-space:nowrap}
 .net.off{color:var(--bad);border-color:var(--bad)}
-.crumbs{display:flex;align-items:center;gap:6px;min-width:0;font-size:14px;white-space:nowrap}
+.crumbs{display:flex;align-items:center;gap:6px;flex:1 1 0;min-width:0;overflow:hidden;font-size:14px;white-space:nowrap}
 .crumbs a{color:var(--muted);text-decoration:none}
 .crumbs a:hover{color:var(--ink)}
 .crumbs .sep{color:var(--muted);opacity:.6}
+.crumbs .trail{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .crumbs b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
-.bar .spacer{flex:1}
+.bar>:not(.crumbs):not(.spacer){flex-shrink:0}
+.bar .spacer{flex:0 0 0}
 .search{display:flex;align-items:center;gap:8px;height:34px;width:min(300px,30vw);padding:0 8px 0 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--muted);cursor:pointer;text-align:left}
 .search:hover{border-color:var(--muted)}
 .search span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -225,9 +227,9 @@ iframe.peek{z-index:5;background:transparent !important;animation:none}
   main{grid-row:1}
   .rail{grid-row:2;flex-direction:row;border-right:0;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
   .brand,.railfoot,.navlabel,.appsbtn{display:none}
-  .navscroll{display:flex;overflow-x:auto;overflow-y:hidden;padding:0;flex:1}
+  .navscroll{display:flex;overflow-x:auto;overflow-y:hidden;padding:0 6px;gap:2px;flex:1;scroll-snap-type:x proximity;scroll-padding-inline:6px}
   nav{display:contents}
-  .item{flex:1 0 50px;flex-direction:column;gap:3px;padding:7px 2px 6px;border-radius:0;justify-content:center}
+  .item{flex:0 0 60px;flex-direction:column;gap:3px;padding:7px 4px 6px;border-radius:0;justify-content:center;scroll-snap-align:start}
   .item .tab{display:block;font-size:10.5px;font-weight:600;line-height:1.1;color:var(--muted);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
   .item[aria-current="page"]{background:none}
   .item[aria-current="page"] .tab{color:var(--accent)}
