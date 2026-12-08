@@ -652,6 +652,96 @@ html.lb-on, html.lb-on body { overflow: hidden; }
 .cf-gate .ic { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--surface); }
 .cf-gate li.ok .ic { background: var(--pass); } .cf-gate li.todo .ic { background: var(--warn); } .cf-gate li.todo .v { color: var(--warn); font-weight: 600; }
 .cf-load { margin: 8px 0 12px; } .cf-load > summary { cursor: pointer; padding: 6px 0; }
+/* Check table (2026-12-08): fields in rows, documents in columns; the field column stays put while the table scrolls sideways. */
+.ct-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 10px 0; }
+.ct-filt { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.ct-filt button { border: 0; background: var(--surface); color: var(--fg); padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.ct-filt button + button { border-left: 1px solid var(--line); }
+.ct-filt button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.ct-leg { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; } .ct-leg .ok { color: var(--pass); } .ct-leg .bad { color: var(--fail); } .ct-leg .uns { color: var(--warn); }
+.ct-leg .unc-l { border-bottom: 2px dotted var(--warn); }
+.ct-bar > .btn { margin-left: auto; }
+.ct-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); width: 0; min-width: 100%; }
+table.ct { border-collapse: separate; border-spacing: 0; font-size: 13px; width: 100%; }
+table.ct th, table.ct td { border-bottom: 1px solid var(--line); padding: 0; text-align: left; vertical-align: top; background: var(--surface); }
+table.ct .ct-f { position: sticky; left: 0; z-index: 1; min-width: 170px; max-width: 220px; padding: 8px 10px; font-weight: 500; border-right: 1px solid var(--line); white-space: normal; }
+table.ct thead th { position: sticky; top: 0; z-index: 2; background: var(--surface-2); } table.ct thead .ct-corner { z-index: 3; }
+.ct-h { min-width: 140px; padding: 6px 8px !important; } .ct-h.cur { box-shadow: inset 0 -3px 0 var(--accent); }
+.ct-doc { display: flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--fg); font: inherit; font-weight: 600; cursor: pointer; padding: 0 0 4px; text-align: left; }
+.ct-doc i { font-style: normal; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; background: var(--surface); border: 1px solid var(--line); flex: none; }
+.ct-h.ok .ct-doc i { background: var(--pass); color: var(--surface); } .ct-h.bad .ct-doc i { background: var(--fail); color: var(--surface); } .ct-h.na .ct-doc i { background: var(--na); color: var(--surface); }
+/* The note of a document marked Missing sits under its dropdown (headers are one line by default, which pushed it beside it). */
+.ct-h .ct-note { display: block; box-sizing: border-box; width: 100%; margin-top: 4px; font-size: 12px; text-transform: none; letter-spacing: 0; white-space: normal; }
+.ct-h select { width: 100%; font: inherit; font-size: 12px; padding: 3px 4px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: inherit; }
+.ct-c > button { display: block; width: 100%; min-height: 36px; border: 0; background: none; color: inherit; font: inherit; text-align: left; padding: 8px 10px; cursor: pointer; white-space: nowrap; }
+.ct-c > button:hover { background: var(--surface-2); } .ct-c i { font-style: normal; font-weight: 700; margin-right: 5px; }
+.ct-c.ok i { color: var(--pass); } .ct-c.bad > button { background: var(--fail-bg); color: var(--fail); } .ct-c.uns > button { background: var(--warn-bg); color: var(--warn); }
+.ct-c.skip { color: var(--muted); }
+/* No input (2026-12-08, user: "make the color of the no input available into distinct"): blue tint, dashed edge, italic. */
+.ct-c.empty { background: var(--accent-bg) !important; color: var(--accent); font-style: italic; box-shadow: inset 0 0 0 1px var(--accent); }
+.ct-c.empty > button, .ct-c.empty .ct-tdb { color: var(--accent); font-style: italic; }
+.ct-c.addc { color: var(--muted); text-align: center; }
+.ct-multi { display: grid; gap: 6px; } .ct-mr { display: grid; grid-template-columns: 22px minmax(0, 1fr) 30px; gap: 6px; align-items: center; }
+.ct-multi.lots .ct-mr { grid-template-columns: 22px 90px minmax(120px, 1fr) 110px 100px 90px 30px; }
+.ct-mr .no { color: var(--muted); font-weight: 700; font-size: 12px; }
+.ct-mi { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 8px; background: var(--surface); color: inherit; font: inherit; }
+.ct-mdel { border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: var(--radius); height: 30px; cursor: pointer; }
+.ct-hint { font-size: 12px; margin-top: 3px; }
+@media (max-width: 600px) { .ct-multi.lots .ct-mr { grid-template-columns: 22px repeat(2, minmax(0, 1fr)) 30px; } } .ct-c.skip { padding: 8px 10px; font-size: 12px; } .ct-c.nf { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--surface-2) 6px 7px); }
+.ct-c.unc > button { text-decoration: underline dotted var(--warn) 2px; text-underline-offset: 3px; }
+.ct-c.mk-fail { box-shadow: inset 3px 0 0 var(--fail); } .ct-c.mk-pass { box-shadow: inset 3px 0 0 var(--pass); }
+.ct-c.sel > button { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ct-tag { font-style: normal; font-size: 11px; color: var(--muted); }
+.ct-det > td { background: var(--surface-2) !important; }
+.ct-dbox { position: sticky; left: 0; width: min(680px, 86vw); padding: 10px 12px; display: grid; gap: 8px; }
+.ct-dh { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.ct-cmp { margin: 0; padding-left: 18px; } .ct-cmp li { margin: 2px 0; } .ct-cmp li.bad { color: var(--fail); } .ct-cmp li.uns { color: var(--warn); }
+.ct-pre { margin: 0; white-space: pre-wrap; font-size: 12px; max-height: 180px; overflow: auto; }
+.ct-in { display: grid; gap: 4px; } .ct-in input, .ct-note { width: 100%; border: 1px solid var(--line); border-radius: var(--radius); padding: 7px 9px; background: var(--surface); color: inherit; font: inherit; }
+.ct-item { display: grid; gap: 6px; } .ct-note { border-color: var(--fail); }
+.ct-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.ct-sum td { padding: 8px 10px; white-space: nowrap; } .ct-grp th { padding: 0 !important; background: var(--surface-2) !important; }
+.ct-grp button { border: 0; background: none; font: inherit; font-weight: 500; color: var(--fg); padding: 8px 10px; cursor: pointer; position: sticky; left: 0; }
+.ct-link { border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; padding: 0; text-decoration: underline; } .ct-link.bad { color: var(--fail); }
+.ct-oth { margin: 10px 0 0; }
+.ct-back i { background: var(--accent-bg) !important; color: var(--accent) !important; }
+.ct-bar-r { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.ct-wrap { scrollbar-width: none; } .ct-wrap::-webkit-scrollbar { display: none; }
+.ct-hs { position: sticky; bottom: 0; z-index: 4; width: 0; min-width: 100%; box-sizing: border-box; overflow-x: auto; overflow-y: hidden; height: 16px; background: var(--surface); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); }
+.ct-hs > div { height: 1px; }
+.ct-hh { display: flex; align-items: flex-start; justify-content: space-between; gap: 4px; }
+.ct-fb { border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: var(--radius); font-size: 12px; line-height: 1; padding: 3px 5px; cursor: pointer; flex: none; }
+.ct-fb:hover { color: var(--fg); border-color: var(--fg); }
+.ct-h.fold { min-width: 34px; width: 34px; max-width: 34px; padding: 4px 2px !important; }
+.ct-unf { border: 0; background: none; color: var(--fg); cursor: pointer; display: grid; justify-items: center; gap: 4px; width: 100%; padding: 2px 0; }
+.ct-unf i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--surface); border: 1px solid var(--line); }
+.ct-h.fold.ok .ct-unf i { background: var(--pass); color: var(--surface); } .ct-h.fold.bad .ct-unf i { background: var(--fail); color: var(--surface); } .ct-h.fold.na .ct-unf i { background: var(--na); color: var(--surface); }
+.ct-c.fz { width: 34px; min-width: 34px; max-width: 34px; background: var(--surface-2); } .ct-c.fz.bad { background: var(--fail-bg); }
+.ct-c.pd { padding: 8px 10px; white-space: nowrap; } .ct-c.pd.bad { background: var(--fail-bg); color: var(--fail); } .ct-c.pd.uns { background: var(--warn-bg); color: var(--warn); } .ct-c.pd.unc { text-decoration: none; }
+.ct-c.unc.ok > button, .ct-sum .ct-c.unc > button { text-decoration: none; }
+.ct-ochk { display: grid; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); } .ct-ochk:first-of-type { border-top: 0; }
+.ct-ochk.is-fail .ct-ot { color: var(--fail); }
+.ct-ot { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; } .ct-ot .no { font-weight: 700; color: var(--muted); }
+.ct-ot .how { display: block; color: var(--muted); font-size: 12px; }
+.ct-ln .x { color: var(--fail); font-weight: 700; text-decoration: underline; }
+.ct-bad { color: var(--fail); }
+.ct-wrap2 { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); width: 0; min-width: 100%; }
+.ct-tdsec { margin-top: 14px; } .ct-tdsec h4 { margin: 0 0 6px; }
+.ct-td .ct-cmp { list-style: none; padding: 0; } .ct-td .ct-c.pd { white-space: normal; }
+.ct-td .ct-c.pd.ct-ln { white-space: nowrap; }
+.ct-td .ct-ne { white-space: nowrap; font-size: 12px; font-variant-numeric: tabular-nums; border-left: 1px dashed var(--line, #444); }
+.ct-td .ct-ne .sub { display: block; font-size: 11px; }
+.ct-td th.ct-neh { font-size: 11px; }
+.ct-type { margin-top: 14px; } .ct-type > summary { cursor: pointer; padding: 6px 0; font-weight: 500; }
+.ct-h[draggable="true"] { cursor: grab; } .ct-h.dragging { opacity: .45; }
+.ct-h.drop-l { box-shadow: inset 3px 0 0 var(--accent) !important; } .ct-h.drop-r { box-shadow: inset -3px 0 0 var(--accent) !important; }
+.ct-grip { color: var(--muted); font-size: 12px; line-height: 20px; cursor: grab; user-select: none; }
+.ct-tdb { border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: text; padding: 0; width: 100%; border-radius: 4px; }
+.ct-tdb:hover { outline: 1px dashed var(--muted); outline-offset: 2px; }
+.ct-tdin { width: 100%; min-width: 190px; font: inherit; padding: 4px 6px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--surface); color: inherit; }
+.ct-add th { color: var(--muted); font-weight: 400 !important; }
+.fx-ta { width: 100%; font: 12px var(--mono, monospace); border: 1px solid var(--line); border-radius: var(--radius); padding: 7px 9px; background: var(--surface); color: inherit; }
+@media (max-width: 600px) { table.ct .ct-f { min-width: 112px; max-width: 130px; font-size: 12px; } .ct-h { min-width: 120px; } .ct-bar-r { margin-left: 0; } }
 @media (max-width: 600px) {
   .cf-stops { display: none; } .cf-pick { display: flex; }
   .cf-split > .dm-side { order: 2; position: static; border-bottom: 0; border-top: 1px solid var(--line); padding-top: 8px; }
@@ -1574,6 +1664,13 @@ const fxE2C = row => { const m = String(row).trim().match(/^(?:(\d+\s*-\s*\d+)\s
   return { lab: m[1] ? m[1].replace(/\s/g, "") : "", b: { ns: dr[0], ew: dr[1], min }, d: /\./.test(m[4]) ? +m[4] : +m[4] / 100, e2c: true }; };
 const fxTieDec = v => { v = String(v ?? "").trim(); if (!v) return ""; const p = fxTieParse(v);
   return p ? `Reads as ${fxFmtB(p.b)}, ${p.d.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m` : "Not read: type direction DDMM distance, e.g. 9 4530 123456"; };
+// Bearing and distance as an E2C row (the input form, 2026-12-08): "S 76°26' E 2077.06" -> "3 7626 207706". Seconds go in as decimal minutes.
+const fxToE2C = (b, d) => { const m = Math.round(b.min * 60) / 60, ax = m === 0 ? (b.ns === "N" ? 8 : 2) : Math.abs(m - 5400) < 1e-9 ? (b.ew === "E" ? 6 : 4) : 0;
+  const dir = ax || (b.ns === "N" ? (b.ew === "E" ? 9 : 7) : (b.ew === "E" ? 3 : 1)), deg = Math.floor(m / 60), v = deg * 100 + (m - deg * 60);
+  return `${dir} ${ax ? 0 : Number.isInteger(v) ? v : +v.toFixed(4)} ${Math.round(d * 100)}`; };
+// A tie line as shown (2026-12-08, user: display "S 76°26' E 2077.06 m"), whatever form it was typed or read in.
+const fxTieFmt = v => { const t = String(fxRaw(v) ?? ""), q = fxTieParse(t); if (!q) return t; const fr = t.match(/\((from [^)]*)\)/i);
+  return `${fxFmtB(q.b)} ${q.d.toFixed(2)} m${fr ? ` (${fr[1]})` : ""}`; };
 const fxBrgDist = row => { const t = String(row).trim(), lm = t.match(/^(\d+\s*-\s*\d+)\s+/), r = lm ? t.slice(lm[0].length) : t;
   const u = r.replace(/\(.*?\)/g, " ").toUpperCase().replace(/DEG\.?/g, "°"), m = u.match(/[NS][^A-Z]*[EW]/); if (!m) return null;
   const b = XC._.bearing(m[0]), n = u.slice(m.index + m[0].length).replace(/,/g, "").match(/\d+(?:\.\d+)?/);
@@ -1745,7 +1842,9 @@ function fxValues(s, key, D) { const f = FX_FIELDS[key], typed = ((s.vals || {})
   return Object.keys(f.src).map(di => { const td = typed[di] || {}; let t = td[key];
     if ((t === undefined || String(t).trim() === "") && FX_TWIN[key]) t = td[FX_TWIN[key]];
     if (t !== undefined && String(t).trim() !== "") return { di, v: String(t).trim(), from: "typed", unr: false };
-    const j = f.src[di](D, s); if (fxUnr(j)) return { di, v: fxStr(j), from: "JSON", unr: true };
+    // An unreadable reading the verifier has checked against the paper (✓ OK on that same value) counts as read (user, 2026-12-08:
+    // "ive already checked and ok this but still like this"): compared like any other value, and usable as the reference.
+    const j = f.src[di](D, s); if (fxUnr(j)) { const v = fxStr(j), okv = td["ok~" + key]; return { di, v, from: "JSON", unr: !(v !== "" && okv !== undefined && okv === v) }; }
     const v = fxStr(j); return { di, v, from: v ? "JSON" : "", unr: false }; }); }
 /* Per-field check of values from the JSON (2026-12-06, user: staff "will only check" the loaded values; checkers can correct them).
    A field whose value came from the JSON is "unchecked" until the verifier marks it OK; the mark is the value they saw, kept in
@@ -2224,9 +2323,9 @@ const FX_NEAR_ITEM = { brgy: ["location"], mun: ["location"], prov: ["location"]
 function fxJump(seq, slot, key) { const s = sr(seq), gdi = fxGuideOf(s.route, +slot), docLbl = FX_DOCS[slot] || "Document";
   if (gdi < 0) { toast(`${docLbl} is not in the ${s.route || ""} checklist.`); return; }
   const j = fxHome(s, gdi, key), g = CL[s.route].guide[gdi], k = j < 0 ? "" : `g${gdi}.${j}`, sk = docSkip(s, gdi);
-  if (sk) { const ix = cDocIdx(s, guideDoc(s.route, gdi)); if (ix >= 0) ui.cPos[seq] = ix; ui.step = "check"; rerender(seq);
+  if (sk) { const ix = cDocIdx(s, guideDoc(s.route, gdi)); if (ix >= 0) { ui.cPos[seq] = ix; cFocus(seq, ix); } ui.step = "check"; rerender(seq);
     toast(`The ${docLbl} is marked ${sk}, but its extracted values are loaded. Mark it In the envelope to check it, or remove its file in Before checking.`); return; }
-  const ix = cDocIdx(s, `g${gdi}.0`); if (ix >= 0) ui.cPos[seq] = ix; ui.step = "check"; rerender(seq); // open that document's card first
+  const ix = cDocIdx(s, `g${gdi}.0`); if (ix >= 0) { ui.cPos[seq] = ix; cFocus(seq, ix); } ui.step = "check"; rerender(seq); // open that document's card first
   const what = j < 0 ? "" : `${g.checks[j]}`;
   if (j < 0) { const lbl = (FX_FIELDS[key] || {}).label || key;
     const c0 = document.querySelector(`.row[data-row^="g${gdi}."]`); if (c0) { c0.scrollIntoView({ block: "center", behavior: "smooth" }); toast(`The ${docLbl} has no check of its own for ${lbl}: showing its checks.`); return; }
@@ -2801,7 +2900,7 @@ let netDown = false; // phone version: the last request could not reach the web 
 if (HOSTED) { state.cfg.url = HOSTED.url; state.queue = {}; }
 try { localStorage.setItem(STORE + "-probe", "1"); localStorage.removeItem(STORE + "-probe"); } catch (e) { storageOk = false; }
 let ui = { view: "register", status: "All", route: "All", verifier: "All", kind: "All", survey: "All", vstat: "All", q: "", open: null, limit: PAGE, editFields: false,
-  step: null, guide: true, guideRoute: "DENR", cPos: {} };
+  step: null, guide: true, guideRoute: "DENR", cPos: {}, cTab: {}, cSel: {}, cTblF: "all", cSolo: false, cFold: {}, cScroll: false, ctX: 0 };
 // cPos: where the Check walk is, per SR: -1 Before checking, 0.. a document, the number of documents = the summary (spec 2026-12-08).
 // The Full list and One at a time (training) views were removed on 2026-12-08 (user: one path); a saved choice of either is ignored.
 try { const v = localStorage.getItem(STORE + "-view"); if (v) ui.view = v; ui.guide = localStorage.getItem(STORE + "-guide") !== "0";
@@ -4548,6 +4647,16 @@ function renderSettings() {
 let lastFocus = null;
 // The one thing to do next on this SR, and where: shown as the "Next step" line at the top of the panel.
 // Where the Check walk is on an SR, as walkFor() takes it: a document or the summary; undefined lets the walk choose the first open document.
+/* The document-by-document cards (spec 2026-12-08-check-walk) are archived (user, 2026-12-08: "archive the previous checking method.
+   i may use it in the future but now use this table only"). Their code stays; true brings them back. Archived page:
+   app/sr-desk.2026-12-08.walk-archive.backup.html. */
+const CHECK_CARDS = false;
+// Column order of the Check table, per route, kept on this device (user, 2026-12-08: "add a dragging of column so that i can move it").
+// A list of document positions; positions not in it (a checklist that grew) go after, in their own order.
+function cOrderOf(route) { try { const v = JSON.parse(localStorage.getItem(STORE + "-corder-" + route) || "[]"); return Array.isArray(v) ? v.filter(Number.isInteger) : []; } catch (e) { return []; } }
+function cOrderSet(route, list) { try { if (list && list.length) localStorage.setItem(STORE + "-corder-" + route, JSON.stringify(list)); else localStorage.removeItem(STORE + "-corder-" + route); } catch (e) {} }
+// A step of the walk asks for a document: its card when the cards are on, else its column of the Check table with its other checks open.
+function cFocus(seq, ix) { ui.cTab[seq] = false; if (!CHECK_CARDS) { ui.cSel[seq] = "~o|" + ix; ui.cScroll = true; ui.cFold[seq] = (ui.cFold[seq] || []).filter(k => k !== ix); } }
 const cPosOf = seq => Number.isInteger(ui.cPos[seq]) && ui.cPos[seq] >= 0 ? ui.cPos[seq] : undefined;
 // The Check walk for one SR (spec 2026-12-08): page state in, checkWalk's plain data out. Shared by the Check tab and the Next step bar.
 function walkFor(s, pos) {
@@ -4595,7 +4704,7 @@ function showStep(step) {
   step = normStep(step); ui.step = step;
   document.querySelectorAll(".pane").forEach(p => p.hidden = p.dataset.pane !== step);
   document.querySelectorAll(".step").forEach(b => b.setAttribute("aria-selected", String(b.dataset.step === step)));
-  const dw = document.querySelector(".drawer"); if (dw) dw.classList.toggle("wide", step === "check"); // room for the document models
+  const dw = document.querySelector(".drawer"); if (dw) dw.classList.toggle("wide", step === "check" || step === "td"); // room for the document models
   const b = dwScroller(); if (b) b.scrollTop = 0;
   stepIntoView();
 }
@@ -4604,7 +4713,7 @@ function stepIntoView() { const el = document.querySelector('.step[aria-selected
   const l = el.offsetLeft - st.offsetLeft; if (l < st.scrollLeft || l + el.offsetWidth > st.scrollLeft + st.clientWidth) st.scrollLeft = Math.max(0, l - 24); }
 function coachGo(seq) {
   const s = sr(seq); if (!s) return; const n = nextStep(s);
-  if (normStep(n.step) === "check") { const ix = n.doc !== undefined ? n.doc : n.row || n.note ? cDocIdx(s, n.row || n.note) : -1; if (ix >= 0) { ui.cPos[seq] = ix; ui.step = "check"; rerender(seq); } }
+  if (normStep(n.step) === "check") { const ix = n.doc !== undefined ? n.doc : n.row || n.note ? cDocIdx(s, n.row || n.note) : -1; if (ix >= 0) { ui.cPos[seq] = ix; cFocus(seq, ix); ui.step = "check"; rerender(seq); } }
   showStep(n.step);
   const el = n.focus ? document.getElementById(n.focus) : n.note ? document.querySelector(`[data-note="${n.note}"]`) : n.row ? document.querySelector(`[data-row="${n.row}"]`) : null;
   if (!el) return;
@@ -4653,6 +4762,7 @@ function openSR(seq) {
       ${W.docs.map((D, k) => `<option value="${k}" ${k === ix ? "selected" : ""} ${W.gate.open ? "" : "disabled"}>${k + 1} / ${W.docs.length} · ${esc(D.short)}${D.state === "done" || D.state === "na" ? " " + cLook(D)[1] : ""}${D.findings ? ` · ${D.findings} finding${D.findings > 1 ? "s" : ""}` : ""}</option>`).join("")}
       <option value="${W.docs.length}" ${ix === W.docs.length ? "selected" : ""} ${W.gate.open ? "" : "disabled"}>Summary</option></select></label>`;
   const cStops = ix => `<nav class="cf-stops" aria-label="Steps of the check">
+      ${ix >= 0 && W.gate.open ? `<button type="button" class="cf-stop ct-back" data-ctable><i>▦</i><span>Table</span></button>` : ""}
       <button type="button" class="cf-stop ${W.gate.open ? "ok" : ""} ${ix < 0 ? "cur" : ""}" data-cgo="-1"><i>${W.gate.open ? "✓" : "0"}</i><span>Before checking</span></button>
       ${W.docs.map((D, k) => { const [st, ic] = cLook(D);
         return `<button type="button" class="cf-stop ${st} ${k === ix ? "cur" : ""}" data-cgo="${k}" title="${esc(D.t)}" ${W.gate.open ? "" : "disabled"}><i>${k + 1}</i><span>${esc(D.short)}</span>${ic ? `<b class="cf-st" aria-hidden="true">${ic}</b>` : ""}${D.findings ? `<em class="cf-badge" aria-label="${D.findings} finding${D.findings > 1 ? "s" : ""}">${D.findings}</em>` : ""}</button>`; }).join("")}
@@ -4663,10 +4773,215 @@ function openSR(seq) {
     return `<div class="cf-card cf-pre"><div class="cf-dh"><h3>Before checking</h3><span class="sub">Step 0 · set once for this SR</span></div>
       <ol class="cf-gate">${f.map(([, l, v, id]) => `<li class="${v ? "ok" : "todo"}"><span class="ic" aria-hidden="true">${v ? "✓" : "!"}</span><span class="l">${esc(l)}</span><span class="v">${v ? esc(v) : "Not set"}</span>${v ? "" : `<button type="button" class="btn small" data-cfield="${id}">Set it in Details</button>`}</li>`).join("")}</ol>
       ${isOpen(s) ? `<details class="cf-load" open><summary><b>Extracted values from the scans</b> <span class="sub">(optional) · ${nDocs ? `${nDocs} file${nDocs > 1 ? "s" : ""} loaded` : "none loaded: every value is checked by eye"}</span></summary>${lbSection(s)}${xcSection(s, editable)}</details>` : ""}
-      <div class="cf-go"><span class="sub">${W.gate.open ? "" : "The first document opens when these three are set."}</span>${W.gate.open && W.docs.length ? `<button type="button" class="btn primary" data-cgo="${go}">${go < W.docs.length ? `Start checking: ${esc(W.docs[go].short)}` : "See the summary"}</button>` : ""}</div></div>`; };
+      <div class="cf-go"><span class="sub">${W.gate.open ? "" : "The first document opens when these three are set."}</span>${W.gate.open && W.docs.length ? `<button type="button" class="btn primary" data-ctable>${go < W.docs.length ? "Start checking: open the table" : "Open the table"}</button>` : ""}</div></div>`; };
+  /* Check table (2026-12-08, user: "change this UI into table for easy navigation and checking. each field is in one row then the
+     documents are in columns"; then "archive the previous checking method ... now use this table only"). Rows are the FX_FIELDS
+     fields, columns every document of the checklist in its order. Each value is compared with the title's (the reference; the first
+     document with a value when the title has none). A cell opens its detail under the row. "Other checks" holds each document's
+     checks that are not a field (by eye or computed). A checked column can be folded. The TD row opens the TD tab. */
+  const cTbl = () => {
+    const cols = cDocs.map((D, ix) => ({ D, ix, WD: W.docs[ix], sl: D.di === null || D.di === undefined ? undefined : fxSlot(s.route, D.di) }));
+    const fold = new Set(ui.cFold[seq] || []);
+    const ord = cOrderOf(s.route).filter((k, i, a) => k >= 0 && k < cols.length && a.indexOf(k) === i), vcols = ord.map(k => cols[k]).concat(cols.filter(x => !ord.includes(x.ix))); // display order
+    const moved = vcols.some((x, i) => x.ix !== i);
+    // survSym / origDate: the same value as survNo / origSurvey (FX_TWIN), one row each. location and cloa: taken out (user, 2026-12-08:
+    // "delete this from the table"); their checklist items move to Other checks.
+    const TWIN_HIDE = new Set(["survSym", "origDate", "location", "cloa"]);
+    const hasSrc = (x, k) => x.sl !== undefined && x.sl in FX_FIELDS[k].src;
+    const keys = Object.keys(FX_FIELDS).filter(k => !TWIN_HIDE.has(k) && cols.some(x => hasSrc(x, k))), shown = new Set(keys);
+    const nOn = k => cols.filter(x => hasSrc(x, k)).length;
+    const refOf = vals => vals.find(x => String(x.di) === "1" && x.v && !x.unr) || vals.find(x => x.v && !x.unr && cols.some(z => String(z.sl) === String(x.di))) || null;
+    const tied = (x, j) => fxKeys(x.D.di, x.D.d.checks[j], s.route);
+    // The checklist items of a document that show this field (one or more, e.g. the title's owner and co-owners items).
+    const itemsOf = (x, k) => !x.D.d ? [] : cJs(x.D).filter(j => tied(x, j).some(q => q === k || FX_TWIN[q] === k)).map(j => ({ key: `g${x.D.di}.${j}`, j, text: x.D.d.checks[j] }));
+    const otherOf = x => !x.D.d ? [] : cJs(x.D).filter(j => !tied(x, j).some(q => shown.has(q) || shown.has(FX_TWIN[q]))).map(j => ({ key: `g${x.D.di}.${j}`, j, text: x.D.d.checks[j] }));
+    const cellOf = (k, x, vals, r) => { const f = FX_FIELDS[k]; if (!hasSrc(x, k)) return { cls: "nf" };
+      const sk = docSkip(s, x.D.di); if (sk) return { cls: "skip", text: sk };
+      const v = vals.find(z => String(z.di) === String(x.sl)) || { v: "" }, st = fxState(s, x.sl, k, FXD), ms = itemsOf(x, k).map(o => a[o.key] || "");
+      const mk = ms.includes("fail") ? "fail" : ms.length && ms.every(m => m === "pass" || m === "na") ? "pass" : "";
+      if (!v.v) return { cls: "empty", text: "no input", mk, v, st };
+      const conf = st && st.st !== "unchecked"; // checked against the paper (OK, corrected or typed): a near spelling is then a real difference
+      const cls = v.unr ? "uns" : !r || r === v ? "ref" : fxSame(f.kind, v.v, r.v) ? "ok" : fxNear(f.kind, v.v, r.v) && !conf ? "uns" : "bad";
+      const many = k === "owners" ? fxSet(v.v).list : k === "lots" ? String(v.v).split(/\n/).map(x => x.split("|")[0].trim()).filter(Boolean) : null;
+      const text = f.kind === "td" ? `${fxTdParse(v.v).length} lines: open the TD tab` : f.kind === "tie" ? clipText(fxTieFmt(v.v), 34)
+        : many && many.length > 1 ? clipText(`${many.length} ${k === "lots" ? "lots" : "names"}: ${many.join(k === "lots" ? ", " : "; ")}`, 34) : clipText(v.v, 34);
+      return { cls, text, full: v.v, mk, v, st }; };
+    const rows = keys.map(k => { const vals = fxValues(s, k, FXD), r = refOf(vals), cells = cols.map(x => cellOf(k, x, vals, r));
+      return { k, vals, r, cells, solo: nOn(k) < 2, diff: cells.filter(c => c.cls === "bad" || c.cls === "uns").length, unc: cells.filter(c => c.st && c.st.st === "unchecked" && c.cls !== "skip").length }; });
+    const F = ui.cTblF || "all", main = rows.filter(r => !r.solo), solo = rows.filter(r => r.solo);
+    const pass = r => F === "diff" ? r.diff > 0 : F === "unc" ? r.unc > 0 : true;
+    const nDiff = rows.filter(r => r.diff).length, nUnc = rows.filter(r => r.unc).length, sel = ui.cSel[seq] || "";
+    const ic = { ok: "✓", bad: "✗", uns: "?", ref: "" }, span = cols.length + 1;
+    const fz = (x, bad) => `<td class="ct-c fz ${bad ? "bad" : ""}" aria-hidden="true"></td>`;
+    const note = (k, text, ph) => `<input ${dis} class="ct-note" data-note="${k}" value="${esc(nt[k] || "")}" placeholder="${ph || "What is wrong, with the figure or page (required for the notice)"}" aria-label="Note: ${esc(text)}">`;
+    const td = (r, x, c) => { if (fold.has(x.ix)) return fz(x, c.cls === "bad" || c.mk === "fail");
+      if (c.cls === "nf") return `<td class="ct-c nf" aria-label="Not on this document"></td>`;
+      if (c.cls === "skip") return `<td class="ct-c skip">${esc(c.text)}</td>`;
+      const id = `${r.k}|${x.ix}`, cur = sel === id, act = r.k === "td" ? "data-ctd" : `data-ccell="${esc(id)}" aria-expanded="${cur}"`;
+      return `<td class="ct-c ${c.cls} ${c.st && c.st.st === "unchecked" ? "unc" : ""} ${c.mk ? "mk-" + c.mk : ""} ${cur ? "sel" : ""}"><button type="button" ${act} title="${esc(c.full || "")}">${ic[c.cls] ? `<i aria-hidden="true">${ic[c.cls]}</i>` : ""}${esc(c.text)}${c.st && c.st.st === "corrected" ? ' <em class="ct-tag">corrected</em>' : ""}</button></td>`; };
+    const det = r => { const [k, ixs] = sel.split("|"); if (k !== r.k) return ""; const x = cols[+ixs]; if (!x || fold.has(x.ix)) return "";
+      const f = FX_FIELDS[k], c = r.cells[x.ix], v = c.v || { v: "" }, wh = fxWhere(s, k, x.sl), its = itemsOf(x, k), off = !!docSkip(s, x.D.di);
+      const cmp = vcols.filter(z => hasSrc(z, k)).map(z => { const cz = r.cells[z.ix];
+        return `<li class="${cz.cls}"><b>${esc(z.WD.short)}</b>${r.r && String(r.r.di) === String(z.sl) ? ' <span class="sub">(reference)</span>' : ""}: ${cz.cls === "skip" ? esc(cz.text) : cz.full ? esc(clipText(cz.full, 120)) : '<span class="sub">no value yet</span>'}</li>`; }).join("");
+      // Owners and lots take several entries (user, 2026-12-08: "Allow multiple entries here"): one row each, added and removed in place.
+      const LOTP = ["Lot No.", "Claimant", "Land use", "Area (m²)", "Status"], isM = k === "owners" || k === "lots";
+      const ents = k === "owners" ? fxSet(v.v).list : k === "lots" ? String(v.v || "").split(/\n/).map(x => x.trim()).filter(Boolean) : [];
+      const mRow = (e, i) => `<div class="ct-mr"><span class="no">${i + 1}</span>${k === "lots" ? LOTP.map((ph, q) => `<input class="ct-mi" placeholder="${ph}" aria-label="${ph}" value="${esc((String(e).split("|")[q] || "").trim())}">`).join("")
+        : `<input class="ct-mi" placeholder="Full name as on the paper" aria-label="Owner name" value="${esc(e)}">`}<button type="button" class="ct-mdel" data-mdel aria-label="Remove this entry">×</button></div>`;
+      const multi = isM && editable && !off ? `<div class="ct-multi ${k === "lots" ? "lots" : ""}" data-mk="${x.sl}|${k}" data-json="${esc(c.st && c.st.json || "")}"><span class="sub">${k === "lots" ? "Lots on this document, one row each" : "Registered owners on this document, one name each"}${k === "owners" && fxSet(v.v).etal ? " (the document prints \"et al.\")" : ""}</span>
+        ${ents.concat([""]).map(mRow).join("")}<div class="ct-acts"><button type="button" class="btn small" data-madd>${k === "lots" ? "Add a lot" : "Add a name"}</button><button type="button" class="btn small primary" data-msave>Save</button></div></div>` : "";
+      const box = isM ? multi : editable && !off && f.kind !== "td" && !/\n/.test(v.v) ? `<label class="ct-in"><span class="sub">Value on this document (type what the paper says to correct it)</span><input class="fx-in" data-fx="${x.sl}|${k}" data-json="${esc(c.st && c.st.json || "")}" value="${esc(v.v)}" aria-label="${esc(f.label)} on the ${esc(x.D.t)}"></label>` : "";
+      const marks = its.map(o => `<div class="ct-item"><span class="sub">Checklist item on the ${esc(x.WD.short)}:</span> ${esc(o.text)}${off ? "" : seg(o.key, "check", a[o.key], false)}${a[o.key] === "fail" ? note(o.key, o.text) : ""}</div>`).join("");
+      return `<tr class="ct-det"><td colspan="${span}"><div class="ct-dbox">
+        <div class="ct-dh"><b>${esc(f.label)}</b> · ${esc(x.D.t)}${wh ? ` <span class="sub">· read from ${esc(wh)}</span>` : ""}${v.from === "typed" ? ' <span class="sub">· typed</span>' : ""}<button type="button" class="btn small" data-ccell="" style="margin-left:auto">Close</button></div>
+        <ul class="ct-cmp">${cmp}</ul>${box}${off ? "" : fxOkCtl1(s, x.sl, k, editable, off, FXD)}${marks}</div></td></tr>`; };
+    const tr = r => `<tr class="${r.diff ? "has-diff" : ""}"><th scope="row" class="ct-f">${esc(r.k === "survNo" ? "Survey No. / symbol" : r.k === "origSurvey" ? "Original survey (date)" : FX_FIELDS[r.k].label)}${r.diff ? ` <em class="cf-badge" title="${r.diff} differ or unsure">${r.diff}</em>` : ""}</th>${vcols.map(x => td(r, x, r.cells[x.ix])).join("")}</tr>${sel.startsWith(r.k + "|") ? det(r) : ""}`;
+    // Other checks: the document's checks that are not a field row, marked here (they were on the document cards).
+    const oCell = x => { const list = otherOf(x), bad = list.some(o => a[o.key] === "fail"); if (fold.has(x.ix)) return fz(x, bad);
+      if (!x.D.d) return `<td class="ct-c pd skip">no checks</td>`;
+      if (!x.WD.live) return `<td class="ct-c pd skip">${x.WD.envelope === "missing" ? "Missing" : x.WD.envelope === "na" ? "N/A" : "read only"}</td>`;
+      if (!list.length) return `<td class="ct-c pd skip">none</td>`;
+      const m = list.filter(o => a[o.key]).length, id = `~o|${x.ix}`;
+      return `<td class="ct-c ${bad ? "bad" : m === list.length ? "ok" : "unc"} ${sel === id ? "sel" : ""}"><button type="button" data-ccell="${id}" aria-expanded="${sel === id}">${bad ? '<i aria-hidden="true">✗</i>' : m === list.length ? '<i aria-hidden="true">✓</i>' : ""}${m} of ${list.length} marked</button></td>`; };
+    const oDet = () => { if (!sel.startsWith("~o|")) return ""; const x = cols[+sel.slice(3)]; if (!x || fold.has(x.ix)) return "";
+      const list = otherOf(x), cSlot = x.sl, env = x.WD.envelope;
+      const items = list.map((o, n) => { const v = a[o.key], g = v ? null : cSug(x.D, o.j), h = howOf(o.text, "check", x.D.d.doc);
+        return `<div class="ct-ochk ${v === "fail" ? "is-fail" : ""}" data-row="${o.key}"><div class="ct-ot"><span class="no">${n + 1}</span><div>${esc(o.text)}${typeTag(checkType(s.route, x.D.di, o.text))}${h ? `<span class="how">${esc(h[0])}</span>` : ""}
+          ${g ? `<div class="cf-sug ${g.v}">The data says <b>${g.v === "fail" ? "Fail" : g.v === "pass" ? "Pass" : "N/A"}</b>${g.note ? ": " + esc(clipText(g.note, 220)) : ""}</div>` : v ? "" : `<div class="sub">Done marks it ${COND.test(o.text) ? "N/A" : "Pass"}</div>`}</div></div>
+          ${seg(o.key, "check", v, false)}${v === "fail" ? note(o.key, o.text) : ""}</div>`; }).join("");
+      const body = !x.D.d ? `<p class="sub">The checklist has no checks inside this document: marking the envelope is enough.</p>`
+        : !x.WD.live ? `<p class="sub">${env === "missing" ? "Marked Missing: its checks are skipped." : env === "na" ? "Marked not needed: its checks are skipped." : "Read only now."}</p>`
+        : list.length ? items : `<p class="sub">Every check of this document is a field row of the table.</p>`;
+      return `<tr class="ct-det"><td colspan="${span}"><div class="ct-dbox"><div class="ct-dh"><b>${esc(x.D.t)}</b> <span class="sub">· other checks: by eye or computed</span><button type="button" class="btn small" data-ccell="" style="margin-left:auto">Close</button></div>${body}
+        <div class="ct-acts">${cSlot !== undefined && isOpen(s) ? `<button type="button" class="btn small" data-clab="${cSlot}">Open scan in Labeller</button>` : ""}${x.WD.open && !(dis && disA) ? `<button type="button" class="btn small primary" data-cdone="${x.ix}" title="${esc(x.WD.next.label)}">Done with the ${esc(x.WD.short)}</button>` : ""}</div></div></td></tr>`; };
+    const envOpts = D => [["", "Not marked"], ["present", "In the envelope"], ["missing", "Missing"], ["na", D.asNeeded ? "Not needed" : "N/A"]];
+    const head = `<tr><th class="ct-f ct-corner" scope="col">Field <span class="sub">· reference: Title</span></th>${vcols.map(x => { const WD = x.WD, [st, icn] = cLook(WD), cur = x.ix === W.current ? "cur" : "";
+      if (fold.has(x.ix)) return `<th scope="col" class="ct-h fold ${st} ${cur}" draggable="true" data-cdrag="${x.ix}"><button type="button" class="ct-unf" data-cfold="${x.ix}" title="Unfold: ${esc(x.D.t)}" aria-label="Unfold ${esc(x.D.t)}"><i>${x.ix + 1}</i>${icn ? `<b class="cf-st">${icn}</b>` : ""}</button></th>`;
+      return `<th scope="col" class="ct-h ${st} ${cur}" draggable="true" data-cdrag="${x.ix}" title="Drag to move this column"><div class="ct-hh"><span class="ct-grip" aria-hidden="true">⠿</span><button type="button" class="ct-doc" data-ccell="~o|${x.ix}" title="${esc(x.D.t)}: other checks"><i>${x.ix + 1}</i>${esc(WD.short)}${icn ? ` <b class="cf-st">${icn}</b>` : ""}</button><button type="button" class="ct-fb" data-cfold="${x.ix}" title="Fold this column" aria-label="Fold ${esc(x.D.t)}">⇤</button></div>
+        <select data-cenv="${x.ix}" ${disA} aria-label="Is the ${esc(x.D.t)} in the envelope">${envOpts(x.D).map(([v, l]) => `<option value="${v}" ${(a[x.D.dk] || "") === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+        ${a[x.D.dk] === "missing" ? `<input ${disA} class="ct-note" data-note="${x.D.dk}" value="${esc(nt[x.D.dk] || "")}" placeholder="What to submit (required)" aria-label="Note for the missing ${esc(x.D.t)}">` : ""}</th>`; }).join("")}</tr>`;
+    const foot = `<tr class="ct-sum"><th scope="row" class="ct-f">Other checks <span class="sub">by eye or computed</span></th>${vcols.map(oCell).join("")}</tr>${oDet()}
+      <tr class="ct-sum"><th scope="row" class="ct-f">Document</th>${vcols.map(x => fold.has(x.ix) ? fz(x, x.WD.findings > 0) : `<td>${x.WD.findings ? `<span class="cf-pill bad">${x.WD.findings} finding${x.WD.findings > 1 ? "s" : ""}</span> ` : ""}${x.WD.open && x.WD.live && x.WD.toConfirm ? `<button type="button" class="ct-link" data-ctf="unc">${x.WD.toConfirm} to confirm</button> ` : ""}${x.WD.open ? ((dis && disA) ? '<span class="sub">open</span>' : `<button type="button" class="btn small" data-cdone="${x.ix}" title="${esc(x.WD.next.label)}">Done</button>`) : `<span class="cf-pill ${x.WD.state === "na" ? "na" : "ok"}">${x.WD.state === "na" ? "N/A" : "done"}</span>`}</td>`).join("")}</tr>`;
+    const body = main.filter(pass).map(tr).join("") || `<tr><td colspan="${span}" class="sub" style="padding:12px">${F === "all" ? "No fields." : "None: every field agrees and is confirmed."}</td></tr>`;
+    const soloRows = solo.filter(pass);
+    const soloHtml = soloRows.length ? `<tr class="ct-grp"><th colspan="${span}"><button type="button" data-csolo aria-expanded="${!!ui.cSolo}">${ui.cSolo ? "▾" : "▸"} On one document only (${soloRows.length}): shown, not compared</button></th></tr>${ui.cSolo ? soloRows.map(tr).join("") : ""}` : "";
+    const fb = (v, l, n) => `<button type="button" data-ctf="${v}" aria-pressed="${F === v}">${l}${n !== undefined ? ` (${n})` : ""}</button>`;
+    const nDone = cols.filter(x => !x.WD.open && !fold.has(x.ix)).length;
+    return `<div class="cf-card ct-card"><div class="cf-dh"><h3>Check table</h3><span class="sub">${W.docs.filter(D => !D.open).length} of ${W.docs.length} documents done · ${W.footer.findings} finding${W.footer.findings === 1 ? "" : "s"}</span></div>
+      <div class="ct-bar"><div class="ct-filt" role="group" aria-label="Show">${fb("all", "All fields")}${fb("diff", "Differ or unsure", nDiff)}${fb("unc", "Not confirmed", nUnc)}</div>
+        <span class="ct-leg"><span class="ok">✓ same as title</span><span class="bad">✗ differs</span><span class="uns">? unsure</span><span class="unc-l">not confirmed</span></span>
+        <span class="ct-bar-r">${moved ? `<button type="button" class="btn small" data-corder-reset>Original column order</button>` : ""}${nDone ? `<button type="button" class="btn small" data-cfolddone="done">Fold done columns (${nDone})</button>` : ""}${fold.size ? `<button type="button" class="btn small" data-cfolddone="all">Unfold all (${fold.size})</button>` : ""}<button type="button" class="btn small" data-cgo="-1">Before checking</button></span></div>
+      <div class="ct-wrap"><table class="ct"><thead>${head}</thead><tbody>${body}${soloHtml}${foot}</tbody></table></div>
+      <div class="ct-hs" tabindex="-1" aria-hidden="true"><div></div></div></div>${cTray()}`; };
+  /* TD tab (2026-12-08, user: "a separate tab for the TD table for cross checking and the details of fields"): every technical
+     description side by side, line by line. The mother lot on the title, plan and boundary LDC; each sublot on the plan and its LDC.
+     A line is compared with the first column that has one (title for the mother lot, plan for a sublot): bearing within XC.TOL.min,
+     distance within 0.005 m. Tie point, tie line and area sit above and below the lines; related fields at the top.
+     Every value is editable in place (user, 2026-12-08: "i cant edit in the table of other columns"): a click opens a box in the cell;
+     the typed value is kept with the SR like the Check table's (mother lot: the td, tie, tiePt, area fields; sublot n: "td@n",
+     "tie@n", "area@n" on the plan or LDC). A typed line rewrites that document's whole TD with the line replaced. */
+  const cTd = () => {
+    const fmtD = d => (+d).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const V = k => fxValues(s, k, FXD), at = (list, di) => list.find(x => String(x.di) === String(di)) || { v: "", unr: false };
+    const typed = (di, key) => { const v = ((((s.vals || {})[s.route] || {})[di] || {})[key]); return v !== undefined && String(v).trim() !== "" ? String(v).trim() : ""; };
+    // One value of one document: {v, unr, typed, di, key, json}; json is what the extracted values say (a typed value equal to it is dropped).
+    const val = (di, key, jsonRaw) => { const t = typed(di, key), j = fxStr(jsonRaw); return t ? { v: t, unr: false, typed: true, di, key, json: j } : { v: j, unr: fxUnr(jsonRaw), typed: false, di, key, json: j }; };
+    const mval = (list, di, key) => { const x = at(list, di), st = fxState(s, di, key, FXD); return { v: x.v, unr: x.unr, typed: x.from === "typed", di, key, json: st && st.json || "" }; };
+    const tdV = V("td"), tieV = V("tie"), ptV = V("tiePt"), arV = V("area");
+    const mother = [["1", "Title"], ["0", "Plan"], ["3", "LDC (boundary)"]].map(([di, l]) => ({ l, di, td: mval(tdV, di, "td"), tie: mval(tieV, di, "tie"), pt: mval(ptV, di, "tiePt"), area: mval(arV, di, "area") }));
+    const plTd = (FXD.plan && fxRaw(FXD.plan.tech_desc)) || {}, ldcs = docsFor(s.seq).filter(d => d.doc_type === "ldc"), plLots = fxRaw(FXD.plan && FXD.plan.lots);
+    const tdKeys = di => Object.keys((((s.vals || {})[s.route] || {})[di]) || {}).filter(k => /^td@/.test(k)).map(k => k.slice(3));
+    const names = [...new Set(Object.keys(typeof plTd === "object" ? plTd : {}).filter(k => !/^(BDRY|BOUNDARY)/i.test(k)).concat(ldcs.map(d => fxStr(d.fields.lot)).filter(Boolean), tdKeys("0"), tdKeys("3")))];
+    const secs = [{ name: "Mother lot (boundary)", ref: "title", srcs: mother, get ext() { return mother.ext; } }].concat(names.map(n => { const p = plTd[n] || {}, L = ldcs.find(d => fxStr(d.fields.lot) === n), f = L ? L.fields : null;
+      const pl = Array.isArray(plLots) ? plLots.find(o => o && fxStr(o.lot) === n) : null;
+      return { name: `Lot ${n}`, ref: "plan", srcs: [{ l: "Plan", td: val("0", `td@${n}`, p.lines ? fxTdText(p.lines) : ""), tie: val("0", `tie@${n}`, p.tie ? fxTie(p.tie) : ""), pt: val("0", `tiePt@${n}`, p.tie && p.tie.from ? fxStr(p.tie.from) : ""), area: val("0", `area@${n}`, pl ? pl.area_sqm : "") },
+        { l: "LDC", td: val("3", `td@${n}`, f ? fxTdText(f.lines, f.corners) : ""), tie: val("3", `tie@${n}`, f ? fxTie(f.tie) : ""), pt: val("3", `tiePt@${n}`, f ? fxStr(fxRefPt(f.reference)) : ""), area: val("3", `area@${n}`, f ? f.area_sqm : ""), comp: f ? fxStr(f.area_computed) : "" }],
+        ext: f ? fxStr(fxNeText(f.corners)) : "" }; }));
+    mother.ext = fxStr(at(V("ne"), "3").v); // the boundary LDC's corners (typed or extracted)
+    const ic = cls => cls === "ok" ? '<i aria-hidden="true">✓</i>' : cls === "bad" ? '<i aria-hidden="true">✗</i>' : cls === "uns" ? '<i aria-hidden="true">?</i>' : "";
+    const tag = x => x.typed ? ' <em class="ct-tag">typed</em>' : x.unr ? ' <em class="ct-tag">unsure</em>' : "";
+    // An editable cell: a button holding what the box needs; the box itself is made on click (bind: [data-tde]).
+    const ed = (spec, inner) => editable && spec.key ? `<button type="button" class="ct-tdb" data-tde="${esc(JSON.stringify(spec))}" title="Click to type the value from the paper">${inner}</button>` : inner;
+    /* Coordinates (2026-12-08, user on SR 143221: "the tie point input here should be the Northing and Easting. then in the green box the
+       equivalent northing and easting coordinates calculated from the TD beside them. also the extracted N,E ... in the column also to
+       check"). Each document's TD is walked from its tie point (N,E) through its tie line, line by line; every corner is compared with the
+       LDC's extracted corner of the same label (within 0.10 m: over 1,175 corners of the 30 station SRs, bearings printed to the minute
+       left at most 0.074 m, and every corner above 0.10 m was off by more than 0.3 m). With no tie point N,E or tie line, the walk
+       starts at the LDC's corner. */
+    const NE_TOL = 0.10, f3 = v => v.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    const neMap = t => { const m = new Map(); String(t || "").split(/\n/).forEach(r => { const w = r.trim().replace(/,/g, "").split(/\s+/); if (w.length < 3) return;
+      const n = +w[w.length - 2], e = +w[w.length - 1]; if (!isNaN(n) && !isNaN(e) && n > 1000) m.set(String(w[0]), { n, e }); }); return m; };
+    const mv = (p, q) => { const a = q.b.min / 60 * Math.PI / 180; return { n: p.n + q.d * Math.cos(a) * (q.b.ns === "N" ? 1 : -1), e: p.e + q.d * Math.sin(a) * (q.b.ew === "E" ? 1 : -1) }; };
+    const ptKey = v => fxPtParse(v).key.replace(/CAD.*$|PLS.*$|PSU.*$/, "").replace(/NO(?=[0-9LIO]+$)/, "").replace(/[LI](?=[0-9LIO]*$)/g, "1").replace(/O(?=[0-9LIO]*$)/g, "0");
+    const sec = S => { const P = S.srcs.map(x => x.td.v ? fxTdParse(x.td.v) : []), n = Math.max(0, ...P.map(p => p.length)), r0 = S.srcs.findIndex(x => x.td.v), R = r0 < 0 ? [] : P[r0];
+      let bad = 0, neBad = 0;
+      const ext = neMap(S.ext), own = S.srcs.map(x => { const q = x.pt && x.pt.v ? fxPtParse(x.pt.v) : null; return q && !isNaN(q.n) ? { n: q.n, e: q.e } : null; });
+      const donor = own.findIndex(Boolean);
+      const WK = S.srcs.map((x, k) => { let pt = own[k], borrowed = "";
+        // No N,E of its own: the section's known N,E is used and named; a monument name that does not match is flagged (OCR reads
+        // "BLLM No.1" as "BLLM No.l", so names alone cannot decide).
+        if (!pt && donor >= 0) { const a = x.pt && x.pt.v ? ptKey(x.pt.v) : "", b = ptKey(S.srcs[donor].pt.v); pt = own[donor];
+          borrowed = S.srcs[donor].l + (a && b && !a.startsWith(b) && !b.startsWith(a) ? " (monument name differs: check)" : ""); }
+        const tq = x.tie && x.tie.v ? fxTieParse(x.tie.v) : null, L = P[k], from0 = L[0] && L[0].ok ? String(L[0].lab).split("-")[0] : "1";
+        let cur = pt && tq ? mv(pt, tq) : ext.get(from0) ? Object.assign({}, ext.get(from0)) : null; const how = pt && tq ? "tie" : cur ? "ldc" : "";
+        const start = cur ? Object.assign({ lab: from0 }, cur) : null, tieC = pt && tq ? start : null;
+        const pts = L.map(p => { if (!cur || !p.ok) { cur = null; return null; } cur = mv(cur, p); return cur; });
+        return { pt, borrowed, tieC, start, how, pts }; });
+      const ncell = (c, lab, w, note) => { if (!c) return `<td class="ct-c pd ct-ne empty"><span class="sub">${note || "—"}</span></td>`;
+        const e = ext.get(String(lab)); let cls = "ref", sub = note ? `<span class="sub">${note}</span>` : "";
+        if (e) { const dl = Math.hypot(c.n - e.n, c.e - e.e); cls = dl <= NE_TOL ? "ok" : "bad"; if (cls === "bad") neBad++;
+          sub += `<span class="sub">LDC N ${f3(e.n)} E ${f3(e.e)} · Δ ${dl.toFixed(3)} m</span>`; }
+        else if (w && w.start && String(lab) === String(w.start.lab) && w.how === "ldc") { const dl = Math.hypot(c.n - w.start.n, c.e - w.start.e); cls = dl <= NE_TOL ? "ok" : "bad"; sub += `<span class="sub">closes to ${esc(lab)} · Δ ${dl.toFixed(3)} m</span>`; }
+        return `<td class="ct-c pd ct-ne ${cls}" title="Computed from this document's TD">${ic(cls)}N ${f3(c.n)}<br>E ${f3(c.e)}${sub}</td>`; };
+      const neArea = w => { const ps = w.pts; if (!ps.length || ps.some(p => !p)) return ""; let a = 0; for (let i = 0; i < ps.length; i++) { const p = ps[i], q = ps[(i + 1) % ps.length]; a += p.e * q.n - q.e * p.n; }
+        return `<td class="ct-c pd ct-ne"><span class="sub">computed from the TD</span>${Math.round(Math.abs(a / 2)).toLocaleString("en-US")} m²</td>`; };
+      const neFor = (kind, k) => { const w = WK[k];
+        if (kind === "tiept") return w.pt ? `<td class="ct-c pd ct-ne ref">N ${f3(w.pt.n)}<br>E ${f3(w.pt.e)}${w.borrowed ? `<span class="sub">from the ${esc(w.borrowed)}</span>` : ""}</td>` : `<td class="ct-c pd ct-ne empty"><span class="sub">no N, E</span></td>`;
+        if (kind === "tie") return w.tieC ? ncell(w.tieC, w.tieC.lab, null, `corner ${esc(w.tieC.lab)}`) : `<td class="ct-c pd ct-ne empty"><span class="sub">${w.how === "ldc" ? `starts at LDC corner ${esc(w.start.lab)}` : "needs tie point N, E and tie line"}</span></td>`;
+        if (kind === "sqm") return neArea(w) || `<td class="ct-c pd ct-ne empty"></td>`;
+        return `<td class="ct-c pd ct-ne empty"></td>`; };
+      const lab = i => { const q = R[i] || (P.find(p => p[i]) || [])[i]; return q ? q.lab : `${i + 1}-${i + 2}`; };
+      const lineSpec = (k, i) => { const x = S.srcs[k].td, rows = P[k].map(p => p.raw); return { t: "line", di: x.di, key: x.key, json: x.json, rows, i, lab: lab(i) }; };
+      const cell = (k, i) => { const p = P[k][i], sp = lineSpec(k, i);
+        if (!p) return i >= n ? `<td class="ct-c pd addc">${ed(Object.assign(sp, { cur: "" }), "+")}</td>` : `<td class="ct-c pd empty">${ed(Object.assign(sp, { cur: "" }), "no input")}</td>`;
+        if (!p.ok) return `<td class="ct-c pd uns" title="Not understood">${ed(Object.assign(sp, { cur: p.raw.replace(/^\d+\s*-\s*\d+\s+/, "") }), esc(p.raw))}</td>`;
+        const q = k === r0 ? null : R[i], bb = !!(q && q.ok && XC._.bDiff(p.b, q.b) > XC.TOL.min), dd = !!(q && q.ok && Math.abs(p.d - q.d) > 0.005); if (bb || dd) bad++;
+        const cls = bb || dd ? "bad" : q && q.ok ? "ok" : "ref";
+        return `<td class="ct-c pd ct-ln ${cls}">${ed(Object.assign(sp, { cur: fxToE2C(p.b, p.d) }), `${ic(cls)}<span class="${bb ? "x" : ""}">${esc(fxFmtB(p.b))}</span> <span class="${dd ? "x" : ""}">${p.d.toFixed(2)} m</span>${tag(S.srcs[k].td)}`)}</td>`; };
+      const one = (lbl, get, kind) => { const vs = S.srcs.map(get), ref = vs.find(x => x.v && !x.unr); if (!vs.some(x => x.v || x.key)) return "";
+        return `<tr><th scope="row" class="ct-f">${lbl}</th>${vs.map((x, k) => { const tq = kind === "tie" && x.v ? fxTieParse(x.v) : null, fr = kind === "tie" ? (String(x.v).match(/\((from [^)]*)\)/i) || [])[1] : "", pq = kind === "tiept" && x.v ? fxPtParse(x.v) : null;
+          const sp = kind === "tiept" ? { t: "pt", di: x.di, key: x.key, json: x.json, cur: pq && !isNaN(pq.n) ? `${pq.n} ${pq.e}` : "", from: pq ? pq.name : "" }
+            : { t: kind === "tie" ? "tie" : "val", di: x.di, key: x.key, json: x.json, cur: tq ? fxToE2C(tq.b, tq.d) : x.v, from: fr || "" };
+          if (!x.v) return `<td class="ct-c pd empty">${ed(sp, kind === "tiept" ? "no input: type N, E" : "no input")}</td>${neFor(kind, k)}`;
+          // Tie point (2026-12-08): the cell shows the monument's Northing and Easting; its name under them.
+          if (kind === "tiept") { const has = pq && !isNaN(pq.n), cls = x.unr ? "uns" : "ref";
+            return `<td class="ct-c pd ${has ? cls : "empty"}">${ed(sp, has ? `N ${f3(pq.n)}<br>E ${f3(pq.e)}${tag(x)}<br><span class="sub">${esc(pq.name)}</span>` : `${esc(pq ? pq.name : x.v)}${tag(x)}<br><span class="sub">No N, E: click to type them</span>`)}</td>${neFor(kind, k)}`; }
+          const cls = x.unr ? "uns" : !ref || ref === x ? "ref" : fxSame(kind, x.v, ref.v) ? "ok" : "bad"; if (cls === "bad") bad++;
+          return `<td class="ct-c pd ${cls}">${ed(sp, `${ic(cls)}${esc(kind === "tie" ? fxTieFmt(x.v) : x.v)}${tag(x)}${S.srcs[k].comp && kind === "sqm" ? ` <span class="sub">(computed ${esc(S.srcs[k].comp)})</span>` : ""}`)}</td>${neFor(kind, k)}`; }).join("")}</tr>`; };
+      const nRows = n + (editable && S.srcs.some(x => x.td.key) ? 1 : 0); // one empty row at the end to add a line
+      const lineNe = (k, i) => { const p = P[k][i]; if (i >= n) return `<td class="ct-c pd ct-ne"></td>`; if (!p) return `<td class="ct-c pd ct-ne empty"></td>`;
+        const to = String(p.lab).split("-")[1] || ""; return ncell(WK[k].pts[i], to, WK[k], to ? `corner ${esc(to)}` : ""); };
+      const rows = one("Tie point", x => x.pt, "tiept") + one("Tie line", x => x.tie, "tie") + Array.from({ length: nRows }, (_, i) => `<tr class="${i >= n ? "ct-add" : ""}"><th scope="row" class="ct-f">${i >= n ? "Add a line" : esc(lab(i))}</th>${S.srcs.map((_, k) => cell(k, i) + lineNe(k, i)).join("")}</tr>`).join("") + one("Area (m²)", x => x.area, "sqm");
+      const cnt = P.map(p => p.length).filter(Boolean);
+      return `<div class="ct-tdsec"><div class="cf-dh"><h4>${esc(S.name)}</h4><span class="sub">${n} line${n === 1 ? "" : "s"} · compared with the ${S.ref}${bad ? ` · <b class="ct-bad">${bad} differ</b>` : ""}${new Set(cnt).size > 1 ? ` · <b class="ct-bad">line counts differ (${P.map(p => p.length).join(" / ")})</b>` : ""}${neBad ? ` · <b class="ct-bad">${neBad} corner${neBad > 1 ? "s" : ""} off the LDC by more than ${NE_TOL} m</b>` : ""}</span></div>
+        <div class="ct-wrap2"><table class="ct ct-td"><thead><tr><th class="ct-f ct-corner" scope="col">Line</th>${S.srcs.map(x => `<th scope="col" class="ct-h">${esc(x.l)}</th><th scope="col" class="ct-h ct-neh" title="Northing and easting computed from the ${esc(x.l)}'s TD, compared with the LDC's corners">N, E <span class="sub">from the TD</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
+        <div class="ct-hs" tabindex="-1" aria-hidden="true"><div></div></div></div>`; };
+    // Related fields: the other values that go with a TD, each across the documents that carry it.
+    const rel = ["tiePt", "decl", "bearingGrid", "origSurvey", "geOrig"].map(k => { const f = FX_FIELDS[k], vs = V(k).filter(x => x.v && x.di !== "R"); if (!vs.length) return "";
+      const ref = vs.find(x => String(x.di) === "1" && !x.unr) || vs.find(x => !x.unr);
+      return `<tr><th scope="row" class="ct-f">${esc(f.label)}</th><td class="ct-c pd"><ul class="ct-cmp">${vs.map(x => { const cls = x.unr ? "uns" : x === ref || vs.length < 2 ? "ref" : fxSame(f.kind, x.v, ref.v) ? "ok" : "bad";
+        const st = fxState(s, x.di, k, FXD), sp = { t: "val", di: x.di, key: k, json: st && st.json || "", cur: x.v };
+        return `<li class="${cls}">${ic(cls)}<b>${esc(FX_DOCS[x.di] || x.di)}</b>: ${ed(sp, esc(clipText(x.v, 160)) + (x.from === "typed" ? ' <em class="ct-tag">typed</em>' : ""))}</li>`; }).join("")}</ul></td></tr>`; }).join("");
+    const body = secs.map(sec).join("");
+    const typeBox = editable ? `<details class="ct-type"><summary>Paste a whole technical description (mother lot)</summary><p class="sub">One line per row: "1-2 N 70°26' W 161.57", or the E2C form "9 4530 123456". Saved when you leave the box; clear it to go back to the extracted value.</p>
+      ${mother.map(x => `<label class="ct-in"><span class="sub">${esc(x.l)}</span><textarea class="fx-ta" rows="5" data-fx="${x.di}|td" data-json="${esc(x.td.json)}" aria-label="Technical description on the ${esc(x.l)}">${esc(x.td.v)}</textarea></label>`).join("")}</details>` : "";
+    return `<div class="cf-card ct-card2"><div class="cf-dh"><h3>Technical descriptions</h3><span class="sub">Line by line across the documents: bearing to the minute, distance to 0.005 m${editable ? ". Click any value to type what the paper says; Enter saves, Esc cancels, an empty box goes back to the extracted value (an empty line removes it)" : ""}</span></div>
+      ${rel ? `<div class="ct-tdsec"><div class="cf-dh"><h4>Related fields</h4></div><div class="ct-wrap2"><table class="ct ct-td"><tbody>${rel}</tbody></table></div></div>` : ""}
+      ${body}${typeBox}</div>`; };
   const cHtml = () => {
     const pre = !W.gate.open || ui.cPos[seq] === -1 || !cDocs.length, ix = pre ? -1 : W.current; ui.cPos[seq] = ix;
-    if (pre) return `${cDocs.length ? cStops(ix) : ""}${cPre()}`;
+    if (pre) return `${cDocs.length && CHECK_CARDS ? cStops(ix) : ""}${cPre()}`;
+    if (!CHECK_CARDS || ui.cTab[seq] !== false) return cTbl();
     const stops = cStops(ix);
     if (ix === cDocs.length) { // the end of the walk: what is still open, what was found
       const t = tally(s), fs = cFind(), open = W.docs.map((D, k) => [D, k]).filter(z => z[0].open);
@@ -4706,7 +5021,7 @@ function openSR(seq) {
       body = dmS ? `<div class="dm-split cf-split">${dmS}<div class="cf-body">${inner}</div></div>` : `<div class="cf-body">${inner}</div>`;
     }
     const cSlot = D.di !== null ? fxSlot(s.route, D.di) : undefined;
-    return `${stops}<div class="cf-card"><div class="cf-dh"><h3>${esc(D.t)}</h3><span class="sub">Document ${ix + 1} of ${cDocs.length} · ${esc(D.label)}</span>${cSlot !== undefined && isOpen(s) ? `<button type="button" class="btn small" data-clab="${cSlot}" style="margin-left:auto">Open scan in Labeller</button>` : ""}</div>${pres}${body}
+    return `${stops}<div class="cf-card"><div class="cf-dh"><h3>${esc(D.t)}</h3><span class="sub">Document ${ix + 1} of ${cDocs.length} · ${esc(D.label)}</span><button type="button" class="btn small" data-ctable>▦ Table</button>${cSlot !== undefined && isOpen(s) ? `<button type="button" class="btn small" data-clab="${cSlot}" style="margin-left:auto">Open scan in Labeller</button>` : ""}</div>${pres}${body}
       <div class="cf-go"><span class="sub">${esc(WD.next.hint)}</span><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-cgo="${ix - 1}" aria-label="${ix ? "Previous document" : "Before checking"}">←</button><button type="button" class="btn primary" data-cnext>${esc(WD.next.label)}</button></span></div></div>${cTray()}`;
   };
   const lockNote = !c || canCheck(s) ? "" : `<p class="readonly-note">${s.status === "Compliance" ? "Locked while the SR is with the DARMO for compliance." : `Read only: the checklist is used while the survey status is ${AT_DARPO}.`}</p>`;
@@ -4724,12 +5039,12 @@ function openSR(seq) {
       ["Date transmitted", fmtDate(s.transmitted)], ["Verifier (tracker)", s.trackerVerifier], ["Survey matrix", s.surveyMatrix], ["ALI case status", s.ali], ["Commitment for registration", commitQ(s) === undefined ? "" : commitQ(s) === "0" ? `Yes (${COMMIT_SRC})` : `Yes · CY 2026 Q${commitQ(s)} target (${COMMIT_SRC})`], ["In-house", s.inHouse], ["Source (own list)", s.ownSource], ["Notes (own list)", s.ownNote]].filter(([, v]) => v !== "" && v !== undefined && v !== null));
   const dlRows = list => list.map(([k, v, f]) => `<div><dt>${esc(k)}</dt><dd ${/No\.|Area/.test(k) ? 'class="mono"' : ""}>${esc(v) || '<span class="sub">—</span>'}${f ? ed(f) : ""}</dd></div>`).join("");
   const hid = p => ui.step === p ? "" : "hidden";
-  const stepDefs = [["details", "Details"], ["check", "Check"], ["notice", "Notice"]]; // Cross-check moved into Before checking (2026-12-08)
+  const stepDefs = [["details", "Details"], ["check", "Check"], ["td", "TD"], ["notice", "Notice"]]; // TD: the technical descriptions side by side (2026-12-08) // Cross-check moved into Before checking (2026-12-08)
   const verOpts = state.me && state.me.role === "admin" ? state.verifiers : [s.verifier, state.me && state.me.name].filter((v, i, x) => v && x.indexOf(v) === i);
   const holder = s.verifier && state.me && s.verifier !== state.me.name && state.me.role !== "admin";
   document.getElementById("drawer-root").innerHTML = `
     <div class="scrim" id="scrim"></div>
-    <aside class="drawer ${ui.step === "check" ? "wide" : ""}" role="dialog" aria-modal="true" aria-labelledby="dw-title">
+    <aside class="drawer ${ui.step === "check" || ui.step === "td" ? "wide" : ""}" role="dialog" aria-modal="true" aria-labelledby="dw-title">
       <header class="dw-head"><div style="min-width:0">
           <div class="meta"><span class="mono">SeqNo ${esc(s.seq)}</span>${s.route ? `<span class="route">${s.route}</span>` : ""}<span class="pill st-survey ${s.survey ? "" : "st-unset"}" id="dw-survey-pill">${esc(s.survey || NOT_SET)}</span><span class="pill ${STATUS_CLASS[s.status] || ""}" id="dw-status" ${s.status ? "" : "hidden"}>${esc(STATUS_LABEL[s.status] || "")}</span>
             <span class="sub" id="dw-meta">${isOpen(s) ? (s.received ? `At DARPO since ${fmtDate(s.received)} · ${age(s)} days` : "At DARPO, date received not set") : ""}${s.round > 1 ? ` · Round ${s.round}` : ""}</span></div>
@@ -4799,6 +5114,7 @@ function openSR(seq) {
           <p class="sub" style="margin:8px 0 0">${guideToggle}</p>
         </section>`}`}
         </div>
+        <div class="pane" data-pane="td" ${hid("td")}>${c ? `<section class="sect" style="margin-top:0">${cTd()}</section>` : noRoute}</div>
         <div class="pane" data-pane="notice" ${hid("notice")}>
         ${!c ? `<div class="banner"><div>The notice of findings is written from the checklist. Choose <b>For approval by</b> in Details first.</div></div>` : `
         <section class="sect"><h3>Notice of findings <button class="btn small" id="dw-copy">Copy</button> <button class="btn small" id="dw-nofprint" title="Numbered by the Sheet, with check code and QR code">Print</button></h3>
@@ -4854,6 +5170,38 @@ function openSR(seq) {
       const fj = d.fxj = d.fxj || {}, fr = fj[d.route] = fj[d.route] || {}; (fr[di] = fr[di] || {})[key] = { j: inp.dataset.json || "", d: FX_DOCS[di] || "", l: (FX_FIELDS[key] || {}).label || key };
       if (v) m[key] = v; else delete m[key]; valsStore[seq] = JSON.parse(JSON.stringify(d.vals)); });
     saveVals(); rerender(seq); });
+  // TD tab (2026-12-08): a value cell becomes a box on click; Enter or leaving the box saves, Esc cancels. Saved like a typed field.
+  const fxSave = (di, key, v0, json, label) => { const v = v0 === String(json || "").trim() ? "" : v0;
+    edit(seq, d => { d.vals = d.vals || {}; const r = d.vals[d.route] = d.vals[d.route] || {}, m = r[di] = r[di] || {};
+      const fj = d.fxj = d.fxj || {}, fr = fj[d.route] = fj[d.route] || {}; (fr[di] = fr[di] || {})[key] = { j: json || "", d: FX_DOCS[di] || "", l: label || (FX_FIELDS[key] || {}).label || key };
+      if (v) m[key] = v; else delete m[key]; valsStore[seq] = JSON.parse(JSON.stringify(d.vals)); });
+    saveVals(); rerender(seq); };
+  // Several entries (owners, lots): Add, remove, Save (or Enter); empty rows are dropped. Owners joined with "; ", lots one per line.
+  root.querySelectorAll(".ct-multi").forEach(box => { const [di, key] = box.dataset.mk.split("|"), lots = key === "lots";
+    const renum = () => box.querySelectorAll(".ct-mr .no").forEach((x, i) => { x.textContent = i + 1; });
+    const bindRow = r => { r.querySelector("[data-mdel]").onclick = () => { if (box.querySelectorAll(".ct-mr").length > 1) r.remove(); else r.querySelectorAll(".ct-mi").forEach(x => { x.value = ""; }); renum(); };
+      r.querySelectorAll(".ct-mi").forEach(x => x.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); save(); } })); };
+    const save = () => { const rows = [...box.querySelectorAll(".ct-mr")].map(r => [...r.querySelectorAll(".ct-mi")].map(x => x.value.trim())).filter(a => a.some(Boolean));
+      fxSave(di, key, rows.map(a => lots ? a.join(" | ") : a[0]).join(lots ? "\n" : "; "), box.dataset.json || ""); };
+    box.querySelectorAll(".ct-mr").forEach(bindRow);
+    box.querySelector("[data-madd]").onclick = () => { const all = box.querySelectorAll(".ct-mr"), r = all[all.length - 1].cloneNode(true); r.querySelectorAll(".ct-mi").forEach(x => { x.value = ""; });
+      all[all.length - 1].after(r); bindRow(r); renum(); r.querySelector(".ct-mi").focus(); };
+    box.querySelector("[data-msave]").onclick = save; });
+  root.querySelectorAll("[data-tde]").forEach(b => b.onclick = () => { let sp; try { sp = JSON.parse(b.dataset.tde); } catch (e) { return; }
+    const inp = document.createElement("input"); inp.className = "ct-tdin"; inp.value = sp.cur || ""; inp.setAttribute("aria-label", "Value from the paper");
+    const e2c = sp.t === "line" || sp.t === "tie", hint = document.createElement("div"); hint.className = "ct-hint sub";
+    if (sp.t === "pt") { inp.placeholder = "Northing Easting, e.g. 1332368.118 739131.926"; hint.textContent = "Northing then Easting of " + (sp.from || "the tie point"); }
+    if (e2c) { inp.placeholder = "E2C: direction DDMM distance, e.g. 3 7626 207706"; const upd = () => { hint.textContent = inp.value.trim() ? fxTieDec(inp.value) : "E2C: 9 NE, 7 NW, 3 SE, 1 SW (8 N, 2 S, 6 E, 4 W) · DDMM · distance × 100"; }; inp.addEventListener("input", upd); upd(); }
+    b.replaceWith(inp); if (e2c || sp.t === "pt") inp.after(hint); inp.focus(); inp.select(); let done = false;
+    const commit = () => { if (done) return; done = true; const nv = inp.value.trim(); if (nv === String(sp.cur || "").trim()) { rerender(seq); return; }
+      if (sp.t === "line") { const rows = (sp.rows || []).slice(); if (nv) rows[sp.i] = `${sp.lab} ${nv}`; else rows.splice(sp.i, 1);
+        fxSave(sp.di, sp.key, rows.filter(Boolean).join("\n"), sp.json, "Technical description"); }
+      else if (sp.t === "tie" && sp.from && nv && !/\(from /i.test(nv)) fxSave(sp.di, sp.key, `${nv} (${sp.from})`, sp.json);
+      else if (sp.t === "pt" && nv) { const nums = nv.replace(/(\d),(\d)/g, "$1$2").match(/\d+(?:\.\d+)?/g) || [];
+        fxSave(sp.di, sp.key, nums.length >= 2 ? `${sp.from ? sp.from + "; " : ""}N ${nums[0]}; E ${nums[1]}` : nv, sp.json); }
+      else fxSave(sp.di, sp.key, nv, sp.json); };
+    inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); commit(); } else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done = true; rerender(seq); } }; // Esc closes only the box, not the panel
+    inp.onblur = commit; });
   // OK / Undo on a field from the JSON (2026-12-06). Enter in an unchanged box marks it OK and moves to the next unchecked field.
   const fxMark = (id, on) => { const [di, key] = id.split("|"), x = fxState(sr(seq), di, key); if (!x) return false; if (on && (x.st !== "unchecked" || !x.v)) return false;
     edit(seq, d => { d.vals = d.vals || {}; const r = d.vals[d.route] = d.vals[d.route] || {}, m = r[di] = r[di] || {};
@@ -4909,21 +5257,65 @@ function openSR(seq) {
   root.querySelectorAll("[data-cq]").forEach(b => b.onclick = () => { const k = b.dataset.cq, q = b.dataset.qv; let nv = "";
     edit(seq, d => { const [, notes] = ansFor(d), o = (notes[k] || "").trim(); notes[k] = nv = o ? (o.includes(q) ? o : o + "; " + q) : q; });
     rerender(seq); const n = document.querySelector(`.cf-card [data-note="${k}"]`); if (n) { n.focus({ preventScroll: true }); n.setSelectionRange(nv.length, nv.length); } });
-  root.querySelectorAll("[data-cgo]").forEach(b => b.onclick = () => { ui.cPos[seq] = +b.dataset.cgo; rerender(seq); cTop(); });
+  root.querySelectorAll("[data-cgo]").forEach(b => b.onclick = () => { ui.cPos[seq] = +b.dataset.cgo; if (+b.dataset.cgo >= 0) cFocus(seq, +b.dataset.cgo); rerender(seq); cTop(); });
+  // Check table (2026-12-08): back to the table, a cell's detail, the filter, the one-document fields, the envelope per column, Done per column.
+  root.querySelectorAll("[data-ctable]").forEach(b => b.onclick = () => { ui.cTab[seq] = true; delete ui.cPos[seq]; rerender(seq); cTop(); });
+  root.querySelectorAll("[data-ccell]").forEach(b => b.onclick = () => { const id = b.dataset.ccell; ui.cSel[seq] = id && ui.cSel[seq] !== id ? id : ""; rerender(seq);
+    const el = id && document.querySelector(".ct-det input.fx-in, .ct-det [data-fxok]"); if (el) el.focus({ preventScroll: true }); });
+  root.querySelectorAll("[data-ctf]").forEach(b => b.onclick = () => { ui.cTblF = b.dataset.ctf; rerender(seq); });
+  root.querySelectorAll("[data-csolo]").forEach(b => b.onclick = () => { ui.cSolo = !ui.cSolo; rerender(seq); });
+  root.querySelectorAll("[data-cenv]").forEach(el => el.onchange = () => { const D = cDocs[+el.dataset.cenv]; if (!D) return; const cur = ((sr(seq).ans || {})[s.route] || {})[D.dk] || "";
+    cSet(D.dk, el.value || cur); }); // cSet toggles: the same value again clears it
+  root.querySelectorAll("[data-cdone]").forEach(b => b.onclick = () => { cDone(+b.dataset.cdone); rerender(seq); });
+  // Fold a checked column; fold every done column; unfold all (2026-12-08).
+  root.querySelectorAll("[data-cfold]").forEach(b => b.onclick = () => { const k = +b.dataset.cfold, f = new Set(ui.cFold[seq] || []); f.has(k) ? f.delete(k) : f.add(k); ui.cFold[seq] = [...f]; rerender(seq); });
+  root.querySelectorAll("[data-cfolddone]").forEach(b => b.onclick = () => { ui.cFold[seq] = b.dataset.cfolddone === "all" ? [] : walkFor(sr(seq), cPosOf(seq)).docs.map((D, k) => D.open ? -1 : k).filter(k => k >= 0); rerender(seq); });
+  root.querySelectorAll("[data-ctd]").forEach(b => b.onclick = () => showStep("td"));
+  // Move a column: drag its header onto another; it lands before that column, or after it when dropped on its right half (2026-12-08).
+  { let from = null; const hs = [...root.querySelectorAll("th[data-cdrag]")], clear = () => hs.forEach(h => h.classList.remove("drop-l", "drop-r", "dragging"));
+    const side = (h, e) => { const r = h.getBoundingClientRect(); return e.clientX > r.left + r.width / 2 ? "r" : "l"; };
+    hs.forEach(h => { h.addEventListener("dragstart", e => { if (e.target.closest("select, input")) { e.preventDefault(); return; } from = +h.dataset.cdrag; h.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", String(from)); } catch (x) {} });
+      h.addEventListener("dragend", () => { from = null; clear(); });
+      h.addEventListener("dragover", e => { if (from === null) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; const sd = side(h, e); h.classList.toggle("drop-l", sd === "l"); h.classList.toggle("drop-r", sd === "r"); });
+      h.addEventListener("dragleave", () => h.classList.remove("drop-l", "drop-r"));
+      h.addEventListener("drop", e => { e.preventDefault(); const to = +h.dataset.cdrag, sd = side(h, e); clear(); if (from === null || from === to) return;
+        const list = hs.map(x => +x.dataset.cdrag).filter(k => k !== from); let at = list.indexOf(to); if (sd === "r") at++; list.splice(at, 0, from);
+        const s2 = sr(seq); cOrderSet(s2.route, list.every((k, i) => k === i) ? [] : list); from = null; rerender(seq); }); }); }
+  root.querySelectorAll("[data-corder-reset]").forEach(b => b.onclick = () => { cOrderSet(sr(seq).route, []); rerender(seq); });
+  // The sideways scrollbar stays at the bottom of the screen while the table is on it (2026-12-08): a twin bar kept in step with the table.
+  root.querySelectorAll(".ct-card").forEach(card => { const w = card.querySelector(".ct-wrap"), hs = card.querySelector(".ct-hs"), t = card.querySelector("table.ct"); if (!w || !hs || !t) return;
+    const size = () => { hs.firstElementChild.style.width = t.scrollWidth + "px"; hs.hidden = t.scrollWidth <= w.clientWidth + 1; }; size();
+    let lock = false; const sync = (from, to) => () => { if (lock) return; lock = true; to.scrollLeft = from.scrollLeft; ui.ctX = w.scrollLeft; requestAnimationFrame(() => { lock = false; }); };
+    w.addEventListener("scroll", sync(w, hs)); hs.addEventListener("scroll", sync(hs, w)); w.scrollLeft = ui.ctX || 0; requestAnimationFrame(() => { w.scrollLeft = ui.ctX || 0; hs.scrollLeft = w.scrollLeft; });
+    requestAnimationFrame(size); setTimeout(size, 150); // measured again once the drawer has its width
+    if (window.ResizeObserver) { const ro = new ResizeObserver(size); ro.observe(w); ro.observe(t); }
+  });
+  // TD tab, the same twin bar under each TD table (2026-12-08, user: "make the scroll in the TD tab to be always on the view"); the
+  // position is kept per section (its heading) across the redraw after an edit.
+  root.querySelectorAll(".ct-card2 .ct-tdsec").forEach(sec => { const w = sec.querySelector(".ct-wrap2"), hs = sec.querySelector(":scope > .ct-hs"), t = w && w.querySelector("table.ct"); if (!w || !hs || !t) return;
+    const key = (sec.querySelector("h4") || {}).textContent || ""; ui.tdX = ui.tdX || {};
+    const size = () => { hs.firstElementChild.style.width = t.scrollWidth + "px"; hs.hidden = t.scrollWidth <= w.clientWidth + 1; }; size();
+    let lock = false; const sync = (from, to) => () => { if (lock) return; lock = true; to.scrollLeft = from.scrollLeft; ui.tdX[key] = w.scrollLeft; requestAnimationFrame(() => { lock = false; }); };
+    w.addEventListener("scroll", sync(w, hs)); hs.addEventListener("scroll", sync(hs, w)); w.scrollLeft = ui.tdX[key] || 0; requestAnimationFrame(() => { w.scrollLeft = ui.tdX[key] || 0; hs.scrollLeft = w.scrollLeft; });
+    requestAnimationFrame(size); setTimeout(size, 150);
+    if (window.ResizeObserver) { const ro = new ResizeObserver(size); ro.observe(w); ro.observe(t); }
+    if (ui.cScroll) { ui.cScroll = false; const h = card.querySelector(".ct-h.cur"); if (h) { const f = card.querySelector("table.ct .ct-f"), off = f ? f.offsetWidth : 0;
+      w.scrollLeft = Math.max(0, h.offsetLeft - off - 8); const d = card.querySelector(".ct-det"); (d || h).scrollIntoView({ block: "nearest" }); } } });
   root.querySelectorAll("[data-cpick]").forEach(el => el.onchange = () => { ui.cPos[seq] = +el.value; rerender(seq); cTop(); });
   root.querySelectorAll("[data-cfield]").forEach(b => b.onclick = () => { showStep("details"); const el = document.getElementById(b.dataset.cfield);
     if (el) { el.scrollIntoView({ block: "center" }); el.focus({ preventScroll: true }); } });
   root.querySelectorAll("[data-cnotice]").forEach(b => b.onclick = () => showStep("notice"));
   root.querySelectorAll("[data-clab]").forEach(b => b.onclick = () => lbOpen(seq, +b.dataset.clab));
-  root.querySelectorAll("[data-cnext]").forEach(b => b.onclick = () => { // the document is done: whatever is still unmarked gets its default
-    const ix = ui.cPos[seq], D = cDocs[ix]; if (!D) return;
+  root.querySelectorAll("[data-cnext]").forEach(b => b.onclick = () => { const ix = ui.cPos[seq]; if (!cDocs[ix]) return; cDone(ix); ui.cPos[seq] = ix + 1; rerender(seq); cTop(); });
+  function cDone(ix) { // the document is done: whatever is still unmarked gets its default (the card's Next, the table's Done)
+    const D = cDocs[ix]; if (!D) return;
     const cur = sr(seq), a0 = (cur.ans || {})[cur.route] || {}, canD = canEdit(cur) && canAttach(cur), canC = canEdit(cur) && canCheck(cur), todo = [];
     if (canD && !a0[D.dk]) todo.push([D.dk, "present", ""]);
     if (canC && D.d && (a0[D.dk] || (canD ? "present" : "")) === "present") checkOrder(cur.route, D.di).forEach(j => { const t = D.d.checks[j], k = `g${D.di}.${j}`; if (a0[k]) return;
       const g = cSug(D, j); todo.push([k, g ? g.v : COND.test(t) ? "na" : "pass", g && g.v === "fail" ? g.note || "" : ""]); });
     if (todo.length) edit(seq, d => { const [ans, notes] = ansFor(d); todo.forEach(([k, v, n]) => { ans[k] = v; if (n && !(notes[k] || "").trim()) notes[k] = n; });
       if (d.status === "Pending") d.status = "Ongoing Verification"; if (!d.verifier && state.me && state.me.role !== "admin") d.verifier = state.me.name; });
-    ui.cPos[seq] = ix + 1; rerender(seq); cTop(); });
+  }
   xcBind(seq, root);
   lbSectBind(seq, root);
   dmBind(root);
