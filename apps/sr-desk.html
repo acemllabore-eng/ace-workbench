@@ -2800,7 +2800,7 @@ let state = load();
 let netDown = false; // phone version: the last request could not reach the web app
 if (HOSTED) { state.cfg.url = HOSTED.url; state.queue = {}; }
 try { localStorage.setItem(STORE + "-probe", "1"); localStorage.removeItem(STORE + "-probe"); } catch (e) { storageOk = false; }
-let ui = { view: "register", status: "All", route: "All", verifier: "All", kind: "All", survey: "All", vstat: "All", quick: "", q: "", open: null, limit: PAGE, editFields: false,
+let ui = { view: "register", status: "All", route: "All", verifier: "All", kind: "All", survey: "All", vstat: "All", q: "", open: null, limit: PAGE, editFields: false,
   step: null, guide: true, guideRoute: "DENR", cPos: {} };
 // cPos: where the Check walk is, per SR: -1 Before checking, 0.. a document, the number of documents = the summary (spec 2026-12-08).
 // The Full list and One at a time (training) views were removed on 2026-12-08 (user: one path); a saved choice of either is ignored.
@@ -3091,29 +3091,18 @@ function renderRegister(opts = {}) {
   const NO_VSTAT = "No verification status";
   const vstatOf = r => r.status || NO_VSTAT;
   const vstatCount = v => list.filter(r => vstatOf(r) === v).length;
-  const meName = state.me && state.me.name ? state.me.name : "";
-  const QUICK = [
-    { id: "mine", label: "My SRs", disabled: !meName, fn: r => !!meName && r.verifier === meName },
-    { id: "overdue", label: "Overdue >14d", fn: r => isOpen(r) && age(r) !== null && age(r) > 14 },
-    { id: "compliance", label: "Compliance", fn: r => r.status === "Compliance" },
-    { id: "commitment", label: "Commitment", fn: r => commitQ(r) !== undefined },
-    { id: "unassigned", label: "Unassigned at DARPO", fn: r => isOpen(r) && !r.verifier }
-  ];
-  const activeQuick = QUICK.find(x => x.id === ui.quick) || null;
   const rows = list.filter(r => (ui.status !== "Attention" || !!r.conflict) && (ui.route === "All" || (r.route || "Unassigned") === ui.route) && (ui.kind === "All" || r.kind === ui.kind) &&
       (ui.survey === "All" || (r.survey || NOT_SET) === ui.survey) &&
       (ui.vstat === "All" || vstatOf(r) === ui.vstat) &&
-      (!activeQuick || activeQuick.fn(r)) &&
       (ui.verifier === "All" || (ui.verifier === "Unassigned" ? !r.verifier : r.verifier === ui.verifier)) &&
       (!q || [r.seq, r.lot, r.claimant, r.lo, r.darmo, r.mun, r.brgy, r.title, r.asp, r.team, r.kind, r.accTag, commitLabel(commitQ(r))].join(" ").toLowerCase().includes(q)))
     .sort((a, b) => (isOpen(b) - isOpen(a)) || String(a.received || "9").localeCompare(String(b.received || "9")) || (Number(a.seq) - Number(b.seq)) || String(a.seq).localeCompare(String(b.seq)));
   const shown = rows.slice(0, ui.limit);
-  const filtered = q || ui.status === "Attention" || !!ui.quick || ui.kind !== "All" || ui.survey !== "All" || ui.vstat !== "All" || ui.route !== "All" || ui.verifier !== "All";
+  const filtered = q || ui.status === "Attention" || ui.kind !== "All" || ui.survey !== "All" || ui.vstat !== "All" || ui.route !== "All" || ui.verifier !== "All";
   const html = `
     <div class="list-head">
       <span class="sub num">${ui.status === "Attention" ? "Needs attention: " : ""}${rows.length} of ${list.length} SRs${filtered ? ` · <button class="btn link" id="f-clear">Clear filters</button>` : ""}</span>
     </div>
-    <div class="chips no-print" role="group" aria-label="Quick filters" style="margin-bottom:8px">${QUICK.map(c => `<button type="button" class="chip" data-quick="${c.id}" aria-pressed="${ui.quick === c.id}"${c.disabled ? " disabled title=\"Sign in to filter your SRs\"" : ""}>${esc(c.label)}<b>${list.filter(c.fn).length}</b></button>`).join("")}</div>
     <div class="filters">
       <div class="field"><label for="f-q">Search</label><input id="f-q" type="search" placeholder="SeqNo, title no., claimant, lot, DARMO, barangay" value="${esc(ui.q)}"></div>
       <div class="field"><label for="f-kind">Kind of survey</label><select id="f-kind"><option value="All" ${ui.kind === "All" ? "selected" : ""}>All kinds (${list.length})</option>${kindsOf(list).map(k => `<option value="${esc(k)}" ${ui.kind === k ? "selected" : ""}>${esc(k)} (${kindCount(k)})</option>`).join("")}</select></div>
@@ -3152,8 +3141,7 @@ function renderRegister(opts = {}) {
     view.querySelector("#reg-results").replaceWith(t.content.querySelector("#reg-results"));
   } else view.innerHTML = html;
   const fc = view.querySelector("#f-clear");
-  if (fc) fc.onclick = () => { ui.q = ""; ui.status = "All"; ui.quick = ""; ui.kind = ui.survey = ui.vstat = ui.route = ui.verifier = "All"; ui.limit = PAGE; renderRegister(); };
-  view.querySelectorAll("[data-quick]").forEach(b => b.onclick = () => { ui.quick = ui.quick === b.dataset.quick ? "" : b.dataset.quick; ui.limit = PAGE; renderRegister(); });
+  if (fc) fc.onclick = () => { ui.q = ""; ui.status = "All"; ui.kind = ui.survey = ui.vstat = ui.route = ui.verifier = "All"; ui.limit = PAGE; renderRegister(); };
   const more = view.querySelector("#more");
   if (more) more.onclick = () => { ui.limit += PAGE; renderRegister(); };
   const setF = fn => e => { fn(e.target.value); ui.limit = PAGE; renderRegister(); };
