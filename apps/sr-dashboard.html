@@ -284,7 +284,7 @@ td { font-family: var(--mono); }
 .panel { border-radius: 18px; }
 .panel::before, .panel::after { display: none; }
 .board { display: grid; grid-template-columns: minmax(290px, 1fr) minmax(0, 1.75fr) minmax(270px, 1fr); grid-template-areas: "hero frow frow" "kt flow stat" "sup sup att"; gap: 16px; }
-@media (min-width: 1181px) { .board > .hero .hero-ic { display: none; } .board > .hero .hero-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1181px) { .board > .hero .hero-ic { display: none; } .board > .hero .hero-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .card { background: var(--panel-bg); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; min-width: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.04); }
 .card h2 { margin: 0; font-size: 15px; font-weight: 600; }
 .card .read { margin: 2px 0 10px; }
@@ -717,7 +717,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") document.que
 // ODC status / ALI case status filter (2026-11-23). ODC is upper-cased so "With ODC" and "WITH ODC" are one value; blank is "Not set".
 const odcOf = s => String(s.odc || "").replace(/\s+/g, " ").trim().toUpperCase() || NOT_SET;
 const aliOf = s => String(s.ali || "").replace(/\s+/g, " ").trim() || NOT_SET;
-const byCommit = all => ui.commit === "all" ? all : all.filter(s => (commitQ(s) !== undefined) === (ui.commit === "in"));
+const byCommit = all => ui.commit === "all" ? all : ui.commit === "k12" ? all.filter(in12k) : all.filter(s => (commitQ(s) !== undefined) === (ui.commit === "in"));
 const shownList = all => byCommit(all).filter(s => (!ui.odc.length || ui.odc.includes(odcOf(s))) && (!ui.ali.length || ui.ali.includes(aliOf(s))));
 function fillPicks(all) {
   const base = byCommit(all), hasAli = all.some(s => String(s.ali || "").trim());
@@ -727,7 +727,7 @@ function fillPicks(all) {
     mselBind($(id), v => { ui[f] = v; try { localStorage.setItem("srdash-" + f, JSON.stringify(v)); } catch (e) {} render(); });
   });
 }
-try { const c = localStorage.getItem("srdash-commit"); if (c === "in" || c === "out") ui.commit = c; } catch (e) {}
+try { const c = localStorage.getItem("srdash-commit"); if (c === "in" || c === "out" || c === "k12") ui.commit = c; } catch (e) {}
 try { if (localStorage.getItem("srdash-metric") === "area") ui.metric = "area"; } catch (e) {}
 try { const p = JSON.parse(localStorage.getItem("srdash-pick")); if (p && typeof p === "object") ui.pick = p; } catch (e) {}
 const savePick = () => { try { localStorage.setItem("srdash-pick", JSON.stringify(ui.pick)); } catch (e) {} };
@@ -753,6 +753,11 @@ const COMMIT = new Map(); Object.entries(COMMIT_Q).forEach(([q, l]) => l.split("
 const commitQ = s => COMMIT.get(String(s && s.seq != null ? s.seq : s));
 const commitLabel = q => q === undefined ? "" : q === "0" ? "Commitment" : `Commitment · Q${q}`;
 const CM = " cm"; // suffix of the commitment count next to each status's count
+/* 12k list (2026-12-10, user: "add 12k filter alongside the committed and not committed"): the 949 LHs (Seq No) of tab 12k in
+   MASBATE CCLOA ACCOUNTING, read 2026-12-10 (12,033.7692 ha in the sheet). The 12k chip limits every pie to them, like Commitment.
+   To refresh, replace the Seq No list between the markers with the tab's column A. */
+/*K12-BEGIN*/const K12_SRC = "MASBATE CCLOA ACCOUNTING › 12k, read 2026-12-10", K12 = new Set("41543 41557 41577 41579 41580 41582 41583 41595 41598 41604 41607 41608 41624 41628 41636 41644 41649 41651 48724 48747 48748 48754 48758 48761 48770 48774 48775 48780 48781 48784 48785 48786 48795 48800 48804 48813 48821 48822 48825 48826 48828 48829 48831 48834 48835 48837 48847 48852 48863 48880 48911 48916 48920 48931 48938 48940 48949 48971 48980 48993 49000 49001 49003 49004 49009 49012 49014 49016 49038 49040 49042 49043 49045 49052 49053 49058 49059 49068 49069 49071 49076 49078 49079 49082 49083 49087 49091 49092 49094 49098 49105 49110 49121 49131 49133 49135 49138 49140 49143 49145 49154 49158 49162 49169 49173 49176 49177 49181 49183 49184 49185 49188 49191 49192 49193 49195 49198 49205 49207 49209 49212 49214 49233 49238 49239 49240 49241 49242 49243 49254 49282 49283 49299 49307 49328 49349 49354 49360 49363 49374 49379 49384 49390 49391 49401 49413 49417 49421 49448 49449 49473 49476 49477 49478 49481 49482 49483 49489 49491 49502 49509 49510 49515 49524 49543 49548 49557 49563 49566 49567 49571 49580 49581 49583 49589 49593 49594 49598 49600 49611 49617 49621 49630 49633 49638 49645 49649 49650 49652 49659 49660 49664 49666 49675 49682 49687 49696 49697 49698 49701 49702 49703 49708 49711 49713 49719 49721 49728 49730 49734 49735 49737 49738 49739 49742 49743 49744 49747 49755 49763 49768 49773 49780 49792 49795 49803 49817 49818 49820 49828 49830 49832 49853 49856 49857 49858 49862 49881 49882 49884 49887 49889 49907 49909 49910 49913 49915 49925 49926 49930 49936 49950 49951 49957 49958 49960 49991 49995 49997 49999 50000 50002 50014 50015 50020 50023 50024 50026 50028 50032 50038 50039 50061 50062 50070 50071 50079 50081 50092 50093 50098 50106 50108 50109 50135 50143 50152 50153 50154 50155 50162 50163 50173 50180 50182 50184 50185 50187 50191 50198 50199 50202 50207 50208 50234 50236 50237 50240 50241 50249 50258 50259 50270 50272 50274 50275 50279 50281 50287 50294 50296 50297 50298 50302 50308 50310 50311 50312 50313 50330 50331 50332 50333 50334 50336 50342 50356 50357 50358 50359 50362 50364 50365 50370 50374 50375 50383 50395 50405 50406 50409 50410 50418 50419 50423 50425 50427 50430 50437 50440 50442 50445 50448 50449 50451 50456 50459 50460 50463 50466 50475 50484 50487 50488 50496 50498 50502 50503 50505 50506 50511 50521 50528 50529 50530 50534 50537 50542 50547 50548 50549 50550 50551 50553 50556 50557 50558 50562 50565 50582 50583 50584 50586 50589 50590 50592 50598 50600 50601 50603 50604 50607 50608 50611 50614 50615 50621 50622 50629 50633 50634 50635 50644 50649 50651 50659 50661 50662 50663 50667 50668 50674 50678 76558 80298 142987 142996 142997 143000 143001 143003 143007 143008 143009 143010 143012 143013 143014 143016 143018 143023 143024 143026 143027 143028 143032 143033 143036 143037 143039 143046 143049 143051 143052 143059 143060 143065 143066 143067 143068 143074 143075 143077 143081 143084 143085 143086 143089 143091 143095 143097 143098 143100 143102 143103 143105 143106 143107 143109 143121 143123 143129 143130 143136 143137 143139 143142 143149 143156 143158 143159 143160 143163 143165 143170 143172 143175 143176 143179 143180 143181 143182 143185 143186 143189 143191 143195 143197 143199 143203 143204 143208 143209 143210 143214 143218 143220 143221 143226 143229 143230 143231 143233 143236 143238 143241 143245 143257 143259 143262 143263 143264 143270 143275 143276 143278 143281 143284 143285 143288 143289 143292 143299 143305 143306 143312 143313 143314 143316 148003 148004 148005 148006 148007 148010 148016 148021 148023 148024 148025 148026 148030 148031 148032 148033 148034 148036 148039 148041 148043 148046 148049 148053 148055 148058 148059 148060 148063 148064 148065 148066 148076 148091 148095 148096 148097 148099 148100 148101 148102 148103 148106 148107 148108 148109 148110 148111 148112 148115 148118 148119 148120 148121 148123 148124 148125 148126 148132 148133 148138 148139 148140 148142 148143 148145 148146 148147 148148 148149 148150 148152 148157 148158 148159 148163 148164 148166 148167 148168 149132 152041 152042 152043 152045 152049 152050 152052 152055 152062 152063 152065 152066 152068 152070 152072 152076 152078 152081 152082 152083 152085 152087 152089 152093 152099 152101 152104 152105 152107 152108 152109 152112 152113 152116 152118 152122 152124 152131 152132 152133 152134 152135 152136 152138 152144 152145 152147 152150 152151 152152 152154 152155 152156 152165 152167 152168 152170 152171 152176 152181 152182 152184 152188 152189 152194 152199 152201 152202 152203 152204 152209 152213 152214 152215 152217 152218 152220 152221 152222 152224 152228 152229 152230 152235 152236 152237 152239 152240 152243 152248 152252 152253 152254 152262 152263 152264 152265 152266 152268 152275 152279 152290 152292 152295 152296 152297 152299 152300 152303 152307 152308 152310 152311 152318 152323 152324 152325 152326 152327 152330 152332 152333 152335 152338 152339 152345 152346 152348 152351 152354 152356 152359 152360 152365 152366 152376 152377 152381 152382 152385 152387 152391 152392 152398 152399 152412 152413 152414 152416 152419 152420 152421 152422 152424 152426 152428 152429 152430 152436 152437 152441 152443 152444 152445 152446 152449 152453 152455 152456 152458 152460 152462 152465 152472 152473 152477 152479 152481 152482 152495 152496 152498 152499 152506 152508 152509 152510 152511 152512 152519 152521 152522 152527 152528 152529 152538 152540 152544 152545 152546 152549 152551 152552 152554 152555 152557 152559 152561 152562 152563 152564 152565 152566 152568 152570 152571 152572 152573 152574 152578 152579 152581 152582 152583 152587 152591 152594 152595 152597 152600 152602 152608 152609 152611 152613 152614 152615 152618 152619 152620 152622 152623 152627 152629 152631 152634 152635 152637 152646 152648 152649 152653 152658 152664 152667 152668 152669 152672 152673 152674 152681 152683 152684 152685 152686 152687 152688 152690 152698 152701 152710 152711 152712 152713 152715 152717 152718 152719 152722 152725 152726 152727 152728 152731 152737 152740 152743 152744 152746 152747 152756 152757 152758 152759 152760 152761 152763 152764 152768 152769 152770 152771 41630 48790 48937 48956 49061 49066 49614".split(" "));/*K12-END*/
+const in12k = s => K12.has(String(s && s.seq != null ? s.seq : s));
 const hidden = new Set();
 try { (JSON.parse(localStorage.getItem("srdash-hidden")) || []).forEach(k => hidden.add(k)); } catch (e) {}
 /* Show / hide key on the sub pies (2026-11-23, user, on the status key of a kind panel: "add this ... to the sub pie charts"): By kind of survey,
@@ -847,7 +852,7 @@ function renderBoard(raw, all, list, SER, AREA, kinds, colorOf, rcats) {
 
   /* Area (yellow) */
   const offN = rows.filter(r => hidden.has(r.x.key)).length, cm = shown.filter(s => commitQ(s) !== undefined).length, noA = shown.filter(s => s.area == null).length;
-  const pre = all.filter(s => odcAli(s) && inScope(s) && visSt(s)), inC = pre.filter(s => commitQ(s) !== undefined), outC = pre.filter(s => commitQ(s) === undefined);
+  const pre = all.filter(s => odcAli(s) && inScope(s) && visSt(s)), inC = pre.filter(s => commitQ(s) !== undefined), outC = pre.filter(s => commitQ(s) === undefined), k12C = pre.filter(in12k);
   const upd = raw.sample ? "Sample data" : raw.pulledAt ? "Last updated, " + esc(raw.pulledAt.replace("T", " ").slice(0, 16)) : "Not pulled yet";
   const regSeqs = new Set(all.map(s => String(s.seq)));
   const nsList = !raw.sample && typeof COMMIT_NO_SURVEY === "object" && COMMIT_NO_SURVEY ? Object.entries(COMMIT_NO_SURVEY).filter(([seq]) => !regSeqs.has(seq)) : [];
@@ -861,7 +866,7 @@ function renderBoard(raw, all, list, SER, AREA, kinds, colorOf, rcats) {
     <div class="hero-ic">${IC_LAND}</div>
     <div><div class="hero-big">${fmtHa(haSum(shown))}<small>ha</small></div><div class="hero-sub">Area validated</div>
       <div class="hero-meta">${shown.length.toLocaleString()} SRs · ${cm.toLocaleString()} commitment${noA ? ` · ${noA.toLocaleString()} with no area` : ""}${offN ? ` · ${offN} status${offN === 1 ? "" : "es"} hidden` : ""}</div>${nsHtml}</div>
-    <div class="hero-chips" id="commit" role="group" aria-label="Commitment for registration">${[["all", "All LHs", pre], ["in", "Commitment", inC], ["out", "Not commitment", outC]].map(([c, l, a]) =>
+    <div class="hero-chips" id="commit" role="group" aria-label="Commitment for registration, or the 12k list">${[["all", "All LHs", pre], ["in", "Commitment", inC], ["out", "Not commitment", outC], ["k12", "12k", k12C]].map(([c, l, a]) =>
       `<button data-c="${c}" aria-pressed="${ui.commit === c}" title="${esc(l)}: ${a.length.toLocaleString()} SRs · ${fmtHa(haSum(a))} ha"><b>${l}</b>${fmtHa(haSum(a))} ha · ${a.length.toLocaleString()}</button>`).join("")}</div>`;
   $("hero").querySelectorAll("[data-c]").forEach(b => b.onclick = () => { ui.commit = b.dataset.c; try { localStorage.setItem("srdash-commit", ui.commit); } catch (e) {} render(); });
 
@@ -994,7 +999,7 @@ function render() {
   const filt = [ui.odc.length && "ODC: " + ui.odc.join(", "), ui.ali.length && "ALI: " + ui.ali.join(", ")].filter(Boolean);
   $("live").classList.toggle("off", raw.sample);
   $("src").innerHTML = raw.sample ? "Sample data · no SR Desk copy found on this PC"
-    : `${all.length.toLocaleString()} SRs from this PC's SR Desk copy${ui.commit === "all" ? "" : ` · showing ${list.length.toLocaleString()} ${ui.commit === "in" ? "committed for registration" : "not committed for registration"}`}${filt.length ? ` · ${esc(filt.join(" · "))} (${list.length.toLocaleString()} SRs)` : ""} · register pulled ${esc(raw.pulledAt ? raw.pulledAt.replace("T", " ").slice(0, 16) : "—")}${raw.pending ? ` · ${raw.pending} change${raw.pending > 1 ? "s" : ""} not yet synced (included)` : ""}`;
+    : `${all.length.toLocaleString()} SRs from this PC's SR Desk copy${ui.commit === "all" ? "" : ` · showing ${list.length.toLocaleString()} ${ui.commit === "in" ? "committed for registration" : ui.commit === "k12" ? "in the 12k list" : "not committed for registration"}`}${filt.length ? ` · ${esc(filt.join(" · "))} (${list.length.toLocaleString()} SRs)` : ""} · register pulled ${esc(raw.pulledAt ? raw.pulledAt.replace("T", " ").slice(0, 16) : "—")}${raw.pending ? ` · ${raw.pending} change${raw.pending > 1 ? "s" : ""} not yet synced (included)` : ""}`;
   $("banner").innerHTML = raw.sample ? `<div class="banner"><b>SAMPLE DATA, made up.</b> This PC has no SR Desk data yet. Sign in from the top bar of the Survey Unit panel, open the SR Verification Desk and let it sync; this page then shows the real SRs and updates on its own.</div>` : "";
   document.querySelectorAll("#metric button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === ui.metric)));
   document.querySelectorAll("#commit button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.c === ui.commit)));
@@ -1031,6 +1036,7 @@ function render() {
     <li>Click a status (or a DARPO status in the outer ring) to open the <b>attachments</b> of those SRs, from the SR Desk's Attachments tab. Each missing document counts every SR that lacks it, so an SR lacking two documents is in both slices. An SR with nothing missing is <b>Complete</b> (every required document marked Present or N/A), <b>Partly marked</b>, or <b>not marked yet</b>.</li>
     <li>Click a missing document to sort its remarks into <b>categories</b>. They are the same categories as on the SR Desk dashboard (saved on this device only); reopen the SR Desk to see changes made here.</li>
     <li><b>Commitment</b> marks the ${COMMIT.size.toLocaleString()} LHs committed for registration in ${esc(COMMIT_SRC)} (by Seq No, with the New Milestone quarter). <b>Commitment</b> / <b>Not commitment</b> at the top limits every pie to them; with <b>All LHs</b>, each kind's count, each status's tooltip and the SR lists still show which are committed. The same list is on the SR Desk Dashboard. Commitment LHs marked With ASP (not needing survey) are not in any survey batch tracker and are shown in the orange card note when viewing Commitment.</li>
+    <li><b>12k</b> limits every pie to the ${K12.size.toLocaleString()} LHs of ${esc(K12_SRC)} (by Seq No). LHs of the list with no batch tracker (SBA 4 (ADDITIONAL), most With ASP) are not in the SR Desk register's kinds of survey, so they do not show here.</li>
     <li>Read-only for SRs: nothing on this page is written to the SR Desk or the Sheet.</li></ul>`;
 }
 
@@ -1041,7 +1047,7 @@ function renderKind(kind, i, srs, SER, AREA, rcats) {
   /* Header follows the key (2026-11-23, user: unselecting FOR REPLACEMENT "should change this area and count"): a hidden status leaves the SR count, hectares and commitment count. */
   const off = present.filter(x => hidden.has(x.key)), vis = { n: r.total, ha: r.totalHa, cm: r.cm };
   off.forEach(x => { vis.n -= r[x.key]; vis.ha -= r[x.key + HA]; vis.cm -= r[x.key + CM]; });
-  $("kc-" + i).innerHTML = `pie shows ${ui.commit === "all" ? "all" : ui.commit === "in" ? "the commitment" : "the not-commitment"} <b>${vis.n.toLocaleString()}</b>${off.length ? ` of ${r.total.toLocaleString()}` : ""} SRs · <b>${fmtHa(vis.ha)}</b> ha${ui.commit === "all" ? ` · <b>${vis.cm.toLocaleString()}</b> commitment` : ""}${off.length ? ` · ${off.length} status${off.length === 1 ? "" : "es"} hidden` : ""}`;
+  $("kc-" + i).innerHTML = `pie shows ${ui.commit === "all" ? "all" : ui.commit === "in" ? "the commitment" : ui.commit === "k12" ? "the 12k" : "the not-commitment"} <b>${vis.n.toLocaleString()}</b>${off.length ? ` of ${r.total.toLocaleString()}` : ""} SRs · <b>${fmtHa(vis.ha)}</b> ha${ui.commit === "all" ? ` · <b>${vis.cm.toLocaleString()}</b> commitment` : ""}${off.length ? ` · ${off.length} status${off.length === 1 ? "" : "es"} hidden` : ""}`;
   $("kl-" + i).innerHTML = present.map(x => `<button aria-pressed="${!hidden.has(x.key)}" data-k="${esc(x.key)}" title="${esc(x.members ? x.members.join(", ") : x.key)}"><i style="background:${x.color};color:${x.color}"></i>${esc(x.name)}</button>`).join("");
   $("kl-" + i).querySelectorAll("button").forEach(b => b.onclick = () => { const k = b.dataset.k; hidden.has(k) ? hidden.delete(k) : hidden.add(k);
     try { localStorage.setItem("srdash-hidden", JSON.stringify([...hidden])); } catch (e) {} render(); });
@@ -1348,11 +1354,11 @@ function exportExcel() {
   });
   const sumRows = [["Kind of survey", "Survey status", "SRs", "Area (ha)", "SRs with no area", "Committed for registration"]]
     .concat([...sum.values()].sort((a, b) => kindSort(a.kind, b.kind) || sortStatus(a.st, b.st)).map(o => [o.kind, o.st, o.n, Math.round(o.ha * 1e4) / 1e4, o.noArea, o.cm]));
-  const filt = ui.commit === "all" ? "All LHs" : ui.commit === "in" ? "Commitment only" : "Not commitment only";
+  const filt = ui.commit === "all" ? "All LHs" : ui.commit === "in" ? "Commitment only" : ui.commit === "k12" ? "12k list only" : "Not commitment only";
   const about = [["SR Flow Dashboard export"], ["Saved", new Date().toLocaleString("en-PH")],
     ["Data", raw.sample ? "SAMPLE DATA, made up (no SR Desk copy on this PC)" : "This PC's SR Desk copy"],
     ["Register pulled", raw.pulledAt ? raw.pulledAt.replace("T", " ").slice(0, 16) : ""], ["Changes not yet synced (included)", raw.pending || 0],
-    ["Filter", filt], ["SRs exported", list.length], ["Commitment list", COMMIT_SRC],
+    ["Filter", filt], ["SRs exported", list.length], ["Commitment list", COMMIT_SRC], ["12k list", K12_SRC],
     ["Attachments", "Complete = every required document marked Present or N/A; Partly marked; Missing documents = at least one marked Missing; Attachments not marked yet"],
     ["Note", "Read from the SR Desk on this PC; the Sheet is the record. Dates are Excel dates (yyyy-mm-dd)."]];
   const blob = xlBook([{ name: "SRs", rows: srRows, table: true, decimals: [7] }, { name: "Summary", rows: sumRows, table: true, decimals: [3] },
