@@ -689,7 +689,8 @@ table.ct thead th { position: sticky; top: 0; z-index: 2; background: var(--surf
 .ct-hint { font-size: 12px; margin-top: 3px; }
 @media (max-width: 600px) { .ct-multi.lots .ct-mr { grid-template-columns: 22px repeat(2, minmax(0, 1fr)) 30px; } } .ct-c.skip { padding: 8px 10px; font-size: 12px; } .ct-c.nf { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--surface-2) 6px 7px); }
 .ct-c.unc > button { text-decoration: underline dotted var(--warn) 2px; text-underline-offset: 3px; }
-.ct-c.mk-fail { box-shadow: inset 3px 0 0 var(--fail); } .ct-c.mk-pass { box-shadow: inset 3px 0 0 var(--pass); }
+/* Pass (2026-12-08, user: "i want the check only in the table, the green shade to the side is not needed"): no side bar, a ✓ in the cell instead. */
+.ct-c.mk-fail { box-shadow: inset 3px 0 0 var(--fail); } .ct-c.mk-pass i { color: var(--pass); } .ct-c.mk-pass.uns > button { background: none; color: inherit; }
 .ct-c.sel > button { outline: 2px solid var(--accent); outline-offset: -2px; }
 .ct-tag { font-style: normal; font-size: 11px; color: var(--muted); }
 .ct-det > td { background: var(--surface-2) !important; }
@@ -706,6 +707,13 @@ table.ct thead th { position: sticky; top: 0; z-index: 2; background: var(--surf
 .ct-oth { margin: 10px 0 0; }
 .ct-back i { background: var(--accent-bg) !important; color: var(--accent) !important; }
 .ct-bar-r { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+/* Fields of (document filter, 2026-12-08): one chip per document; the picked one's column is tinted. */
+.ct-docf { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; }
+.ct-docf button { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.ct-docf button i { font-style: normal; font-weight: 700; color: var(--muted); margin-right: 5px; } .ct-docf button .n { color: var(--muted); font-size: 12px; }
+.ct-docf button.now { border-color: var(--accent); }
+.ct-docf button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); } .ct-docf button[aria-pressed="true"] i, .ct-docf button[aria-pressed="true"] .n { color: inherit; }
+.ct-h.dcol, .ct-c.dcol { background-color: var(--accent-bg); }
 .ct-wrap { scrollbar-width: none; } .ct-wrap::-webkit-scrollbar { display: none; }
 .ct-hs { position: sticky; bottom: 0; z-index: 4; width: 0; min-width: 100%; box-sizing: border-box; overflow-x: auto; overflow-y: hidden; height: 16px; background: var(--surface); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); }
 .ct-hs > div { height: 1px; }
@@ -2900,7 +2908,7 @@ let netDown = false; // phone version: the last request could not reach the web 
 if (HOSTED) { state.cfg.url = HOSTED.url; state.queue = {}; }
 try { localStorage.setItem(STORE + "-probe", "1"); localStorage.removeItem(STORE + "-probe"); } catch (e) { storageOk = false; }
 let ui = { view: "register", status: "All", route: "All", verifier: "All", kind: "All", survey: "All", vstat: "All", q: "", open: null, limit: PAGE, editFields: false,
-  step: null, guide: true, guideRoute: "DENR", cPos: {}, cTab: {}, cSel: {}, cTblF: "all", cSolo: false, cFold: {}, cScroll: false, ctX: 0 };
+  step: null, guide: true, guideRoute: "DENR", cPos: {}, cTab: {}, cSel: {}, cTblF: "all", cSolo: false, cFold: {}, cDoc: {}, cScroll: false, ctX: 0 };
 // cPos: where the Check walk is, per SR: -1 Before checking, 0.. a document, the number of documents = the summary (spec 2026-12-08).
 // The Full list and One at a time (training) views were removed on 2026-12-08 (user: one path); a saved choice of either is ignored.
 try { const v = localStorage.getItem(STORE + "-view"); if (v) ui.view = v; ui.guide = localStorage.getItem(STORE + "-guide") !== "0";
@@ -4833,9 +4841,13 @@ function openSR(seq) {
       return { cls, text, full: v.v, mk, v, st }; };
     const rows = keys.map(k => { const vals = fxValues(s, k, FXD), r = refOf(vals), cells = cols.map(x => cellOf(k, x, vals, r));
       return { k, vals, r, cells, solo: nOn(k) < 2, diff: cells.filter(c => c.cls === "bad" || c.cls === "uns").length, unc: cells.filter(c => c.st && c.st.st === "unchecked" && c.cls !== "skip").length }; });
-    const F = ui.cTblF || "all", main = rows.filter(r => !r.solo), solo = rows.filter(r => r.solo);
+    // Document filter (2026-12-08, user: "a toggle for title and all the field that is applicable to title is only in view"): rows are
+    // cut to the fields the picked document carries. Unpicked, it follows the document being checked (W.current); "all" shows every field.
+    const dPick = ui.cDoc[seq] !== undefined ? ui.cDoc[seq] : W.current >= 0 && W.current < cols.length ? W.current : "all";
+    const dX = dPick === "all" ? null : cols[+dPick] || null, onDoc = r => !dX || hasSrc(dX, r.k);
+    const F = ui.cTblF || "all", main = rows.filter(r => !r.solo && onDoc(r)), solo = rows.filter(r => r.solo && onDoc(r));
     const pass = r => F === "diff" ? r.diff > 0 : F === "unc" ? r.unc > 0 : true;
-    const nDiff = rows.filter(r => r.diff).length, nUnc = rows.filter(r => r.unc).length, sel = ui.cSel[seq] || "";
+    const nDiff = rows.filter(r => r.diff && onDoc(r)).length, nUnc = rows.filter(r => r.unc && onDoc(r)).length, sel = ui.cSel[seq] || "";
     const ic = { ok: "✓", bad: "✗", uns: "?", ref: "" }, span = cols.length + 1;
     const fz = (x, bad) => `<td class="ct-c fz ${bad ? "bad" : ""}" aria-hidden="true"></td>`;
     const note = (k, text, ph) => `<input ${dis} class="ct-note" data-note="${k}" value="${esc(nt[k] || "")}" placeholder="${ph || "What is wrong, with the figure or page (required for the notice)"}" aria-label="Note: ${esc(text)}">`;
@@ -4843,7 +4855,7 @@ function openSR(seq) {
       if (c.cls === "nf") return `<td class="ct-c nf" aria-label="Not on this document"></td>`;
       if (c.cls === "skip") return `<td class="ct-c skip">${esc(c.text)}</td>`;
       const id = `${r.k}|${x.ix}`, cur = sel === id, act = r.k === "td" ? "data-ctd" : `data-ccell="${esc(id)}" aria-expanded="${cur}"`;
-      return `<td class="ct-c ${c.cls} ${c.st && c.st.st === "unchecked" ? "unc" : ""} ${c.mk ? "mk-" + c.mk : ""} ${cur ? "sel" : ""}"><button type="button" ${act} title="${esc(c.full || "")}">${ic[c.cls] ? `<i aria-hidden="true">${ic[c.cls]}</i>` : ""}${esc(c.text)}${c.st && c.st.st === "corrected" ? ' <em class="ct-tag">corrected</em>' : ""}</button></td>`; };
+      return `<td class="ct-c ${c.cls} ${c.st && c.st.st === "unchecked" ? "unc" : ""} ${c.mk ? "mk-" + c.mk : ""} ${cur ? "sel" : ""} ${dX && x.ix === dX.ix ? "dcol" : ""}"><button type="button" ${act} title="${esc(c.full || "")}">${(c.mk === "pass" && c.cls !== "bad" ? "✓" : ic[c.cls]) ? `<i aria-hidden="true">${c.mk === "pass" && c.cls !== "bad" ? "✓" : ic[c.cls]}</i>` : ""}${esc(c.text)}${c.st && c.st.st === "corrected" ? ' <em class="ct-tag">corrected</em>' : ""}</button></td>`; };
     const det = r => { const [k, ixs] = sel.split("|"); if (k !== r.k) return ""; const x = cols[+ixs]; if (!x || fold.has(x.ix)) return "";
       const f = FX_FIELDS[k], c = r.cells[x.ix], v = c.v || { v: "" }, wh = fxWhere(s, k, x.sl), its = itemsOf(x, k), off = !!docSkip(s, x.D.di);
       const cmp = vcols.filter(z => hasSrc(z, k)).map(z => { const cz = r.cells[z.ix];
@@ -4882,20 +4894,24 @@ function openSR(seq) {
     const envOpts = D => [["", "Not marked"], ["present", "In the envelope"], ["missing", "Missing"], ["na", D.asNeeded ? "Not needed" : "N/A"]];
     const head = `<tr><th class="ct-f ct-corner" scope="col">Field <span class="sub">· reference: Title</span></th>${vcols.map(x => { const WD = x.WD, [st, icn] = cLook(WD), cur = x.ix === W.current ? "cur" : "";
       if (fold.has(x.ix)) return `<th scope="col" class="ct-h fold ${st} ${cur}" draggable="true" data-cdrag="${x.ix}"><button type="button" class="ct-unf" data-cfold="${x.ix}" title="Unfold: ${esc(x.D.t)}" aria-label="Unfold ${esc(x.D.t)}"><i>${x.ix + 1}</i>${icn ? `<b class="cf-st">${icn}</b>` : ""}</button></th>`;
-      return `<th scope="col" class="ct-h ${st} ${cur}" draggable="true" data-cdrag="${x.ix}" title="Drag to move this column"><div class="ct-hh"><span class="ct-grip" aria-hidden="true">⠿</span><button type="button" class="ct-doc" data-ccell="~o|${x.ix}" title="${esc(x.D.t)}: other checks"><i>${x.ix + 1}</i>${esc(WD.short)}${icn ? ` <b class="cf-st">${icn}</b>` : ""}</button><button type="button" class="ct-fb" data-cfold="${x.ix}" title="Fold this column" aria-label="Fold ${esc(x.D.t)}">⇤</button></div>
+      return `<th scope="col" class="ct-h ${st} ${cur} ${dX && x.ix === dX.ix ? "dcol" : ""}" draggable="true" data-cdrag="${x.ix}" title="Drag to move this column"><div class="ct-hh"><span class="ct-grip" aria-hidden="true">⠿</span><button type="button" class="ct-doc" data-ccell="~o|${x.ix}" title="${esc(x.D.t)}: other checks"><i>${x.ix + 1}</i>${esc(WD.short)}${icn ? ` <b class="cf-st">${icn}</b>` : ""}</button><button type="button" class="ct-fb" data-cfold="${x.ix}" title="Fold this column" aria-label="Fold ${esc(x.D.t)}">⇤</button></div>
         <select data-cenv="${x.ix}" ${disA} aria-label="Is the ${esc(x.D.t)} in the envelope">${envOpts(x.D).map(([v, l]) => `<option value="${v}" ${(a[x.D.dk] || "") === v ? "selected" : ""}>${l}</option>`).join("")}</select>
         ${a[x.D.dk] === "missing" ? `<input ${disA} class="ct-note" data-note="${x.D.dk}" value="${esc(nt[x.D.dk] || "")}" placeholder="What to submit (required)" aria-label="Note for the missing ${esc(x.D.t)}">` : ""}</th>`; }).join("")}</tr>`;
     const foot = `<tr class="ct-sum"><th scope="row" class="ct-f">Other checks <span class="sub">by eye or computed</span></th>${vcols.map(oCell).join("")}</tr>${oDet()}
       <tr class="ct-sum"><th scope="row" class="ct-f">Document</th>${vcols.map(x => fold.has(x.ix) ? fz(x, x.WD.findings > 0) : `<td>${x.WD.findings ? `<span class="cf-pill bad">${x.WD.findings} finding${x.WD.findings > 1 ? "s" : ""}</span> ` : ""}${x.WD.open && x.WD.live && x.WD.toConfirm ? `<button type="button" class="ct-link" data-ctf="unc">${x.WD.toConfirm} to confirm</button> ` : ""}${x.WD.open ? ((dis && disA) ? '<span class="sub">open</span>' : `<button type="button" class="btn small" data-cdone="${x.ix}" title="${esc(x.WD.next.label)}">Done</button>`) : `<span class="cf-pill ${x.WD.state === "na" ? "na" : "ok"}">${x.WD.state === "na" ? "N/A" : "done"}</span>`}</td>`).join("")}</tr>`;
-    const body = main.filter(pass).map(tr).join("") || `<tr><td colspan="${span}" class="sub" style="padding:12px">${F === "all" ? "No fields." : "None: every field agrees and is confirmed."}</td></tr>`;
+    const body = main.filter(pass).map(tr).join("") || `<tr><td colspan="${span}" class="sub" style="padding:12px">${F === "all" ? (dX ? `The ${esc(dX.WD.short)} has no field rows: its checks are under Other checks.` : "No fields.") : "None: every field agrees and is confirmed."}</td></tr>`;
     const soloRows = solo.filter(pass);
     const soloHtml = soloRows.length ? `<tr class="ct-grp"><th colspan="${span}"><button type="button" data-csolo aria-expanded="${!!ui.cSolo}">${ui.cSolo ? "▾" : "▸"} On one document only (${soloRows.length}): shown, not compared</button></th></tr>${ui.cSolo ? soloRows.map(tr).join("") : ""}` : "";
     const fb = (v, l, n) => `<button type="button" data-ctf="${v}" aria-pressed="${F === v}">${l}${n !== undefined ? ` (${n})` : ""}</button>`;
     const nDone = cols.filter(x => !x.WD.open && !fold.has(x.ix)).length;
+    const nF = x => rows.filter(r => hasSrc(x, r.k)).length;
+    const docBar = `<div class="ct-docf" role="group" aria-label="Show the fields of"><span class="sub">Fields of</span>
+      <button type="button" data-cdoc="all" aria-pressed="${!dX}">All documents (${rows.length})</button>${vcols.map(x => `<button type="button" data-cdoc="${x.ix}" aria-pressed="${!!dX && x.ix === dX.ix}" title="${esc(x.D.t)}" class="${x.ix === W.current ? "now" : ""}"><i>${x.ix + 1}</i>${esc(x.WD.short)} <span class="n">${nF(x)}</span></button>`).join("")}</div>`;
     return `<div class="cf-card ct-card"><div class="cf-dh"><h3>Check table</h3><span class="sub">${W.docs.filter(D => !D.open).length} of ${W.docs.length} documents done · ${W.footer.findings} finding${W.footer.findings === 1 ? "" : "s"}</span></div>
       <div class="ct-bar"><div class="ct-filt" role="group" aria-label="Show">${fb("all", "All fields")}${fb("diff", "Differ or unsure", nDiff)}${fb("unc", "Not confirmed", nUnc)}</div>
         <span class="ct-leg"><span class="ok">✓ same as title</span><span class="bad">✗ differs</span><span class="uns">? unsure</span><span class="unc-l">not confirmed</span></span>
         <span class="ct-bar-r">${moved ? `<button type="button" class="btn small" data-corder-reset>Original column order</button>` : ""}${nDone ? `<button type="button" class="btn small" data-cfolddone="done">Fold done columns (${nDone})</button>` : ""}${fold.size ? `<button type="button" class="btn small" data-cfolddone="all">Unfold all (${fold.size})</button>` : ""}<button type="button" class="btn small" data-cgo="-1">Before checking</button></span></div>
+      ${docBar}
       <div class="ct-wrap"><table class="ct"><thead>${head}</thead><tbody>${body}${soloHtml}${foot}</tbody></table></div>
       <div class="ct-hs" tabindex="-1" aria-hidden="true"><div></div></div></div>${cTray()}`; };
   /* TD tab (2026-12-08, user: "a separate tab for the TD table for cross checking and the details of fields"): every technical
@@ -5292,6 +5308,7 @@ function openSR(seq) {
     const el = id && document.querySelector(".ct-det input.fx-in, .ct-det [data-fxok]"); if (el) el.focus({ preventScroll: true }); });
   root.querySelectorAll("[data-ctf]").forEach(b => b.onclick = () => { ui.cTblF = b.dataset.ctf; rerender(seq); });
   root.querySelectorAll("[data-csolo]").forEach(b => b.onclick = () => { ui.cSolo = !ui.cSolo; rerender(seq); });
+  root.querySelectorAll("[data-cdoc]").forEach(b => b.onclick = () => { const v = b.dataset.cdoc; ui.cDoc[seq] = v === "all" ? "all" : +v; ui.cSel[seq] = ""; rerender(seq); });
   root.querySelectorAll("[data-cenv]").forEach(el => el.onchange = () => { const D = cDocs[+el.dataset.cenv]; if (!D) return; const cur = ((sr(seq).ans || {})[s.route] || {})[D.dk] || "";
     cSet(D.dk, el.value || cur); }); // cSet toggles: the same value again clears it
   root.querySelectorAll("[data-cdone]").forEach(b => b.onclick = () => { cDone(+b.dataset.cdone); rerender(seq); });
