@@ -2997,6 +2997,31 @@ const isOpen = s => s.survey === AT_DARPO; // "In queue": on the desk at DARPO
 const canCheck = s => s.survey === AT_DARPO && s.status !== "Compliance"; // the checklist is used only at DARPO
 // Attachments (Present / Missing / N/A) can also be marked at SR RECEIVED BY RPMO (user, 2026-11-20); document checks stay DARPO only.
 const canAttach = s => canCheck(s) || s.survey === AT_RPMO;
+// Take over (user, 2026-12-09): a verifier may take an SR held by another verifier who is not around, with a reason.
+// It moves to them and stays moved; the web app checks it again and logs who took it from whom and why.
+function canTakeOver(s) {
+  return !isPractice(s.seq) && !!state.me && state.me.role !== "admin" && !!s.verifier && s.verifier !== state.me.name;
+}
+function takeOver(seq) {
+  const s = sr(seq); if (!s || !canTakeOver(s)) return;
+  const from = s.verifier;
+  const why = prompt(`Take SR ${seq} over from ${from}?\n\nUse this when ${from} is not around and the SR has to be worked today. It moves to you and stays with you; the take-over and your reason are kept in the SR's history.\n\nReason (required):`, "");
+  if (why === null) return;
+  const r = why.replace(/\s+/g, " ").trim();
+  if (!r) { toast("Not taken over: write a reason."); return; }
+  if (r.length > 200) { toast("Not taken over: keep the reason to 200 characters."); return; }
+  edit(seq, d => { d.verifier = state.me.name; d.takeover = r; d.takeoverFrom = from; }, { keepVerifier: true });
+  toast(`SR ${seq} taken over from ${from}.`);
+  openSR(seq);
+}
+// Take-overs of this SR: one not yet synced, then those in the Sheet's history (web app with take-over, 2026-12-09).
+function takeHtml(s) {
+  if (isPractice(s.seq)) return "";
+  const q = state.queue[s.seq], h = histCache[s.seq], rows = [];
+  if (q && q.data && q.data.takeover) rows.push(`<div class="hist-row pending"><span><b>Taken over from ${esc(q.data.takeoverFrom || "the verifier")}</b> by ${esc(q.data.verifier)}</span><span class="sub">${esc(q.data.takeover)} · ${HOSTED ? "sending to the Sheet" : "saved on this PC, not yet synced"}</span></div>`);
+  ((h && h.takeovers) || []).slice().reverse().forEach(t => rows.push(`<div class="hist-row"><span><b>Taken over from ${esc(t.from)}</b> by ${esc(t.by)}</span><span class="sub">${fmtTime(t.at)}${t.reason ? " · " + esc(t.reason) : ""}</span></div>`));
+  return rows.length ? `<details class="more" open><summary>Take-overs (${rows.length})</summary><div class="hist">${rows.join("")}</div></details>` : "";
+}
 function canEdit(s) {
   if (isPractice(s.seq)) return true;
   if (!state.me) return false;
@@ -4676,7 +4701,7 @@ function nextStep(s) {
   const c = CL[s.route], t = tally(s), a = (s.ans || {})[s.route] || {}, nt = (s.notes || {})[s.route] || {};
   const dl = (DATE_LABEL[s.survey] || "Date of this status").replace(/^D/, "d"), cut = x => x.length > 48 ? x.slice(0, 46).trim() + "…" : x;
   if (s.conflict) return { step: "details", text: "Your change was refused. Read the message below, then dismiss it." };
-  if (!canEdit(s)) return { step: "details", text: state.me ? `Held by ${s.verifier}. You can read this SR but not change it.` : (HOSTED ? "Connect in Settings to work on this SR." : "Sign in from the top bar of the panel to work on this SR.") };
+  if (!canEdit(s)) return { step: "details", text: state.me ? `Held by ${s.verifier}. You can read this SR but not change it${canTakeOver(s) ? `; if ${s.verifier} is not around and it must be worked today, use Take over in Details` : ""}.` : (HOSTED ? "Connect in Settings to work on this SR." : "Sign in from the top bar of the panel to work on this SR.") };
   const tn = !isPractice(s.seq) && state.records[s.seq] && state.records[s.seq].tracker_note, tq = state.queue[s.seq];
   if (tn && tn.result === "changed" && !(tq && tq.data && typeof tq.data.trackerAck === "string"))
     return { step: "details", focus: "dw-track-ack", text: "The tracker was changed by hand. Check with whoever changed it, then write over it or leave it." };
@@ -5072,12 +5097,14 @@ function openSR(seq) {
           ${!isOpen(s) ? `<p class="readonly-note">The checklist is used while the survey status is ${AT_DARPO}.</p>` : s.status === "Compliance" ? `<p class="readonly-note">Returned to DARMO for compliance. Press "Compliance submitted by DARMO" when the SR comes back.</p>` : ""}
         </section>
         <section class="sect"><h3>Who checks it, and for whom</h3>
-          <p class="hint">One verifier holds an SR: whoever edited it last is filled in by itself. "For approval by" decides which checklist opens.</p>
+          <p class="hint">One verifier holds an SR: whoever edited it last is filled in by itself. If the verifier is not around and the SR must be worked today, another verifier can <b>Take over</b>. "For approval by" decides which checklist opens.</p>
           <div class="assign" style="margin-top:0">
             <div class="field"><label for="dw-ver">Verifier</label><select id="dw-ver" ${canEdit(s) ? "" : "disabled"}><option value="">Unassigned</option>${verOpts.map(v => `<option ${s.verifier === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></div>
+            ${canTakeOver(s) ? `<button class="btn" id="dw-take" title="Move SR ${esc(s.seq)} from ${esc(s.verifier)} to you">Take over from ${esc(s.verifier)}</button>` : ""}
             <div class="field"><label for="dw-route">For approval by</label><select id="dw-route" ${canEdit(s) ? "" : "disabled"}><option value="" ${s.route ? "" : "selected"}>Unassigned</option>${ROUTES.map(r => `<option ${s.route === r ? "selected" : ""}>${r}</option>`).join("")}</select></div>
             ${s.status === "Compliance" && canEdit(s) ? `<button class="btn" id="dw-resub">Compliance submitted by DARMO</button>` : ""}
           </div>
+          <div id="dw-takes">${takeHtml(s)}</div>
         </section>
         <section class="sect"><h3>Remarks</h3>
           <p class="hint">Anything the unit should know about this SR: what is still missing, who has the envelope, what was agreed. Saved to the Sheet with the SR; anyone can read it.</p>
@@ -5140,6 +5167,7 @@ function openSR(seq) {
   const pr = root.querySelector("#dw-practice-reset");
   if (pr) pr.onclick = () => { practice = null; try { localStorage.removeItem(STORE + "-practice"); } catch (e) {} delete docStore[PRACTICE]; saveDocs(); ui.step = null; openSR(seq); toast("Practice SR is back to the start"); };
   root.querySelector("#dw-ver").onchange = e => { edit(seq, d => { d.verifier = e.target.value; }); openSR(seq); };
+  const tk = root.querySelector("#dw-take"); if (tk) tk.onclick = () => takeOver(seq);
   const rm = root.querySelector("#dw-remarks");   // saved when the box is left (change), like the other fields
   if (rm && !rm.readOnly) rm.onchange = e => { const v = e.target.value.trim(); if (v !== (srData(seq).remarks || "")) edit(seq, d => { d.remarks = v; }); };
   root.querySelector("#dw-route").onchange = e => { edit(seq, d => d.route = e.target.value); openSR(seq); };
@@ -5353,8 +5381,9 @@ async function loadHistory(seq) {
   histCache[seq] = Object.assign(c || {}, { loading: true });
   try { const j = await api("GET", "history&seq=" + encodeURIComponent(seq));
     if (!Array.isArray(j.history)) throw new Error("the web app is older than version 6");
-    histCache[seq] = { version: ver, at: Date.now(), list: j.history, edits: Array.isArray(j.edits) ? j.edits : null, corrections: Array.isArray(j.corrections) ? j.corrections : null }; }
-  catch (e) { histCache[seq] = { version: ver, at: Date.now(), list: c && c.list, edits: c && c.edits, corrections: c && c.corrections, error: String(e.message || e) }; }
+    histCache[seq] = { version: ver, at: Date.now(), list: j.history, edits: Array.isArray(j.edits) ? j.edits : null, corrections: Array.isArray(j.corrections) ? j.corrections : null, takeovers: Array.isArray(j.takeovers) ? j.takeovers : null }; }
+  catch (e) { histCache[seq] = { version: ver, at: Date.now(), list: c && c.list, edits: c && c.edits, corrections: c && c.corrections, takeovers: c && c.takeovers, error: String(e.message || e) }; }
+  const tb = document.getElementById("dw-takes"); if (tb && ui.open === seq) { const st = sr(seq); if (st) tb.innerHTML = takeHtml(st); }
   if (ui.open === seq) { const s0 = sr(seq); if (s0) document.querySelectorAll("[data-fxc]").forEach(el => { const [di, key] = el.dataset.fxc.split("|"); el.innerHTML = fxCorrHtml(s0, di, key); }); }
   const b = document.getElementById("hist-body");
   if (b && ui.open === seq) { const s = sr(seq); if (s) { b.innerHTML = histHtml(s); document.querySelectorAll(".edit-log").forEach(el => { el.innerHTML = editLogHtml(s, el.dataset.kind); }); } }
