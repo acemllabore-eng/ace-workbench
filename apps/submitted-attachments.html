@@ -1,0 +1,1087 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Submitted Attachments</title>
+<style>
+/* Submitted Attachments: on-file database of SUBMITTED attachments (beside @ ENVELOPE) across
+   2026 Batch 4, 2025-A, and 2025-B. Two-way sync with Google Sheets via backend/attachments.gs (?app=att).
+   Edits here write straight to the Sheet (conflict-checked + read-back verified); edits in the Sheet
+   appear here on the next poll (every 60s while open) or manual refresh. Works offline from the last copy. */
+:root{
+  --bg:#f6f5f2; --panel:#ffffff; --ink:#17181a; --muted:#6b6e73; --line:#e3e1dc; --hover:#f0eee9; --field:#ffffff;
+  --accent:#b8860b; --accent-ink:#ffffff; --accent-soft:#f7efd9;
+  --ok:#1d7a43; --ok-bg:#e3f2e8; --bad:#b3261e; --bad-bg:#fbe7e4; --warn:#8f5b00; --warn-bg:#fbf0d9; --info:#1f5fa8; --info-bg:#e5eef9;
+  --track:#ebe8e1; --shadow:0 1px 2px rgba(0,0,0,.05); --shadow-lg:0 16px 40px rgba(0,0,0,.2);
+  --font:"Inter","IBM Plex Sans","Segoe UI",system-ui,sans-serif; --mono:"IBM Plex Mono",Consolas,monospace;
+  --r:10px; --gap-l:20px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0e0f10; --panel:#17181a; --ink:#ececea; --muted:#9a9c9f; --line:#2a2c2f; --hover:#1f2023; --field:#121315;
+  --accent:#e0b03c; --accent-ink:#17130a; --accent-soft:#2a230f;
+  --ok:#5fcf8c; --ok-bg:#14271b; --bad:#f2877d; --bad-bg:#331714; --warn:#e3b24f; --warn-bg:#2e2310; --info:#7fb3ee; --info-bg:#14212f;
+  --track:#25272a; --shadow:0 1px 2px rgba(0,0,0,.4); --shadow-lg:0 16px 40px rgba(0,0,0,.6); color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --bg:#0e0f10; --panel:#17181a; --ink:#ececea; --muted:#9a9c9f; --line:#2a2c2f; --hover:#1f2023; --field:#121315;
+  --accent:#e0b03c; --accent-ink:#17130a; --accent-soft:#2a230f;
+  --ok:#5fcf8c; --ok-bg:#14271b; --bad:#f2877d; --bad-bg:#331714; --warn:#e3b24f; --warn-bg:#2e2310; --info:#7fb3ee; --info-bg:#14212f;
+  --track:#25272a; --shadow:0 1px 2px rgba(0,0,0,.4); --shadow-lg:0 16px 40px rgba(0,0,0,.6); color-scheme:dark; }
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--font);min-height:100vh}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none !important}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+
+/* Header */
+header.top{position:sticky;top:0;z-index:6;background:var(--bg);border-bottom:1px solid var(--line)}
+.hrow{display:flex;align-items:center;gap:12px;padding:12px var(--gap-l);flex-wrap:wrap}
+.hrow h1{font-size:18px;margin:0;letter-spacing:-.01em}
+.hrow .sub{font-size:12.5px;color:var(--muted)}
+.sync{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-left:auto;flex-wrap:wrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--line);flex:none}
+.dot.on{background:var(--ok)} .dot.off{background:var(--warn)} .dot.err{background:var(--bad)}
+.dot.busy{background:var(--accent);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.dot.busy{animation:none}}
+
+/* DB tabs */
+.dbtabs{display:flex;gap:6px;padding:0 var(--gap-l) 10px;overflow-x:auto;scrollbar-width:thin}
+.dbtab{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:13px;font-weight:500;white-space:nowrap}
+.dbtab:hover{background:var(--hover)}
+.dbtab[aria-selected="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink);font-weight:600}
+.dbtab .cnt{font-family:var(--mono);font-size:11.5px;color:var(--muted);padding:0 5px;border-radius:999px;background:var(--hover)}
+.dbtab[aria-selected="true"] .cnt{background:var(--panel);color:var(--accent)}
+
+main{padding:16px var(--gap-l) 28px;max-width:1440px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.sm{height:28px;padding:0 9px;font-size:12.5px}
+.btn:disabled{opacity:.5;cursor:default}
+
+/* Banners */
+.banner{padding:12px 14px;border-radius:var(--r);margin-bottom:12px;border:1px solid var(--bad);background:var(--bad-bg);display:flex;gap:12px;align-items:flex-start}
+.banner.warn{border-color:var(--warn);background:var(--warn-bg)}
+.banner.info{border-color:var(--info);background:var(--info-bg)}
+.banner .grow{flex:1;min-width:0}
+.banner b{display:block}
+.banner ul{margin:6px 0 0;padding-left:18px}
+.banner li{margin:2px 0}
+.empty{padding:32px 20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--r)}
+.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+
+/* Pills */
+.pill{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--hover);color:var(--muted);white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)}
+.pill.info{background:var(--info-bg);color:var(--info)}
+.pill.acc{background:var(--accent-soft);color:var(--accent)}
+.pill.na{background:transparent;border:1px dashed var(--line);color:var(--muted);font-weight:500}
+
+/* KPI tiles */
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;box-shadow:var(--shadow);min-width:0}
+.tile .k{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .v{font-size:19px;font-weight:600;font-family:var(--mono);font-variant-numeric:tabular-nums;margin-top:2px;line-height:1.25;white-space:nowrap}
+.tile .s{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.ok .v{color:var(--ok)}
+.tile.acc .v{color:var(--accent)}
+.bar-mini{height:3px;border-radius:2px;background:var(--track);margin-top:6px;overflow:hidden}
+.bar-mini i{display:block;height:100%;background:var(--ok);border-radius:2px}
+
+/* Filters */
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.search{position:relative;flex:1 1 240px;min-width:190px}
+.search input{width:100%;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:0 12px 0 32px;font-size:13.5px}
+.search svg{position:absolute;left:9px;top:8px;width:16px;height:16px;color:var(--muted)}
+.filters select{height:34px;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:0 8px;font-size:13px;max-width:210px}
+.filters select.on{border-color:var(--accent);background:var(--accent-soft)}
+
+/* Feed of Sheet changes */
+details.feed{margin-bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+details.feed summary{cursor:pointer;padding:9px 14px;font-size:13px;font-weight:600;display:flex;gap:8px;align-items:center;list-style:none}
+details.feed summary::-webkit-details-marker{display:none}
+details.feed summary::before{content:"▸";color:var(--muted)}
+details.feed[open] summary::before{content:"▾"}
+.feed ol{list-style:none;margin:0;padding:0 14px 10px;max-height:200px;overflow:auto}
+.feed li{display:flex;gap:10px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line);font-size:12.5px;cursor:pointer}
+.feed li:hover{color:var(--accent)}
+.feed li .when{color:var(--muted);font-size:11.5px;flex:none;width:68px}
+.feed li .what{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Table */
+.listhead{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.listhead .grow{flex:1}
+.tblwrap{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:auto;max-height:calc(100vh - 280px);min-height:240px}
+table.tbl{width:100%;border-collapse:separate;border-spacing:0}
+.tbl th{position:sticky;top:0;z-index:1;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);background:var(--bg);white-space:nowrap;cursor:pointer;user-select:none}
+.tbl th:hover{color:var(--ink)}
+.tbl th .ar{color:var(--accent);margin-left:3px}
+.tbl th .ar.off{color:var(--line)}
+.tbl td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:middle;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
+.tbl tbody tr{cursor:pointer}
+.tbl tbody tr:hover td{background:var(--hover)}
+.tbl tr.cur td{background:var(--accent-soft)}
+.tbl tr.fresh td:first-child{box-shadow:inset 3px 0 0 var(--info)}
+.tbl tr.mine td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.tbl tr.clash td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
+.tbl td.owner{max-width:220px}
+.tbl td .subline{display:block;font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.tbl td .pend-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:4px;vertical-align:middle}
+.more{display:flex;justify-content:center;padding:12px}
+
+/* Drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20}
+aside.drawer{position:fixed;top:0;right:0;bottom:0;width:min(600px,100%);background:var(--bg);z-index:21;display:flex;flex-direction:column;box-shadow:var(--shadow-lg);border-left:1px solid var(--line)}
+.dh{padding:16px 18px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+.dh .row1{display:flex;gap:10px;align-items:flex-start}
+.dh h2{font-size:17px;margin:0;line-height:1.3;flex:1;min-width:0}
+.dh .meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:12.5px;color:var(--muted);align-items:center}
+.dh .meta .num{color:var(--ink)}
+.dbody{flex:1;overflow:auto;padding:14px 18px 24px}
+
+/* Attachment edit cards */
+.att-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:10px}
+.att-card.chg{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.att-card.pend{border-color:var(--accent);border-style:dashed}
+.att-card.clash{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
+.att-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.att-head b{font-size:13.5px}
+.att-head .coltag{font-size:11px;font-family:var(--mono);color:var(--muted);margin-left:auto}
+.att-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px 10px}
+.att-grid.single{grid-template-columns:1fr}
+.fld{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fld.wide{grid-column:1/-1}
+.fld label{font-size:11.5px;font-weight:500;color:var(--muted)}
+.fld .box{display:flex;gap:4px;min-width:0}
+.fld input,.fld textarea{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:7px 9px;font-size:13.5px;width:100%}
+.fld textarea{resize:vertical;min-height:58px}
+.fld .ib{flex:none;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;display:inline-grid;place-items:center;padding:0 8px;font-size:12px;position:relative;overflow:hidden}
+.fld .ib:hover{border-color:var(--accent)}
+.fld .ib input[type=date]{position:absolute;inset:0;opacity:0;cursor:pointer;border:0;padding:0}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:2px 9px;font-size:11.5px;cursor:pointer;color:var(--ink)}
+.chip:hover{border-color:var(--accent);background:var(--accent-soft)}
+.chip.act{border-color:var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:600}
+.note{font-size:11.5px;color:var(--muted);margin-top:5px}
+.note.bad{color:var(--bad)}
+.note.acc{color:var(--accent)}
+.note button{border:0;background:none;color:var(--accent);cursor:pointer;padding:0;font-size:11.5px;font-weight:600;text-decoration:underline}
+
+.df{padding:12px 18px;border-top:1px solid var(--line);background:var(--panel);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.df .grow{flex:1;font-size:12.5px;color:var(--muted);min-width:140px}
+
+.grp h3{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px;display:flex;align-items:center;gap:8px}
+.grp h3 .grow{flex:1;height:1px;background:var(--line)}
+.hist{font-size:12.5px}
+.hist ol{margin:0;padding:0;list-style:none}
+.hist li{padding:5px 0;border-top:1px solid var(--line)}
+
+/* Toast */
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:13px;font-weight:500;box-shadow:var(--shadow-lg);z-index:40;max-width:calc(100% - 32px);text-align:center}
+
+@media (max-width:960px){
+  .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hrow,.dbtabs,main{padding-left:12px;padding-right:12px}
+  .att-grid{grid-template-columns:1fr}
+  .tbl .xs{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="hrow">
+    <div>
+      <h1>Submitted Attachments</h1>
+      <div class="sub">On-file SUBMITTED attachments (beside @ ENVELOPE) · 2026 Batch 4, 2025-A &amp; 2025-B</div>
+    </div>
+    <div class="sync">
+      <span class="dot" id="dot"></span>
+      <span id="syncTxt">Not signed in</span>
+      <button class="btn sm" id="btnRefresh" title="Sync now with all 3 Google Sheets">Refresh</button>
+    </div>
+  </div>
+  <div class="dbtabs" role="tablist" id="dbTabs">
+    <button class="dbtab" role="tab" data-src="ALL" aria-selected="true">All Databases <span class="cnt" id="cntALL">0</span></button>
+    <button class="dbtab" role="tab" data-src="SBA4" aria-selected="false">2026 Batch 4 <span class="cnt" id="cntSBA4">0</span></button>
+    <button class="dbtab" role="tab" data-src="A2025" aria-selected="false">2025-A <span class="cnt" id="cntA2025">0</span></button>
+    <button class="dbtab" role="tab" data-src="B2025" aria-selected="false">2025-B <span class="cnt" id="cntB2025">0</span></button>
+  </div>
+</header>
+
+<main>
+  <div id="banners"></div>
+
+  <div id="signedOut" class="empty" hidden>
+    <b>Sign in to load the 3 attachment databases</b>
+    Use the Sign in button in the top bar of the panel (same key as Unit Desk and Databases).
+  </div>
+
+  <div id="appBody" hidden>
+    <div class="tiles" id="tiles"></div>
+
+    <div class="filters">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="q" placeholder="Search SeqNo, Title No., Name, DARMO, Barangay, Team…" aria-label="Search landholdings" autocomplete="off">
+      </div>
+      <select id="fDarmo" aria-label="Filter by DARMO"><option value="">All DARMOs</option></select>
+      <select id="fStatus" aria-label="Filter by Survey Status"><option value="">All Survey Statuses</option></select>
+      <select id="fAtt" aria-label="Filter by attachment completion">
+        <option value="">All attachment states</option>
+        <option value="lacking">Any core attachment lacking / blank</option>
+        <option value="forsign">Has FOR SIGN / SIGNATURE / COMPLIANCE</option>
+        <option value="core4">All 4 core DONE (Profile, Joint, Award, FNC)</option>
+        <option value="all5">All 5 DONE (incl. Philares)</option>
+        <option value="action">Has Action Taken note</option>
+      </select>
+      <button class="btn sm" id="btnClear" hidden>Clear filters</button>
+      <button class="btn sm" id="btnCsv" title="Download filtered rows as CSV">Export CSV</button>
+    </div>
+
+    <details class="feed" id="feedBox" hidden>
+      <summary id="feedSum">Sheet updates</summary>
+      <ol id="feedList"></ol>
+    </details>
+
+    <div class="listhead">
+      <span id="count">0 landholdings</span>
+      <span class="grow"></span>
+      <span class="muted">Click any row to edit · changes sync both ways</span>
+    </div>
+
+    <div class="tblwrap">
+      <table class="tbl">
+        <thead id="thead"></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="more" id="more" hidden><button class="btn sm" id="btnMore">Show more</button></div>
+    </div>
+  </div>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-label="Edit submitted attachments" hidden>
+  <div class="dh">
+    <div class="row1">
+      <h2 id="dTitle">—</h2>
+      <button class="btn sm" id="dClose" aria-label="Close">Close</button>
+    </div>
+    <div class="meta" id="dMeta"></div>
+  </div>
+  <div class="dbody" id="dBody"></div>
+  <div class="df">
+    <span class="grow" id="dState">Every field matches the Sheet</span>
+    <button class="btn sm" id="dDiscard" hidden>Discard</button>
+    <button class="btn primary sm" id="dSave" hidden>Save to Sheet</button>
+  </div>
+</aside>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+const APP = "att", LS = "att.v1", LS_DATA = "att.data.v1";
+const POLL_MS = 60000, STALE_MS = 5 * 60000, PAGE = 100;
+const SOURCES = ["SBA4", "A2025", "B2025"];
+const SRC_LABEL = { SBA4: "2026 Batch 4", A2025: "2025-A", B2025: "2025-B" };
+const SRC_SHORT = { SBA4: "Batch 4", A2025: "2025-A", B2025: "2025-B" };
+
+const ATT_SPECS = [
+  { key: "profile",  label: "CARP Survey Profile", dateKey: "profile_date", actionKey: "profile_action" },
+  { key: "joint",    label: "Joint Certification", dateKey: "joint_date" },
+  { key: "award",    label: "Award Limit",         dateKey: "award_date" },
+  { key: "fnc",      label: "Field Notes Cover (FNC)", dateKey: "fnc_date" },
+  { key: "philaris", label: "Philares",            dateKey: null }
+];
+const QUICK_BASE = {
+  SBA4:  ["DONE", "FOR SIGN", "NONE"],
+  A2025: ["DONE", "FOR SIGN", "GE, FOR SIGN", "PARPO, FOR SIGN", "NONE"],
+  B2025: ["DONE", "FOR SIGNATURE", "FOR COMPLIANCE", "NEED AUTHORIZATION", "NONE"]
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const U = s => String(s == null ? "" : s).replace(/\s+/g, " ").trim().toUpperCase();
+const fmtTime = iso => iso ? new Date(iso).toLocaleString("en-PH", { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" }) : "";
+const clock = iso => iso ? new Date(iso).toLocaleTimeString("en-PH", { hour:"numeric", minute:"2-digit" }) : "";
+
+/* ---------- State ---------- */
+function awSignin() {
+  try { return JSON.parse(localStorage.getItem("aw.signin") || "null"); } catch (e) { return null; }
+}
+function blankState() {
+  return {
+    cfg: { url: "", key: "", device: "" }, me: null, tab: "ALL",
+    outbox: [], conflicts: [], problems: [], feed: [], fresh: {},
+    filt: { q: "", darmo: "", status: "", att: "" },
+    sort: { col: "", dir: 1 }, lastSync: "", seq: 0
+  };
+}
+function loadState() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(LS) || "null"); } catch (e) {}
+  s = Object.assign(blankState(), s || {});
+  s.filt = Object.assign({ q: "", darmo: "", status: "", att: "" }, s.filt || {});
+  if (!s.cfg.device) s.cfg.device = (/Mobi|Android/i.test(navigator.userAgent) ? "PHONE-" : "PC-") + Math.random().toString(36).slice(2, 7).toUpperCase();
+  const si = awSignin();
+  if (si) { if (si.url) s.cfg.url = si.url; s.cfg.key = si.key || ""; }
+  return s;
+}
+let state = loadState();
+// Cached Sheet data: { sources: { SBA4: { key, name, tab, fields, options, order:[hash], rows:{hash:obj} }, ... } }
+let D = { sources: {} };
+try { const raw = JSON.parse(localStorage.getItem(LS_DATA) || "null"); if (raw && raw.sources) D = raw; } catch (e) {}
+function saveState() { try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {} }
+function saveData() { try { localStorage.setItem(LS_DATA, JSON.stringify(D)); } catch (e) {} }
+
+let online = navigator.onLine;
+let busy = false;
+let ROWS = [];       // flattened array of row objects across loaded sources
+let LIST = [];       // filtered + sorted rows
+let shownN = PAGE;
+let cur = null;      // { k } of currently open row in drawer
+let draft = {};      // field -> typed value (unsaved in drawer)
+const histCache = {};
+
+function rowKey(x) { return x.source + "|" + x.row + "|" + U(x.seq) + "|" + U(x.title); }
+function rowByK(k) { return ROWS.find(x => rowKey(x) === k) || null; }
+function pendingFor(x, field) { const k = rowKey(x); return state.outbox.find(o => o.k === k && o.field === field); }
+function fieldVal(x, field) { const p = pendingFor(x, field); return p ? p.val : (x.sub && x.sub[field] != null ? x.sub[field] : ""); }
+function hasField(srcKey, field) { const s = D.sources[srcKey]; return !!(s && s.fields && field in s.fields); }
+
+function rebuildRows() {
+  ROWS = [];
+  SOURCES.forEach(k => {
+    const s = D.sources[k];
+    if (!s || !Array.isArray(s.order)) return;
+    s.order.forEach(h => { if (s.rows && s.rows[h]) ROWS.push(s.rows[h]); });
+  });
+}
+
+/* ---------- Network & Sync ---------- */
+async function api(method, params) {
+  const { url, key } = state.cfg;
+  if (!url || !key) throw new Error("Not signed in");
+  if (method === "GET") {
+    const qs = new URLSearchParams(Object.assign({ app: APP, key }, params || {}));
+    const r = await fetch(url + "?" + qs.toString(), { cache: "no-store" });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || "Request failed");
+    return j;
+  }
+  const r = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(Object.assign({ app: APP, key, device: state.cfg.device }, params || {}))
+  });
+  const j = await r.json();
+  if (!j.ok && !j.sources) throw new Error(j.error || "Request failed");
+  return j;
+}
+
+function setSyncUI(cls, text) {
+  $("dot").className = "dot " + cls;
+  $("syncTxt").textContent = text;
+}
+
+function addProblem(msg) {
+  if (!msg) return;
+  if (!state.problems.some(p => p.msg === msg)) {
+    state.problems.unshift({ id: Date.now() + "-" + Math.random().toString(36).slice(2, 6), time: new Date().toISOString(), msg });
+    state.problems = state.problems.slice(0, 20);
+    saveState();
+  }
+}
+
+async function syncAll(quiet) {
+  if (!state.cfg.url || !state.cfg.key) { renderAll(); return; }
+  if (!online) { setSyncUI("off", "Offline · cached copy"); renderAll(); return; }
+  if (busy) return;
+  busy = true;
+  if (!quiet) setSyncUI("busy", "Syncing 3 Sheets…");
+  try {
+    // Flush pending edits first so our changes land before pulling
+    if (state.outbox.length) await flushOutbox();
+
+    const have = {};
+    SOURCES.forEach(k => {
+      const s = D.sources[k];
+      if (s && s.order && s.order.length) have[k] = s.order.join(",");
+    });
+    const res = await api("POST", { action: "load", source: "ALL", have });
+    if (res.me) state.me = res.me;
+
+    // Detect changes made directly in Google Sheets
+    const nowIso = res.server_time || new Date().toISOString();
+    const hadDataBefore = ROWS.length > 0;
+    const oldByIdentity = {};
+    if (hadDataBefore) {
+      ROWS.forEach(r => { oldByIdentity[r.source + "|" + U(r.seq) + "|" + U(r.title)] = r; });
+    }
+
+    if (res.sources) {
+      Object.keys(res.sources).forEach(k => {
+        const inc = res.sources[k];
+        const prev = D.sources[k] || { rows: {} };
+        const mergedRows = {};
+        inc.order.forEach(h => {
+          mergedRows[h] = inc.rows[h] || prev.rows[h];
+        });
+        // Log Sheet-side changes into feed
+        if (hadDataBefore) {
+          Object.keys(inc.rows).forEach(h => {
+            const nr = inc.rows[h];
+            const idKey = nr.source + "|" + U(nr.seq) + "|" + U(nr.title);
+            const or = oldByIdentity[idKey];
+            if (!or) return;
+            Object.keys(nr.sub || {}).forEach(f => {
+              const a = (or.sub && or.sub[f]) || "", b = nr.sub[f] || "";
+              if (a !== b) {
+                const rk = rowKey(nr);
+                state.fresh[rk] = nowIso;
+                state.feed.unshift({
+                  time: nowIso, k: rk, source: nr.source,
+                  text: `${SRC_SHORT[nr.source]} · ${nr.title || nr.seq} (${f}): ${a || "(blank)"} → ${b || "(blank)"}`
+                });
+              }
+            });
+          });
+          state.feed = state.feed.slice(0, 40);
+        }
+        D.sources[k] = {
+          key: inc.key, name: inc.name, tab: inc.tab, hr: inc.hr,
+          fields: inc.fields, options: inc.options, order: inc.order, rows: mergedRows
+        };
+      });
+    }
+    if (res.errors && Object.keys(res.errors).length) {
+      Object.keys(res.errors).forEach(k => addProblem((SRC_LABEL[k] || k) + " read failed: " + res.errors[k]));
+    }
+    state.lastSync = nowIso;
+    saveData();
+    saveState();
+    rebuildRows();
+    setSyncUI(res.read_error ? "err" : "on", "Synced " + clock(nowIso) + (state.me ? " · " + state.me.name : ""));
+  } catch (e) {
+    setSyncUI("err", "Sync error");
+    addProblem("Sync failed: " + e.message);
+  } finally {
+    busy = false;
+    renderAll();
+  }
+}
+
+async function flushOutbox() {
+  if (!state.outbox.length || !online || !state.cfg.key) return;
+  const batch = state.outbox.slice(0, 50);
+  const res = await api("POST", {
+    changes: batch.map(o => ({
+      tmp: o.tmp, source: o.source, seq: o.seq, title: o.title, row: o.row,
+      field: o.field, old: o.old, val: o.val
+    }))
+  });
+  const doneIds = new Set();
+  (res.results || []).forEach(r => {
+    const item = state.outbox.find(o => o.tmp === r.tmp);
+    if (!item) return;
+    doneIds.add(r.tmp);
+    if (r.result === "conflict") {
+      state.conflicts = state.conflicts.filter(c => !(c.k === item.k && c.field === item.field));
+      state.conflicts.push({
+        k: item.k, source: item.source, seq: item.seq, title: item.title, row: r.row || item.row,
+        field: item.field, val: item.val, sheet: r.value || ""
+      });
+    } else if (r.result === "rejected") {
+      addProblem(`${SRC_SHORT[item.source] || item.source} ${item.title || item.seq} (${item.field}): ${r.error}`);
+    } else if (r.check_error) {
+      addProblem(r.check_error);
+    }
+  });
+  state.outbox = state.outbox.filter(o => !doneIds.has(o.tmp));
+
+  // Merge updated rows immediately
+  if (Array.isArray(res.updated)) {
+    res.updated.forEach(u => {
+      const s = D.sources[u.source];
+      if (!s) return;
+      const oldHash = s.order.find(h => s.rows[h] && s.rows[h].row === u.row);
+      if (oldHash) {
+        delete s.rows[oldHash];
+        const idx = s.order.indexOf(oldHash);
+        if (idx >= 0) s.order[idx] = u.hash;
+      } else {
+        s.order.push(u.hash);
+      }
+      s.rows[u.hash] = u;
+    });
+    saveData();
+    rebuildRows();
+  }
+  saveState();
+}
+
+function queueEdits(x, edits) {
+  const k = rowKey(x);
+  edits.forEach(e => {
+    state.outbox = state.outbox.filter(o => !(o.k === k && o.field === e.field));
+    state.conflicts = state.conflicts.filter(c => !(c.k === k && c.field === e.field));
+    state.outbox.push({
+      tmp: (++state.seq) + "-" + Date.now(),
+      k, source: x.source, seq: x.seq, title: x.title, row: x.row,
+      field: e.field, old: e.old, val: e.val
+    });
+  });
+  saveState();
+  renderAll();
+  if (online) {
+    setSyncUI("busy", "Saving to Sheet…");
+    flushOutbox().then(() => {
+      setSyncUI("on", "Saved " + clock(new Date().toISOString()) + (state.me ? " · " + state.me.name : ""));
+      renderAll();
+      if (cur) { $("dBody").dataset.k = ""; renderDrawer(); }
+      toast("Saved to Google Sheet");
+    }).catch(err => {
+      setSyncUI("err", "Save failed");
+      addProblem("Save failed: " + err.message);
+      renderAll();
+    });
+  } else {
+    toast("Saved offline — will sync to Sheet when back online");
+  }
+}
+
+/* ---------- Filtering & Sorting ---------- */
+function isDone(v) { return U(v) === "DONE"; }
+function statusTone(v) {
+  const u = U(v);
+  if (!u) return "";
+  if (u === "DONE") return "ok";
+  if (u === "NONE") return "bad";
+  if (/FOR SIGN|COMPLIANCE|AUTHORIZATION|REPRINT|NOTARY|PARPO|GE\b/.test(u)) return "warn";
+  return "info";
+}
+
+function activeRows() {
+  return state.tab === "ALL" ? ROWS : ROWS.filter(x => x.source === state.tab);
+}
+
+function applyFilters() {
+  const base = activeRows();
+  const q = U(state.filt.q);
+  const fd = state.filt.darmo, fs = state.filt.status, fa = state.filt.att;
+  LIST = base.filter(x => {
+    if (fd && x.darmo !== fd) return false;
+    if (fs && x.status !== fs) return false;
+    if (fa) {
+      const p = fieldVal(x, "profile"), j = fieldVal(x, "joint"), a = fieldVal(x, "award"), f = fieldVal(x, "fnc"), ph = fieldVal(x, "philaris");
+      const hasPh = hasField(x.source, "philaris");
+      const all = [p, j, a, f, hasPh ? ph : ""];
+      if (fa === "lacking" && [p, j, a, f].every(isDone)) return false;
+      if (fa === "forsign" && !all.some(v => /FOR SIGN|COMPLIANCE|AUTHORIZATION|REPRINT|NOTARY/.test(U(v)))) return false;
+      if (fa === "core4" && ![p, j, a, f].every(isDone)) return false;
+      if (fa === "all5" && !(hasPh && [p, j, a, f, ph].every(isDone))) return false;
+      if (fa === "action" && !fieldVal(x, "profile_action")) return false;
+    }
+    if (q) {
+      const hay = U([x.seq, x.title, x.lot, x.owner, x.darmo, x.muni, x.brgy, x.team, x.status,
+        fieldVal(x, "profile"), fieldVal(x, "joint"), fieldVal(x, "award"), fieldVal(x, "fnc"), fieldVal(x, "philaris"), fieldVal(x, "profile_action")].join(" "));
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (state.sort.col) {
+    const col = state.sort.col, dir = state.sort.dir;
+    const get = x => {
+      if (["profile","joint","award","fnc","philaris"].includes(col)) return fieldVal(x, col);
+      return x[col] || "";
+    };
+    LIST.sort((a, b) => String(get(a)).localeCompare(String(get(b)), undefined, { numeric: true, sensitivity: "base" }) * dir);
+  }
+}
+
+/* ---------- Rendering ---------- */
+function renderBanners() {
+  const out = [];
+  if (state.problems.length) {
+    out.push(`<div class="banner" role="alert"><div class="grow"><b>Sheet check / sync problem (${state.problems.length})</b><ul>` +
+      state.problems.map(p => `<li>${esc(p.msg)} <span class="muted">(${esc(fmtTime(p.time))})</span></li>`).join("") +
+      `</ul></div><button class="btn sm" id="btnDismissProb">Dismiss</button></div>`);
+  }
+  if (state.conflicts.length) {
+    out.push(`<div class="banner" role="alert"><div class="grow"><b>${state.conflicts.length} conflict(s) with newer Sheet edits</b>Open the red-marked row to choose whether to keep the Sheet's value or put yours over it.</div></div>`);
+  }
+  if (online && state.lastSync && Date.now() - new Date(state.lastSync).getTime() > STALE_MS) {
+    out.push(`<div class="banner warn" role="status"><div class="grow"><b>Data may be older than 5 minutes</b>Last synced ${esc(fmtTime(state.lastSync))}. Click Refresh to check for newer Sheet edits.</div></div>`);
+  }
+  if (state.outbox.length && !online) {
+    out.push(`<div class="banner info" role="status"><div class="grow"><b>${state.outbox.length} edit(s) waiting offline</b>They will be written to the Google Sheet automatically when the connection returns.</div></div>`);
+  }
+  $("banners").innerHTML = out.join("");
+  const dp = $("btnDismissProb");
+  if (dp) dp.onclick = () => { state.problems = []; saveState(); renderBanners(); };
+}
+
+function renderTabs() {
+  const counts = { ALL: ROWS.length, SBA4: 0, A2025: 0, B2025: 0 };
+  ROWS.forEach(r => { if (r.source in counts) counts[r.source]++; });
+  Object.keys(counts).forEach(k => { const el = $("cnt" + k); if (el) el.textContent = counts[k].toLocaleString(); });
+  document.querySelectorAll("#dbTabs .dbtab").forEach(b => {
+    b.setAttribute("aria-selected", b.dataset.src === state.tab ? "true" : "false");
+  });
+}
+
+function renderFilterOptions() {
+  const base = activeRows();
+  const darmos = [...new Set(base.map(x => x.darmo).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const statuses = [...new Set(base.map(x => x.status).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const fill = (id, allLbl, vals, curVal) => {
+    const sel = $(id);
+    sel.innerHTML = `<option value="">${allLbl}</option>` + vals.map(v => `<option value="${esc(v)}"${v === curVal ? " selected" : ""}>${esc(v)}</option>`).join("");
+    sel.classList.toggle("on", !!curVal);
+  };
+  fill("fDarmo", "All DARMOs", darmos, state.filt.darmo);
+  fill("fStatus", "All Survey Statuses", statuses, state.filt.status);
+  $("fAtt").value = state.filt.att;
+  $("fAtt").classList.toggle("on", !!state.filt.att);
+  $("q").value = state.filt.q;
+  $("btnClear").hidden = !(state.filt.q || state.filt.darmo || state.filt.status || state.filt.att);
+}
+
+function renderTiles() {
+  const n = LIST.length;
+  const pct = (c, tot) => tot ? Math.round(100 * c / tot) : 0;
+  const tile = (k, v, s, p, cls) => `<div class="tile ${cls || ""}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div>${p != null ? `<div class="bar-mini"><i style="width:${p}%"></i></div>` : ""}</div>`;
+  const cProf = LIST.filter(x => isDone(fieldVal(x, "profile"))).length;
+  const cJoint = LIST.filter(x => isDone(fieldVal(x, "joint"))).length;
+  const cAward = LIST.filter(x => isDone(fieldVal(x, "award"))).length;
+  const cFnc = LIST.filter(x => isDone(fieldVal(x, "fnc"))).length;
+  const phElig = LIST.filter(x => hasField(x.source, "philaris"));
+  const cPhil = phElig.filter(x => isDone(fieldVal(x, "philaris"))).length;
+  const core4 = LIST.filter(x => ["profile","joint","award","fnc"].every(f => isDone(fieldVal(x, f)))).length;
+  $("tiles").innerHTML = [
+    tile("Landholdings", n.toLocaleString(), `${core4.toLocaleString()} all 4 core DONE`, pct(core4, n), "acc"),
+    tile("Profile DONE", cProf.toLocaleString(), `${pct(cProf, n)}% of ${n}`, pct(cProf, n), "ok"),
+    tile("Joint Cert DONE", cJoint.toLocaleString(), `${pct(cJoint, n)}% of ${n}`, pct(cJoint, n), "ok"),
+    tile("Award Limit DONE", cAward.toLocaleString(), `${pct(cAward, n)}% of ${n}`, pct(cAward, n), "ok"),
+    tile("FNC DONE", cFnc.toLocaleString(), `${pct(cFnc, n)}% of ${n}`, pct(cFnc, n), "ok"),
+    tile("Philares DONE", phElig.length ? cPhil.toLocaleString() : "N/A", phElig.length ? `${pct(cPhil, phElig.length)}% of ${phElig.length} (excl. 2025-A)` : "Not in 2025-A", phElig.length ? pct(cPhil, phElig.length) : null, "ok")
+  ].join("");
+}
+
+function renderFeed() {
+  const box = $("feedBox");
+  if (!state.feed.length) { box.hidden = true; return; }
+  box.hidden = false;
+  $("feedSum").textContent = `Recent updates from Google Sheets (${state.feed.length})`;
+  $("feedList").innerHTML = state.feed.slice(0, 20).map(f =>
+    `<li data-k="${esc(f.k)}"><span class="when">${esc(clock(f.time))}</span><span class="what">${esc(f.text)}</span></li>`
+  ).join("");
+}
+
+function renderTable() {
+  const showDb = state.tab === "ALL";
+  const cols = [
+    ...(showDb ? [{ id: "source", label: "DB" }] : []),
+    { id: "seq", label: "SeqNo", cls: "xs" },
+    { id: "title", label: "Title No." },
+    { id: "owner", label: "Name in Title" },
+    { id: "darmo", label: "DARMO / Brgy", cls: "xs" },
+    { id: "profile", label: "Profile" },
+    { id: "joint", label: "Joint Cert" },
+    { id: "award", label: "Award Limit" },
+    { id: "fnc", label: "FNC" },
+    { id: "philaris", label: "Philares", cls: "xs" }
+  ];
+  const s = state.sort;
+  $("thead").innerHTML = "<tr>" + cols.map(c => {
+    const on = s.col === c.id;
+    return `<th data-sort="${c.id}" class="${c.cls || ""}">${esc(c.label)}<span class="ar${on ? "" : " off"}">${on ? (s.dir > 0 ? "▲" : "▼") : "↕"}</span></th>`;
+  }).join("") + "</tr>";
+
+  const conflictK = new Set(state.conflicts.map(c => c.k));
+  const mineK = new Set(state.outbox.map(o => o.k));
+  const page = LIST.slice(0, shownN);
+
+  const pillCell = (x, field, cls) => {
+    if (!hasField(x.source, field)) return `<td class="${cls || ""}"><span class="pill na">N/A</span></td>`;
+    const v = fieldVal(x, field);
+    const p = pendingFor(x, field);
+    const tone = statusTone(v);
+    return `<td class="${cls || ""}" title="${esc(v)}">${p ? '<span class="pend-dot" title="Pending sync"></span>' : ""}${v ? `<span class="pill ${tone}">${esc(v)}</span>` : '<span class="muted">—</span>'}</td>`;
+  };
+
+  $("tbody").innerHTML = page.map(x => {
+    const k = rowKey(x);
+    const cls = [conflictK.has(k) ? "clash" : mineK.has(k) ? "mine" : state.fresh[k] ? "fresh" : "", cur && cur.k === k ? "cur" : ""].join(" ");
+    return `<tr data-k="${esc(k)}" class="${cls}">` +
+      (showDb ? `<td><span class="pill info">${esc(SRC_SHORT[x.source])}</span></td>` : "") +
+      `<td class="xs num">${esc(x.seq || "—")}</td>` +
+      `<td class="num"><b>${esc(x.title || "—")}</b>${x.lot ? `<span class="subline">Lot ${esc(x.lot)}</span>` : ""}</td>` +
+      `<td class="owner" title="${esc(x.owner)}">${esc(x.owner || "(no name)")}${x.status ? `<span class="subline">${esc(x.status)}</span>` : ""}</td>` +
+      `<td class="xs">${esc(x.darmo || "—")}${x.brgy ? `<span class="subline">${esc(x.brgy)}</span>` : ""}</td>` +
+      pillCell(x, "profile") +
+      pillCell(x, "joint") +
+      pillCell(x, "award") +
+      pillCell(x, "fnc") +
+      pillCell(x, "philaris", "xs") +
+      "</tr>";
+  }).join("") || `<tr><td colspan="${cols.length}" style="cursor:default"><div class="empty"><b>No matching landholdings</b>Try clearing the search or switching database tabs.</div></td></tr>`;
+
+  $("more").hidden = LIST.length <= shownN;
+  $("btnMore").textContent = `Show ${Math.min(PAGE, LIST.length - shownN)} more (${(LIST.length - shownN).toLocaleString()} left)`;
+  $("count").textContent = `${LIST.length.toLocaleString()} landholding${LIST.length === 1 ? "" : "s"}` + (LIST.length > shownN ? ` · showing ${shownN}` : "");
+}
+
+function renderAll() {
+  const signedIn = !!(state.cfg.url && state.cfg.key);
+  $("signedOut").hidden = signedIn;
+  $("appBody").hidden = !signedIn;
+  renderBanners();
+  if (!signedIn) { setSyncUI("off", "Not signed in"); return; }
+  renderTabs();
+  renderFilterOptions();
+  applyFilters();
+  renderTiles();
+  renderFeed();
+  renderTable();
+}
+
+/* ---------- Drawer ---------- */
+function toISO(s) {
+  s = String(s || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(s);
+  if (m) {
+    const y = m[3].length === 2 ? "20" + m[3] : m[3];
+    return `${y}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}`;
+  }
+  const d = new Date(s);
+  if (!isNaN(d) && d.getFullYear() > 1990) {
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  }
+  return "";
+}
+function todayMDY() {
+  const d = new Date();
+  return `${d.getMonth()+1}/${d.getDate()}/${d.getFullYear()}`;
+}
+
+function openRow(k) {
+  const x = rowByK(k);
+  if (!x) return toast("Row is no longer in the Sheet");
+  if (cur && cur.k !== k && Object.keys(draft).length && !confirm("Leave this row without saving your changes?")) return;
+  if (!cur || cur.k !== k) draft = {};
+  cur = { k };
+  $("drawer").hidden = false; $("scrim").hidden = false;
+  $("dBody").dataset.k = "";
+  renderDrawer();
+  renderTable();
+  $("dBody").scrollTop = 0;
+  loadHistory(x);
+}
+function closeRow() {
+  if (Object.keys(draft).length && !confirm("Close without saving your changes?")) return;
+  cur = null; draft = {};
+  $("drawer").hidden = true; $("scrim").hidden = true;
+  renderTable();
+}
+
+function renderDrawer() {
+  const x = rowByK(cur.k);
+  if (!x) { $("dTitle").textContent = "Row not found"; $("dBody").innerHTML = ""; return; }
+  const k = cur.k, src = D.sources[x.source] || { fields: {}, options: {} };
+  const conf = state.conflicts.filter(c => c.k === k);
+  $("dTitle").textContent = x.owner || "(no landowner)";
+  $("dMeta").innerHTML = [
+    `<span class="pill info">${esc(SRC_LABEL[x.source])}</span>`,
+    x.seq && `SeqNo <span class="num">${esc(x.seq)}</span>`,
+    x.title && `Title <span class="num">${esc(x.title)}</span>`,
+    x.lot && `Lot <span class="num">${esc(x.lot)}</span>`,
+    [x.darmo, x.brgy].filter(Boolean).map(esc).join(" · "),
+    x.area && `<span class="num">${esc(x.area)}</span> ha`,
+    x.status && `<span class="pill acc">${esc(x.status)}</span>`,
+    `<span class="muted">Sheet row ${x.row}</span>`
+  ].filter(Boolean).join(" · ");
+
+  if ($("dBody").dataset.k === k && $("dBody").contains(document.activeElement)) { renderDrawerState(x); return; }
+  $("dBody").dataset.k = k;
+
+  const cards = ATT_SPECS.map(sp => {
+    if (!hasField(x.source, sp.key)) {
+      return `<div class="att-card" style="opacity:.65"><div class="att-head"><b>${esc(sp.label)}</b><span class="pill na" style="margin-left:auto">Not in ${esc(SRC_SHORT[x.source])}</span></div><div class="muted" style="font-size:12.5px">This tracker has no ${esc(sp.label)} column under SUBMITTED.</div></div>`;
+    }
+    const getV = f => (f in draft ? draft[f] : fieldVal(x, f));
+    const stVal = getV(sp.key);
+    const hasDt = sp.dateKey && hasField(x.source, sp.dateKey);
+    const hasAct = sp.actionKey && hasField(x.source, sp.actionKey);
+    const pSt = pendingFor(x, sp.key), cSt = conf.find(c => c.field === sp.key);
+    const pDt = hasDt ? pendingFor(x, sp.dateKey) : null, cDt = hasDt ? conf.find(c => c.field === sp.dateKey) : null;
+    const pAct = hasAct ? pendingFor(x, sp.actionKey) : null, cAct = hasAct ? conf.find(c => c.field === sp.actionKey) : null;
+
+    const isChg = (sp.key in draft) || (hasDt && sp.dateKey in draft) || (hasAct && sp.actionKey in draft);
+    const isPend = !!(pSt || pDt || pAct);
+    const isClash = !!(cSt || cDt || cAct);
+
+    const opts = [...new Set([...(QUICK_BASE[x.source] || ["DONE","FOR SIGN","NONE"]), ...((src.options && src.options[sp.key]) || [])])];
+    const quick = opts.slice(0, 6);
+    const dlId = "dl-" + sp.key;
+
+    const noteFor = (f, p, c) => {
+      if (c) return `<div class="note bad">Sheet now has “${esc(c.sheet || "(blank)")}”, you typed “${esc(c.val)}”. <button data-keep="${f}">Keep Sheet's</button> · <button data-force="${f}">Put mine over it</button></div>`;
+      if (p) return `<div class="note acc">Waiting to sync · Sheet has “${esc((x.sub && x.sub[f]) || "(blank)")}” <button data-undo="${f}">undo</button></div>`;
+      return "";
+    };
+
+    return `<div class="att-card${isChg ? " chg" : ""}${isPend ? " pend" : ""}${isClash ? " clash" : ""}" data-card="${sp.key}">
+      <div class="att-head">
+        <b>${esc(sp.label)}</b>
+        ${stVal ? `<span class="pill ${statusTone(stVal)}">${esc(stVal)}</span>` : ""}
+        <span class="coltag">${esc(src.fields[sp.key] || sp.key)}</span>
+      </div>
+      <div class="att-grid${hasDt ? "" : " single"}">
+        <div class="fld">
+          <label>Status</label>
+          <div class="box"><input data-f="${sp.key}" value="${esc(stVal)}" list="${dlId}" placeholder="Select or type status…" autocomplete="off"></div>
+          <datalist id="${dlId}">${opts.map(o => `<option value="${esc(o)}">`).join("")}</datalist>
+          <div class="chips">${quick.map(o => `<button type="button" class="chip${U(stVal) === U(o) ? " act" : ""}" data-qset="${sp.key}" data-qval="${esc(o)}">${esc(o)}</button>`).join("")}<button type="button" class="chip" data-qset="${sp.key}" data-qval="">Clear</button></div>
+          ${noteFor(sp.key, pSt, cSt)}
+        </div>
+        ${hasDt ? `<div class="fld">
+          <label>Date</label>
+          <div class="box">
+            <input data-f="${sp.dateKey}" value="${esc(getV(sp.dateKey))}" placeholder="m/d/yyyy" autocomplete="off">
+            <label class="ib" title="Pick date">📅<input type="date" data-dpick="${sp.dateKey}" value="${esc(toISO(getV(sp.dateKey)))}"></label>
+            <button type="button" class="ib" data-today="${sp.dateKey}">Today</button>
+          </div>
+          ${noteFor(sp.dateKey, pDt, cDt)}
+        </div>` : ""}
+        ${hasAct ? `<div class="fld wide">
+          <label>${esc(src.fields[sp.actionKey] || "If not signed, ACTION TAKEN")}</label>
+          <textarea data-f="${sp.actionKey}" placeholder="Action taken / follow-up remarks…">${esc(getV(sp.actionKey))}</textarea>
+          ${noteFor(sp.actionKey, pAct, cAct)}
+        </div>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+
+  $("dBody").innerHTML = cards +
+    `<section class="grp"><h3>Change history<span class="grow"></span></h3><div class="hist" id="histBody"><span class="muted">${online ? "Loading…" : "Needs a connection."}</span></div></section>`;
+  if (histCache[k]) showHistory(histCache[k]);
+  renderDrawerState(x);
+}
+
+function renderDrawerState(x) {
+  const n = Object.keys(draft).length;
+  const p = state.outbox.filter(o => o.k === cur.k).length;
+  $("dSave").hidden = !n;
+  $("dDiscard").hidden = !n;
+  $("dSave").textContent = n ? `Save ${n} change${n === 1 ? "" : "s"} to Sheet` : "Save to Sheet";
+  $("dState").textContent = n ? `${n} unsaved change${n === 1 ? "" : "s"}` : p ? `${p} edit${p === 1 ? "" : "s"} waiting to sync` : "Every field matches the Sheet";
+}
+
+function setDraft(field, val) {
+  const x = rowByK(cur.k);
+  const base = fieldVal(x, field);
+  if (val === base) delete draft[field]; else draft[field] = val;
+  renderDrawerState(x);
+}
+
+function saveDraft() {
+  const x = rowByK(cur.k);
+  if (!x || !Object.keys(draft).length) return;
+  const edits = Object.keys(draft).map(f => ({
+    field: f, old: (x.sub && x.sub[f]) || "", val: String(draft[f]).trim()
+  }));
+  draft = {};
+  queueEdits(x, edits);
+  $("dBody").dataset.k = "";
+  renderDrawer();
+}
+
+async function loadHistory(x) {
+  if (!online || !state.cfg.key) return;
+  const k = rowKey(x);
+  try {
+    const r = await api("GET", { action: "history", source: x.source, seq: x.seq, title: x.title });
+    histCache[k] = r.history || [];
+    if (cur && cur.k === k) showHistory(histCache[k]);
+  } catch (e) {
+    const el = $("histBody");
+    if (el) el.innerHTML = `<span class="muted">Could not load history: ${esc(e.message)}</span>`;
+  }
+}
+function showHistory(h) {
+  const el = $("histBody");
+  if (!el) return;
+  el.innerHTML = h.length ? "<ol>" + h.map(e =>
+    `<li><span class="muted">${esc(fmtTime(e.time))}</span> · <b>${esc(e.by)}</b> · ${esc(e.column || e.field)}: ${esc(e.old || "(blank)")} → <b>${esc(e.val || "(blank)")}</b>${e.result === "check_error" ? ' <span class="pill bad">did not stick</span>' : ""}</li>`
+  ).join("") + "</ol>" : '<span class="muted">No edits logged from the web app for this row yet.</span>';
+}
+
+/* ---------- CSV Export ---------- */
+function exportCsv() {
+  const cols = ["Database","SeqNo","Title No.","Lot No.","Name in Title","DARMO","Municipality","Barangay","Area","Survey Status","Profile","Profile Date","Action Taken","Joint Cert","Joint Date","Award Limit","Award Date","FNC","FNC Date","Philares"];
+  const q = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+  const lines = [cols.map(q).join(",")];
+  LIST.forEach(x => {
+    lines.push([
+      SRC_LABEL[x.source], x.seq, x.title, x.lot, x.owner, x.darmo, x.muni, x.brgy, x.area, x.status,
+      fieldVal(x,"profile"), fieldVal(x,"profile_date"), fieldVal(x,"profile_action"),
+      fieldVal(x,"joint"), fieldVal(x,"joint_date"), fieldVal(x,"award"), fieldVal(x,"award_date"),
+      fieldVal(x,"fnc"), fieldVal(x,"fnc_date"), hasField(x.source,"philaris") ? fieldVal(x,"philaris") : "N/A"
+    ].map(q).join(","));
+  });
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `submitted-attachments-${state.tab.toLowerCase()}-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+/* ---------- Toast ---------- */
+let toastT = null;
+function toast(msg) {
+  const el = $("toast"); el.textContent = msg; el.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2800);
+}
+
+/* ---------- Events ---------- */
+$("dbTabs").onclick = e => {
+  const b = e.target.closest(".dbtab"); if (!b) return;
+  state.tab = b.dataset.src; shownN = PAGE; saveState(); renderAll();
+};
+$("q").oninput = e => { state.filt.q = e.target.value; shownN = PAGE; saveState(); applyFilters(); renderTiles(); renderTable(); $("btnClear").hidden = !(state.filt.q || state.filt.darmo || state.filt.status || state.filt.att); };
+$("fDarmo").onchange = e => { state.filt.darmo = e.target.value; shownN = PAGE; saveState(); renderAll(); };
+$("fStatus").onchange = e => { state.filt.status = e.target.value; shownN = PAGE; saveState(); renderAll(); };
+$("fAtt").onchange = e => { state.filt.att = e.target.value; shownN = PAGE; saveState(); renderAll(); };
+$("btnClear").onclick = () => { state.filt = { q: "", darmo: "", status: "", att: "" }; shownN = PAGE; saveState(); renderAll(); };
+$("btnCsv").onclick = exportCsv;
+$("btnRefresh").onclick = () => syncAll(false);
+$("btnMore").onclick = () => { shownN += PAGE; renderTable(); };
+
+$("thead").onclick = e => {
+  const th = e.target.closest("th[data-sort]"); if (!th) return;
+  const col = th.dataset.sort;
+  state.sort = state.sort.col === col ? { col, dir: -state.sort.dir } : { col, dir: 1 };
+  saveState(); applyFilters(); renderTable();
+};
+$("tbody").onclick = e => {
+  const tr = e.target.closest("tr[data-k]"); if (!tr) return;
+  openRow(tr.dataset.k);
+};
+$("feedList").onclick = e => {
+  const li = e.target.closest("li[data-k]"); if (!li) return;
+  openRow(li.dataset.k);
+};
+
+$("dClose").onclick = closeRow;
+$("scrim").onclick = closeRow;
+$("dDiscard").onclick = () => { draft = {}; $("dBody").dataset.k = ""; renderDrawer(); };
+$("dSave").onclick = saveDraft;
+
+$("dBody").addEventListener("input", e => {
+  const el = e.target.closest("[data-f]"); if (!el) return;
+  setDraft(el.dataset.f, el.value);
+});
+$("dBody").addEventListener("change", e => {
+  const dp = e.target.closest("input[data-dpick]");
+  if (dp && dp.value) {
+    const [y, m, d] = dp.value.split("-");
+    const formatted = `${+m}/${+d}/${y}`;
+    const inp = $("dBody").querySelector(`[data-f="${dp.dataset.dpick}"]`);
+    if (inp) inp.value = formatted;
+    setDraft(dp.dataset.dpick, formatted);
+  }
+});
+$("dBody").addEventListener("click", e => {
+  const qbtn = e.target.closest("button[data-qset]");
+  if (qbtn) {
+    const f = qbtn.dataset.qset, v = qbtn.dataset.qval;
+    const inp = $("dBody").querySelector(`[data-f="${f}"]`);
+    if (inp) inp.value = v;
+    setDraft(f, v);
+    $("dBody").dataset.k = ""; renderDrawer();
+    return;
+  }
+  const tbtn = e.target.closest("button[data-today]");
+  if (tbtn) {
+    const f = tbtn.dataset.today, v = todayMDY();
+    const inp = $("dBody").querySelector(`[data-f="${f}"]`);
+    if (inp) inp.value = v;
+    setDraft(f, v);
+    return;
+  }
+  const ubtn = e.target.closest("button[data-undo]");
+  if (ubtn && cur) {
+    state.outbox = state.outbox.filter(o => !(o.k === cur.k && o.field === ubtn.dataset.undo));
+    saveState(); $("dBody").dataset.k = ""; renderAll(); renderDrawer();
+    return;
+  }
+  const kbtn = e.target.closest("button[data-keep]");
+  if (kbtn && cur) {
+    state.conflicts = state.conflicts.filter(c => !(c.k === cur.k && c.field === kbtn.dataset.keep));
+    saveState(); $("dBody").dataset.k = ""; renderAll(); renderDrawer();
+    return;
+  }
+  const fbtn = e.target.closest("button[data-force]");
+  if (fbtn && cur) {
+    const c = state.conflicts.find(z => z.k === cur.k && z.field === fbtn.dataset.force);
+    const x = rowByK(cur.k);
+    if (c && x) {
+      queueEdits(x, [{ field: c.field, old: c.sheet, val: c.val }]);
+      $("dBody").dataset.k = ""; renderDrawer();
+    }
+  }
+});
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && cur) closeRow();
+  if ((e.ctrlKey || e.metaKey) && e.key === "s" && cur && Object.keys(draft).length) { e.preventDefault(); saveDraft(); }
+});
+
+/* ---------- Parent panel integration (theme + shared sign-in) ---------- */
+window.addEventListener("message", e => {
+  const m = e.data || {};
+  if (m.type === "aw-theme") {
+    if (m.theme === "dark" || m.theme === "light") document.documentElement.dataset.theme = m.theme;
+    else delete document.documentElement.dataset.theme;
+  }
+  if (m.type === "aw-signin") {
+    const si = awSignin();
+    state.cfg.url = (si && si.url) || "";
+    state.cfg.key = (si && si.key) || "";
+    saveState();
+    syncAll(false);
+  }
+});
+window.addEventListener("storage", e => {
+  if (e.key === "aw.signin") {
+    const si = awSignin();
+    state.cfg.url = (si && si.url) || "";
+    state.cfg.key = (si && si.key) || "";
+    saveState();
+    syncAll(false);
+  }
+});
+window.addEventListener("online", () => { online = true; syncAll(false); });
+window.addEventListener("offline", () => { online = false; setSyncUI("off", "Offline · cached copy"); renderBanners(); });
+
+/* ---------- Boot ---------- */
+rebuildRows();
+renderAll();
+if (state.cfg.url && state.cfg.key) syncAll(false);
+setInterval(() => { if (!document.hidden && online && state.cfg.url && state.cfg.key) syncAll(true); }, POLL_MS);
+</script>
+</body>
+</html>
