@@ -507,13 +507,21 @@ function mapSurvey(raw) { // same rule as sr-desk.html
   if (/PULONG/.test(t)) return SURVEYS[0];
   return SURVEYS.includes(t) ? t : "";
 }
+/* With ASP (2026-12-10): the register's "WITH ASP" survey status / whereabouts is shown as a survey status of its own (it is not one of
+   SURVEYS, so mapSurvey leaves it blank); it applies to tracker SRs too, which were "Not set" before. */
+const WITH_ASP = "WITH ASP", NO_TRACKER = "No batch tracker";
+const isWithAsp = v => /^\s*WITH\s+ASP\s*$/i.test(String(v || ""));
 // Area Validated (hectares) as a number; blank or unreadable is null, so it is counted as missing, never as 0 ha.
 function toHa(v) { if (typeof v === "number") return isFinite(v) ? v : null; const n = parseFloat(String(v ?? "").replace(/,/g, "").trim()); return isFinite(n) ? n : null; }
 function readDesk() {
   let s = null; try { s = JSON.parse(localStorage.getItem(STORE)); } catch (e) { s = null; }
   if (!s || !Array.isArray(s.register) || !s.register.length) return null;
   const recs = s.records || {}, queue = s.queue || {};
-  const list = s.register.filter(reg => reg.kind !== "No batch tracker").map(reg => { // same rule as sr-desk.html: no kind of survey, not listed
+  /* Commitment and 12k LHs with no batch tracker (2026-12-10, user: "i want the 5500+ to show in the commitment dashboard. those With ASP add them
+     to the status of survey so that the whole 5500+ will show in the dashboard. same with the 12k"): kept, with the accounting SURVEY tag
+     (e.g. WITH ASP, SBA 4 (ADDITIONAL)) as their kind of survey. Other no-tracker SRs stay out, as in sr-desk.html. */
+  const listed = reg => commitQ(reg.seq) !== undefined || in12k(reg.seq);
+  const list = s.register.filter(reg => reg.kind !== "No batch tracker" || listed(reg)).map(reg => {
     const q = queue[reg.seq], rec = recs[reg.seq];
     let d;
     if (q && q.data) d = Object.assign({}, q.data, { overrides: q.data.overrides || {} });
@@ -523,8 +531,8 @@ function readDesk() {
       decided: "", statusDate: sv && isIso(reg.statusDate) ? reg.statusDate : "", verifier: "", round: 1 }; }
     if (Object.prototype.hasOwnProperty.call(OLD_STATUS, d.status)) { const old = d.status; d.status = OLD_STATUS[old]; if (!d.survey) d.survey = old === "Endorsed" ? "SR RECEIVED BY RPMO" : AT_DARPO; }
     const ov = d.overrides || {}; // an Admin's field corrections in the SR Desk win over the register
-    return { seq: reg.seq, kind: reg.kind || "", darmo: ov.darmo ?? reg.darmo ?? "", marpo: ov.marpo ?? reg.marpo ?? "",
-      status: d.status || "", survey: d.survey || "", received: d.received || "", decided: d.decided || "", statusDate: d.statusDate || "",
+    return { seq: reg.seq, kind: reg.kind === "No batch tracker" ? String(reg.accTag || "").trim() || NO_TRACKER : reg.kind || "", darmo: ov.darmo ?? reg.darmo ?? "", marpo: ov.marpo ?? reg.marpo ?? "",
+      status: d.status || "", survey: d.survey || (isWithAsp(reg.surveyStatus) || isWithAsp(reg.surveyWhere) ? WITH_ASP : ""), received: d.received || "", decided: d.decided || "", statusDate: d.statusDate || "",
       rpmoReceived: d.rpmoReceived || "", round: d.round || 1, area: toHa(ov.area ?? reg.area),
       // Attachment marks and notes, for the attachments pie (same places sr-desk.html reads them)
       route: d.route || (rec && rec.route) || "", ans: d.ans || (rec && rec.data && rec.data.ans) || {}, notes: d.notes || (rec && rec.data && rec.data.notes) || {},
@@ -738,13 +746,15 @@ const fmtHa = v => (Math.round(v * 100) / 100).toLocaleString(undefined, { minim
    Every kind's pie uses the same colours. */
 const PALETTE = ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#0ca30c", "#9085e9"], OTHER = "Other statuses", OTHER_COLOR = "#8b9bb8";
 const short = st => st.replace("CONDUCTED INITIAL PULONG PULONG", "INITIAL PULONG-PULONG").replace(" FOR LRA APPROVAL", "").replace(" FOR APPROVAL", "");
-const sortStatus = (a, b) => (SURVEYS.indexOf(a) + 1 || 99) - (SURVEYS.indexOf(b) + 1 || 99);
+const sortStatus = (a, b) => (a === WITH_ASP ? SURVEYS.length + 1 : SURVEYS.indexOf(a) + 1 || 99) - (b === WITH_ASP ? SURVEYS.length + 1 : SURVEYS.indexOf(b) + 1 || 99);
+const WITH_ASP_COLOR = "#1e3a8a"; // its own colour, outside PALETTE, so With ASP is always a slice of its own
 let keyOf = st => st;
 function seriesFor(rawList) {
-  const present = [...new Set(rawList.map(statusOf))].sort(sortStatus);
+  const all = [...new Set(rawList.map(statusOf))].sort(sortStatus), asp = all.includes(WITH_ASP), present = all.filter(st => st !== WITH_ASP);
   const own = present.slice(0, present.length > 8 ? 7 : 8), rest = present.slice(own.length);
-  keyOf = st => own.includes(st) ? st : OTHER;
-  return own.map((st, i) => ({ key: st, name: short(st), color: PALETTE[i] || OTHER_COLOR })).concat(rest.length ? [{ key: OTHER, name: `${OTHER} (${rest.length})`, color: OTHER_COLOR, members: rest }] : []);
+  keyOf = st => st === WITH_ASP && asp ? st : own.includes(st) ? st : OTHER;
+  return own.map((st, i) => ({ key: st, name: short(st), color: PALETTE[i] || OTHER_COLOR }))
+    .concat(asp ? [{ key: WITH_ASP, name: "With ASP", color: WITH_ASP_COLOR }] : []).concat(rest.length ? [{ key: OTHER, name: `${OTHER} (${rest.length})`, color: OTHER_COLOR, members: rest }] : []);
 }
 /* Commitment for registration (2026-11-21, user: "add that commitment to SR Flow Dashboard"), as on the SR Desk Dashboard: the same list,
    written between the markers by SKILLS/scripts/sr_desk_commitment.py (pass both html files so the two pages keep the same list). */
@@ -1035,8 +1045,8 @@ function render() {
     <li><b>Area</b> is the register's Area Validated, in hectares (an Admin's correction in the SR Desk is used). An SR with no area adds 0 ha${noArea ? `: ${noArea.toLocaleString()} here` : ""}. The status tables show both. <b>SRs</b> / <b>Area (ha)</b> at the top picks what the pie and the Share column measure.</li>
     <li>Click a status (or a DARPO status in the outer ring) to open the <b>attachments</b> of those SRs, from the SR Desk's Attachments tab. Each missing document counts every SR that lacks it, so an SR lacking two documents is in both slices. An SR with nothing missing is <b>Complete</b> (every required document marked Present or N/A), <b>Partly marked</b>, or <b>not marked yet</b>.</li>
     <li>Click a missing document to sort its remarks into <b>categories</b>. They are the same categories as on the SR Desk dashboard (saved on this device only); reopen the SR Desk to see changes made here.</li>
-    <li><b>Commitment</b> marks the ${COMMIT.size.toLocaleString()} LHs committed for registration in ${esc(COMMIT_SRC)} (by Seq No, with the New Milestone quarter). <b>Commitment</b> / <b>Not commitment</b> at the top limits every pie to them; with <b>All LHs</b>, each kind's count, each status's tooltip and the SR lists still show which are committed. The same list is on the SR Desk Dashboard. Commitment LHs marked With ASP (not needing survey) are not in any survey batch tracker and are shown in the orange card note when viewing Commitment.</li>
-    <li><b>12k</b> limits every pie to the ${K12.size.toLocaleString()} LHs of ${esc(K12_SRC)} (by Seq No). LHs of the list with no batch tracker (SBA 4 (ADDITIONAL), most With ASP) are not in the SR Desk register's kinds of survey, so they do not show here.</li>
+    <li><b>Commitment</b> marks the ${COMMIT.size.toLocaleString()} LHs committed for registration in ${esc(COMMIT_SRC)} (by Seq No, with the New Milestone quarter). <b>Commitment</b> / <b>Not commitment</b> at the top limits every pie to them; with <b>All LHs</b>, each kind's count, each status's tooltip and the SR lists still show which are committed. The same list is on the SR Desk Dashboard. Commitment LHs with no survey batch tracker (With ASP, not needing survey) are counted too, with their accounting SURVEY tag as the kind of survey and <b>With ASP</b> as the survey status, so the whole list shows.</li>
+    <li><b>12k</b> limits every pie to the ${K12.size.toLocaleString()} LHs of ${esc(K12_SRC)} (by Seq No). LHs of the list with no batch tracker are counted too, with their accounting SURVEY tag as the kind of survey (SBA 4 (ADDITIONAL), WITH ASP); With ASP ones show under the <b>With ASP</b> survey status, SBA 4 (ADDITIONAL) ones under Not set (no survey whereabouts in the accounting yet).</li>
     <li>Read-only for SRs: nothing on this page is written to the SR Desk or the Sheet.</li></ul>`;
 }
 
