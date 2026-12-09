@@ -521,7 +521,9 @@ function readDesk() {
      to the status of survey so that the whole 5500+ will show in the dashboard. same with the 12k"): kept, with the accounting SURVEY tag
      (e.g. WITH ASP, SBA 4 (ADDITIONAL)) as their kind of survey. Other no-tracker SRs stay out, as in sr-desk.html. */
   const listed = reg => commitQ(reg.seq) !== undefined || in12k(reg.seq);
-  const list = s.register.filter(reg => reg.kind !== "No batch tracker" || listed(reg)).map(reg => {
+  // The SR Desk keeps those rows apart, in listedOut (its register holds tracker SRs only); both are read, each Seq No once.
+  const seen = new Set(), rows = s.register.concat(Array.isArray(s.listedOut) ? s.listedOut : []).filter(r => r && !seen.has(String(r.seq)) && seen.add(String(r.seq)));
+  const list = rows.filter(reg => reg.kind !== "No batch tracker" || listed(reg)).map(reg => {
     const q = queue[reg.seq], rec = recs[reg.seq];
     let d;
     if (q && q.data) d = Object.assign({}, q.data, { overrides: q.data.overrides || {} });
