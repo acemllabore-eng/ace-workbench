@@ -4912,7 +4912,7 @@ function openSR(seq) {
         <span class="ct-leg"><span class="ok">✓ same as title</span><span class="bad">✗ differs</span><span class="uns">? unsure</span><span class="unc-l">not confirmed</span></span>
         <span class="ct-bar-r">${moved ? `<button type="button" class="btn small" data-corder-reset>Original column order</button>` : ""}${nDone ? `<button type="button" class="btn small" data-cfolddone="done">Fold done columns (${nDone})</button>` : ""}${fold.size ? `<button type="button" class="btn small" data-cfolddone="all">Unfold all (${fold.size})</button>` : ""}<button type="button" class="btn small" data-cgo="-1">Before checking</button></span></div>
       ${docBar}
-      <div class="ct-wrap"><table class="ct"><thead>${head}</thead><tbody>${body}${soloHtml}${foot}</tbody></table></div>
+      <div class="ct-wrap"><table class="ct" data-tt="off"><thead>${head}</thead><tbody>${body}${soloHtml}${foot}</tbody></table></div>
       <div class="ct-hs" tabindex="-1" aria-hidden="true"><div></div></div></div>${cTray()}`; };
   /* TD tab (2026-12-08, user: "a separate tab for the TD table for cross checking and the details of fields"): every technical
      description side by side, line by line. The mother lot on the title, plan and boundary LDC; each sublot on the plan and its LDC.
@@ -5005,7 +5005,7 @@ function openSR(seq) {
       const rows = one("Tie point", x => x.pt, "tiept") + one("Tie line", x => x.tie, "tie") + Array.from({ length: nRows }, (_, i) => `<tr class="${i >= n ? "ct-add" : ""}"><th scope="row" class="ct-f">${i >= n ? "Add a line" : esc(lab(i))}</th>${S.srcs.map((_, k) => cell(k, i) + lineNe(k, i)).join("")}</tr>`).join("") + one("Area (m²)", x => x.area, "sqm");
       const cnt = P.map(p => p.length).filter(Boolean);
       return `<div class="ct-tdsec"><div class="cf-dh"><h4>${esc(S.name)}</h4><span class="sub">${n} line${n === 1 ? "" : "s"} · compared with the ${S.ref}${bad ? ` · <b class="ct-bad">${bad} differ</b>` : ""}${new Set(cnt).size > 1 ? ` · <b class="ct-bad">line counts differ (${P.map(p => p.length).join(" / ")})</b>` : ""}${neBad ? ` · <b class="ct-bad">${neBad} corner${neBad > 1 ? "s" : ""} off the LDC by more than ${NE_TOL} m</b>` : ""}</span></div>
-        <div class="ct-wrap2"><table class="ct ct-td"><thead><tr><th class="ct-f ct-corner" scope="col">Line</th>${S.srcs.map(x => `<th scope="col" class="ct-h">${esc(x.l)}</th><th scope="col" class="ct-h ct-neh" title="Northing and easting computed from the ${esc(x.l)}'s TD, compared with the LDC's corners">N, E <span class="sub">from the TD</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
+        <div class="ct-wrap2"><table class="ct ct-td" data-tt="off"><thead><tr><th class="ct-f ct-corner" scope="col">Line</th>${S.srcs.map(x => `<th scope="col" class="ct-h">${esc(x.l)}</th><th scope="col" class="ct-h ct-neh" title="Northing and easting computed from the ${esc(x.l)}'s TD, compared with the LDC's corners">N, E <span class="sub">from the TD</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
         <div class="ct-hs" tabindex="-1" aria-hidden="true"><div></div></div></div>`; };
     // Related fields: the other values that go with a TD, each across the documents that carry it.
     const rel = ["tiePt", "decl", "bearingGrid", "origSurvey", "geOrig"].map(k => { const f = FX_FIELDS[k], vs = V(k).filter(x => x.v && x.di !== "R"); if (!vs.length) return "";
@@ -5017,7 +5017,7 @@ function openSR(seq) {
     const typeBox = editable ? `<details class="ct-type"><summary>Paste a whole technical description (mother lot)</summary><p class="sub">One line per row: "1-2 N 70°26' W 161.57", or the E2C form "9 4530 123456". Saved when you leave the box; clear it to go back to the extracted value.</p>
       ${mother.map(x => `<label class="ct-in"><span class="sub">${esc(x.l)}</span><textarea class="fx-ta" rows="5" data-fx="${x.di}|td" data-json="${esc(x.td.json)}" aria-label="Technical description on the ${esc(x.l)}">${esc(x.td.v)}</textarea></label>`).join("")}</details>` : "";
     return `<div class="cf-card ct-card2"><div class="cf-dh"><h3>Technical descriptions</h3><span class="sub">Line by line across the documents: bearing to the minute, distance to 0.005 m${editable ? ". Click any value to type what the paper says; Enter saves, Esc cancels, an empty box goes back to the extracted value (an empty line removes it)" : ""}</span></div>
-      ${rel ? `<div class="ct-tdsec"><div class="cf-dh"><h4>Related fields</h4></div><div class="ct-wrap2"><table class="ct ct-td"><tbody>${rel}</tbody></table></div></div>` : ""}
+      ${rel ? `<div class="ct-tdsec"><div class="cf-dh"><h4>Related fields</h4></div><div class="ct-wrap2"><table class="ct ct-td" data-tt="off"><tbody>${rel}</tbody></table></div></div>` : ""}
       ${body}${typeBox}</div>`; };
   const cHtml = () => {
     const pre = !W.gate.open || ui.cPos[seq] === -1 || !cDocs.length, ix = pre ? -1 : W.current; ui.cPos[seq] = ix;

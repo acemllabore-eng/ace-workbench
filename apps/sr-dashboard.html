@@ -799,8 +799,8 @@ const ALL_KINDS = "All kinds", ALL_COLOR = "#f2762e"; // the consolidated panel;
    list row) focuses the support list and attachments; an attachment row narrows the support list and, for a missing document, opens its remark
    categories (catPanel, shared with the SR Desk dashboard). Hidden statuses are the same set as in the detailed pies. */
 const BOARD = "\u0000board"; // key in ui.att / ui.cat for the board's attachment pick
-const STAG = { "CONDUCTED INITIAL PULONG PULONG": "Pulong-pulong", "COMPLETED FIELDWORK": "Fieldwork done", "SR AT DARPO": "At DARPO", "SR RECEIVED BY RPMO": "RPMO received",
-  "SR TRANSMITTED TO LMS FOR IVAS": "To LMS (IVAS)", "SR TRANSMITTED TO CPMO FOR LRA APPROVAL": "To CPMO", "SR TRANSMITTED TO LRA FOR APPROVAL": "To LRA",
+const STAG = { "CONDUCTED INITIAL PULONG PULONG": "Pulong-pulong", "COMPLETED FIELDWORK": "Fieldwork done", "SR AT DARPO": "At DARPO", "SR RECEIVED BY RPMO": "At DARRO",
+  "SR TRANSMITTED TO LMS FOR IVAS": "To LMS (IVAS)", "SR TRANSMITTED TO CPMO FOR LRA APPROVAL": "To CPMO", "SR TRANSMITTED TO LRA FOR APPROVAL": "At LRA",
   "ASP FROM LMS RECEIVED BY RPMO": "ASP LMS › RPMO", "ASP FROM LMS RECEIVED BY CPMO": "ASP LMS › CPMO", "ASP FROM LRA RECEIVED BY CPMO": "ASP LRA › CPMO",
   "ASP FROM LRA RECEIVED BY RPMO": "ASP LRA › RPMO", "ASP FROM LMS RECEIVED BY PPMO": "ASP LMS › PPMO", "ASP FROM LRA RECEIVED BY PPMO": "ASP LRA › PPMO",
   "FOR REPLACEMENT": "For replacement", [OTHER]: "Other statuses" };
@@ -1131,28 +1131,35 @@ function catPanel(kind, i, label, srs, rm, rcats, d) {
   srs.forEach(s => { const t = rm[s.seq] || "", k = remKey(t); const o = distinct.get(k) || { text: t, srs: [] }; o.srs.push(s); distinct.set(k, o); });
   const cats = rcats[label] || {}, catNames = Object.keys(cats), catOf = {};
   catNames.forEach(c => cats[c].forEach(k => { catOf[k] = c; }));
-  const cs = catNames.map((c, j) => ({ key: c, status: c, name: c, color: PALETTE[j % PALETTE.length], n: cats[c].filter(k => distinct.has(k)).length,
-    srs: uniq(cats[c].filter(k => distinct.has(k)).map(k => distinct.get(k).srs)) })).filter(x => x.srs.length);
-  const inCat = uniq(cs.map(x => x.srs)).length, row = {}; cs.forEach(x => { row[x.key] = x.srs.length; });
+  const AREA = ui.metric === "area";
+  const cs = catNames.map((c, j) => { const list = uniq(cats[c].filter(k => distinct.has(k)).map(k => distinct.get(k).srs));
+    return { key: c, status: c, name: c, color: PALETTE[j % PALETTE.length], n: cats[c].filter(k => distinct.has(k)).length, srs: list, ha: haSum(list) }; }).filter(x => x.srs.length);
+  const totHa = haSum(srs), inCatSrs = uniq(cs.map(x => x.srs)), inCat = inCatSrs.length;
+  const inCatSet = new Set(inCatSrs.map(s => s.seq)), uncatHa = haSum(srs.filter(s => !inCatSet.has(s.seq)));
+  const row = {}; cs.forEach(x => { row[x.key] = AREA ? x.ha : x.srs.length; });
   const remList = [...distinct.entries()].filter(([k]) => !catOf[k]).sort((p, q) => q[1].srs.length - p[1].srs.length || p[1].text.localeCompare(q[1].text));
   let pc = ui.cat[kind]; if (pc && !cs.some(x => x.key === pc)) pc = ui.cat[kind] = null;
   const picked = pc ? cs.find(x => x.key === pc).srs : [];
-  d.innerHTML = `<div class="cat att-in"><div class="chart-head"><div><h3>Remark categories</h3><p class="read">${esc(label)} · ${srs.length} SR${srs.length === 1 ? "" : "s"}</p></div><button class="btn" id="kcx-${i}">Close</button></div>
-    ${cs.length ? `<div class="legend big" id="kcpl-${i}" aria-label="Show or hide a category"></div><div class="chart" id="kcp-${i}"></div><p class="read">${srs.length - inCat} of ${srs.length} SRs not in a category yet. Click a category to list its SRs.</p>`
+  d.innerHTML = `<div class="cat att-in"><div class="chart-head"><div><h3>Remark categories</h3><p class="read">${esc(label)} · ${srs.length} SR${srs.length === 1 ? "" : "s"} · ${fmtHa(totHa)} ha</p></div><button class="btn" id="kcx-${i}">Close</button></div>
+    ${cs.length ? `<div class="legend big" id="kcpl-${i}" aria-label="Show or hide a category"></div><div class="chart" id="kcp-${i}"></div><p class="read">${srs.length - inCat} of ${srs.length} SRs (${fmtHa(uncatHa)} of ${fmtHa(totHa)} ha) not in a category yet. Click a category to list its SRs.</p>`
       : `<div class="rem-empty">No categories yet for this document. Tick the remarks that mean the same thing, name the category, then press Combine. The pie starts with your first category.</div>`}
-    ${picked.length ? `<h3 style="margin-top:10px">${picked.length} SR${picked.length === 1 ? "" : "s"} in ${esc(pc)}</h3>${lhTable(picked, s => rm[s.seq] || "")}` : ""}
+    ${picked.length ? `<h3 style="margin-top:10px">${picked.length} SR${picked.length === 1 ? "" : "s"} · ${fmtHa(haSum(picked))} ha in ${esc(pc)}</h3>${lhTable(picked, s => rm[s.seq] || "")}` : ""}
     <div class="cat-edit">
       ${catNames.length ? `<div class="chips">${catNames.map((c, j) => `<span class="chip">${esc(c)} <b>${cats[c].length}</b><button data-uncat="${j}" title="Delete this category; its remarks go back to the list">Ungroup</button></span>`).join("")}</div>` : ""}
       <div class="cat-row"><input id="kq-${i}" type="search" placeholder="Search remarks" aria-label="Search remarks" autocomplete="off"><span class="cover" id="kqn-${i}">${remList.length} distinct remark${remList.length === 1 ? "" : "s"}</span></div>
-      <div class="cat-pick">${remList.length ? "" : `<div class="read" style="padding:8px">Every remark is in a category. Ungroup one to edit it.</div>`}${remList.map(([k, o], j) => `<label><input type="checkbox" data-j="${j}"><span>${esc(o.text || "(blank)")}</span><span class="cover">${o.srs.length}</span></label>`).join("")}</div>
+      <div class="cat-pick">${remList.length ? "" : `<div class="read" style="padding:8px">Every remark is in a category. Ungroup one to edit it.</div>`}${remList.map(([k, o], j) => `<label><input type="checkbox" data-j="${j}"><span>${esc(o.text || "(blank)")}</span><span class="cover">${o.srs.length} · ${fmtHa(haSum(o.srs))} ha</span></label>`).join("")}</div>
       <div class="cat-row"><input id="kn-${i}" list="kns-${i}" maxlength="60" placeholder="Category name, e.g. Not notarized" aria-label="Category name"><datalist id="kns-${i}">${catNames.map(c => `<option value="${esc(c)}">`).join("")}</datalist>
         <button class="btn primary" id="kadd-${i}">Combine</button></div>
       <p class="read" style="margin:0">Typing an existing name adds to it. Categories are saved on this device only, shared with the SR Desk dashboard.</p></div></div>`;
   $("kcx-" + i).onclick = () => { ui.att[kind] = null; delete ui.cat[kind]; render(); };
   const csVis = cs.length ? subKey($("kcpl-" + i), "cat:" + label + ":", cs) : cs, csOff = cs.length - csVis.length;
-  if (cs.length) pieChart($("kcp-" + i), row, null, { label: `Remark categories of ${label}`, spin: true, series: csVis, num: v => v.toLocaleString(), unit: "SRs", col: "Category",
-    center: csOff ? uniq(csVis.map(x => x.srs)).length : inCat, cw: csOff ? "in the shown categories" : "in a category", empty: SUB_EMPTY,
-    pick: csVis.some(x => x.key === pc) ? pc : null, tipFor: (o, p) => `<div class="t">${esc(label)}</div><div class="r"><span><i style="background:${o.s.color}"></i>${esc(o.s.name)}</span><b>${p}</b></div><div class="r"><span>SRs</span><b>${o.v}</b></div><div class="r"><span>Remarks</span><b>${o.s.n}</b></div>`,
+  const csVisSrs = csOff ? uniq(csVis.map(x => x.srs)) : inCatSrs;
+  if (cs.length) pieChart($("kcp-" + i), row, null, { label: `Remark categories of ${label}`, spin: true, series: csVis,
+    num: AREA ? fmtHa : v => v.toLocaleString(), unit: AREA ? "hectares" : "SRs", col: "Category",
+    both: { n: s => s.srs.length, ha: s => s.ha },
+    center: AREA ? fmtHa(haSum(csVisSrs)) : csVisSrs.length, cw: csOff ? "in the shown categories" : "in a category", empty: SUB_EMPTY,
+    pick: csVis.some(x => x.key === pc) ? pc : null,
+    tipFor: (o, p) => `<div class="t">${esc(label)}</div><div class="r"><span><i style="background:${o.s.color}"></i>${esc(o.s.name)}</span><b>${p}</b></div><div class="r"><span>SRs</span><b>${o.s.srs.length.toLocaleString()}</b></div><div class="r"><span>Area</span><b>${fmtHa(o.s.ha)} ha</b></div><div class="r"><span>Remarks</span><b>${o.s.n}</b></div>`,
     onPick: st => { ui.cat[kind] = ui.cat[kind] === st ? null : st; render(); } });
   d.querySelectorAll("[data-uncat]").forEach(b => b.onclick = () => { const r = loadRcats(), c = catNames[+b.dataset.uncat]; if (r[label]) { delete r[label][c]; if (!Object.keys(r[label]).length) delete r[label]; } saveRcats(r); render(); });
   const q = $("kq-" + i); q.oninput = () => { const words = q.value.toLowerCase().split(/\s+/).filter(Boolean), rows = [...d.querySelectorAll(".cat-pick label")];
