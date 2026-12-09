@@ -533,7 +533,7 @@ function readDesk() {
       decided: "", statusDate: sv && isIso(reg.statusDate) ? reg.statusDate : "", verifier: "", round: 1 }; }
     if (Object.prototype.hasOwnProperty.call(OLD_STATUS, d.status)) { const old = d.status; d.status = OLD_STATUS[old]; if (!d.survey) d.survey = old === "Endorsed" ? "SR RECEIVED BY RPMO" : AT_DARPO; }
     const ov = d.overrides || {}; // an Admin's field corrections in the SR Desk win over the register
-    return { seq: reg.seq, kind: reg.kind === "No batch tracker" ? String(reg.accTag || "").trim() || NO_TRACKER : reg.kind || "", darmo: ov.darmo ?? reg.darmo ?? "", marpo: ov.marpo ?? reg.marpo ?? "",
+    return { seq: reg.seq, outside: reg.kind === "No batch tracker", kind: reg.kind === "No batch tracker" ? String(reg.accTag || "").trim() || NO_TRACKER : reg.kind || "", darmo: ov.darmo ?? reg.darmo ?? "", marpo: ov.marpo ?? reg.marpo ?? "",
       status: d.status || "", survey: d.survey || (isWithAsp(reg.surveyStatus) || isWithAsp(reg.surveyWhere) ? WITH_ASP : ""), received: d.received || "", decided: d.decided || "", statusDate: d.statusDate || "",
       rpmoReceived: d.rpmoReceived || "", round: d.round || 1, area: toHa(ov.area ?? reg.area),
       // Attachment marks and notes, for the attachments pie (same places sr-desk.html reads them)
@@ -578,7 +578,11 @@ function sampleDesk() {
 
 /* ---------- Status keys ---------- */
 const HA = "\u0000ha"; // suffix of the area key next to each status's count
-const statusOf = s => s.survey || NOT_SET;
+/* Status rows (2026-12-10, user: "This LRA ASP ppmo join them to with Asp then separate the SBA 4 ADDITIONAL NAD REPLACEMENT"):
+   ASP FROM LRA RECEIVED BY PPMO counts as With ASP; a no-tracker LH with no survey status shows under its kind (SBA 4 (ADDITIONAL)),
+   not under Not set. With ASP, those kinds and Not set have fixed colours, so the survey statuses keep the 7 palette colours. */
+const ASP_PPMO = "ASP FROM LRA RECEIVED BY PPMO";
+const statusOf = s => s.survey === ASP_PPMO ? WITH_ASP : s.survey || (s.outside && s.kind && s.kind !== WITH_ASP ? s.kind : NOT_SET);
 /* ---------- Attachments (the SR Desk's "Attachments" tab) ----------
    Document lists: the same as CL[route].docGroups in sr-desk.html, and keyed the same way ("d<group>.<item>"); change both together.
    Marks: "present", "missing", "na"; notes: the verifier's remark on a document. */
@@ -748,15 +752,19 @@ const fmtHa = v => (Math.round(v * 100) / 100).toLocaleString(undefined, { minim
    Every kind's pie uses the same colours. */
 const PALETTE = ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#0ca30c", "#9085e9"], OTHER = "Other statuses", OTHER_COLOR = "#8b9bb8";
 const short = st => st.replace("CONDUCTED INITIAL PULONG PULONG", "INITIAL PULONG-PULONG").replace(" FOR LRA APPROVAL", "").replace(" FOR APPROVAL", "");
-const sortStatus = (a, b) => (a === WITH_ASP ? SURVEYS.length + 1 : SURVEYS.indexOf(a) + 1 || 99) - (b === WITH_ASP ? SURVEYS.length + 1 : SURVEYS.indexOf(b) + 1 || 99);
-const WITH_ASP_COLOR = "#1e3a8a"; // its own colour, outside PALETTE, so With ASP is always a slice of its own
+const stRank = st => SURVEYS.includes(st) ? SURVEYS.indexOf(st) : st === WITH_ASP ? 50 : st === NOT_SET ? 99 : 60;
+const sortStatus = (a, b) => stRank(a) - stRank(b) || a.localeCompare(b);
+const WITH_ASP_COLOR = "#1e3a8a", NOT_SET_COLOR = "#a8a29e", EXTRA_COLORS = ["#0f766e", "#9a3412", "#4d7c0f"]; // fixed, outside PALETTE
 let keyOf = st => st;
 function seriesFor(rawList) {
-  const all = [...new Set(rawList.map(statusOf))].sort(sortStatus), asp = all.includes(WITH_ASP), present = all.filter(st => st !== WITH_ASP);
+  const all = [...new Set(rawList.map(statusOf))].sort(sortStatus), present = all.filter(st => SURVEYS.includes(st)), fixed = all.filter(st => !SURVEYS.includes(st));
   const own = present.slice(0, present.length > 8 ? 7 : 8), rest = present.slice(own.length);
-  keyOf = st => st === WITH_ASP && asp ? st : own.includes(st) ? st : OTHER;
+  let x = 0; const fixedColor = st => st === WITH_ASP ? WITH_ASP_COLOR : st === NOT_SET ? NOT_SET_COLOR : EXTRA_COLORS[x++ % EXTRA_COLORS.length];
+  keyOf = st => fixed.includes(st) || own.includes(st) ? st : OTHER;
   return own.map((st, i) => ({ key: st, name: short(st), color: PALETTE[i] || OTHER_COLOR }))
-    .concat(asp ? [{ key: WITH_ASP, name: "With ASP", color: WITH_ASP_COLOR }] : []).concat(rest.length ? [{ key: OTHER, name: `${OTHER} (${rest.length})`, color: OTHER_COLOR, members: rest }] : []);
+    .concat(fixed.filter(st => st !== NOT_SET).map(st => ({ key: st, name: st === WITH_ASP ? "With ASP" : st, color: fixedColor(st) })))
+    .concat(rest.length ? [{ key: OTHER, name: `${OTHER} (${rest.length})`, color: OTHER_COLOR, members: rest }] : [])
+    .concat(fixed.includes(NOT_SET) ? [{ key: NOT_SET, name: NOT_SET, color: NOT_SET_COLOR }] : []);
 }
 /* Commitment for registration (2026-11-21, user: "add that commitment to SR Flow Dashboard"), as on the SR Desk Dashboard: the same list,
    written between the markers by SKILLS/scripts/sr_desk_commitment.py (pass both html files so the two pages keep the same list). */
