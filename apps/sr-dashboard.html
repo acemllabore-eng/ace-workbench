@@ -917,11 +917,13 @@ function renderBoard(raw, all, list, SER, AREA, kinds, colorOf, rcats) {
   $("flow").querySelectorAll(".fp").forEach(g => { g.onclick = () => pickSt(g.dataset.k); g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickSt(g.dataset.k); } }; });
 
   /* Status of survey (orange): every status in the scope; the dot shows / hides it (same as the pies' key), the name focuses it. */
+  // FOR REPLACEMENT is not listed here (2026-12-10, user: "dont show the for replacement in the chips" -> "status of survey"); its SRs stay in the totals and pies.
+  const NO_LIST_ROW = "FOR REPLACEMENT";
   const tot = vr.reduce((t, r) => t + val(r), 0) || 1;
   const dp = {}; scoped.filter(s => statusOf(s) === AT_DARPO).forEach(s => { const k = s.status || NOT_SET; (dp[k] = dp[k] || []).push(s); });
   const dOrder = ["Pending", "Ongoing Verification", "Compliance"], dKeys = Object.keys(dp).sort((a, b) => ((dOrder.indexOf(a) + 1) || 9) - ((dOrder.indexOf(b) + 1) || 9));
   $("stat").innerHTML = `<div class="chart-head"><div><h2>Status of survey</h2><p class="read">${esc(scopeName)} · dot shows or hides a status, name focuses it</p></div></div>
-    <div class="srows">${rows.map(r => { const off = hidden.has(r.x.key), on = sel && sel.st === r.x.key && !sel.sub;
+    <div class="srows">${rows.filter(r => r.x.key !== NO_LIST_ROW).map(r => { const off = hidden.has(r.x.key), on = sel && sel.st === r.x.key && !sel.sub;
       return `<div class="srow${off ? " off" : ""}${on ? " on" : ""}" title="${esc(r.x.members ? r.x.members.join(", ") : r.x.key)}"><button class="eye" data-h="${esc(r.x.key)}" aria-pressed="${!off}" aria-label="${off ? "Show" : "Hide"} ${esc(r.x.key)}"><i style="background:${r.x.color}"></i></button>
         <button class="nm" data-k="${esc(r.x.key)}" aria-pressed="${!!on}">${esc(stag(r.x.key))}</button><span class="v">${num(val(r))}<small>${AREA ? r.n.toLocaleString() + " SRs" : fmtHa(r.ha) + " ha"}</small></span>
         <span class="bar"><i style="width:${off ? 0 : (val(r) / tot * 100).toFixed(1)}%;background:${r.x.color}"></i></span></div>`; }).join("") || `<p class="empty">No SRs.</p>`}</div>
