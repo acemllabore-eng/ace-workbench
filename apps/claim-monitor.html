@@ -654,15 +654,26 @@ let toastT = 0;
 function toast(m) { const t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 4000); }
 function setForm(k, v) { F()[k] = v; save(); }
 function changed(resetPicks) { if (resetPicks) state.picks = []; save(); renderForm(); renderSummary(); renderList(); renderHist(); }
+function visibleCandidates(all) {
+  if (window.__awTableTools && window.__awTableTools.scan) window.__awTableTools.scan();
+  const rows = $("lhTbl").querySelectorAll("tbody tr[data-r]");
+  if (!rows.length) return all;
+  const shown = new Set();
+  rows.forEach(tr => { if (!tr.hidden) shown.add(+tr.dataset.r); });
+  return all.filter(x => shown.has(x.r));
+}
 function find() {
   const req = requestedHa();
   if (!F().darmo) return toast("Choose the DARMO first");
   if (!(req > 0)) return toast("Type the claim amount first");
   const t0 = performance.now();
-  state.picks = bestSubset(candidates(), req, F().mode);
+  const all = candidates(), pool = visibleCandidates(all);
+  state.picks = bestSubset(pool, req, F().mode);
   save(); changed(false);
-  if (!state.picks.length) toast(F().mode === "under" ? "No LH fits under the claim; try Closest to the claim" : "No unclaimed LH to pick");
-  else if (performance.now() - t0 > 1500) toast("Picked in " + ((performance.now() - t0) / 1000).toFixed(1) + " s");
+  if (!state.picks.length) {
+    if (!pool.length && all.length) toast("No shown LH matches the table filters");
+    else toast(F().mode === "under" ? "No LH fits under the claim; try Closest to the claim" : "No unclaimed LH to pick");
+  } else if (performance.now() - t0 > 1500) toast("Picked in " + ((performance.now() - t0) / 1000).toFixed(1) + " s");
 }
 function logClaim() {
   const f = F(), lhs = pickedRows();
