@@ -395,6 +395,27 @@ html.dg .hubmap svg{width:100%;min-width:640px;height:auto;display:block}
   html.dg .item[aria-current="page"]{background:none}
   html.dg .item[aria-current="page"]::before{height:2px;border-radius:0}
 }
+
+/* Design Motion UX polish (2026-12-11): 6-8% structural hairlines, 8px rhythm with 2x section proximity, 48-65ch prose, 60fps feedback. */
+@media screen{
+  html.dg{--line-soft:rgba(45,49,66,.08);--line-input:rgba(45,49,66,.30)}
+  html.dg[data-theme="dark"]{--line-soft:rgba(245,245,245,.08);--line-input:rgba(245,245,245,.28)}
+  @media (prefers-color-scheme:dark){html.dg:not([data-theme="light"]){--line-soft:rgba(245,245,245,.08);--line-input:rgba(245,245,245,.28)}}
+  html.dg .side{border-right-color:var(--line-soft)}
+  html.dg .bar{border-bottom-color:var(--line-soft)}
+  html.dg .sect{border-top-color:var(--line-soft);margin-top:32px;padding-top:16px}
+  html.dg .figs{border-top-color:var(--line-soft);border-bottom-color:var(--line-soft)}
+  html.dg .fig{border-left-color:var(--line-soft);padding:16px 20px}
+  html.dg .grid{gap:12px}
+  html.dg .card{border-color:var(--line-soft);padding:16px 20px}
+  html.dg .card p{max-width:48ch;line-height:1.5}
+  html.dg .waiting{max-width:72ch}
+  html.dg .search,html.dg .sign input{border-color:var(--line-input)}
+  html.dg :where(a,button,input,[tabindex]):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+  html.dg :where(.card,.item,.btn,.ibtn,.appsbtn,.who,.search){transition:background-color .14s cubic-bezier(.2,.7,.2,1),border-color .14s cubic-bezier(.2,.7,.2,1),color .14s cubic-bezier(.2,.7,.2,1),opacity .14s cubic-bezier(.2,.7,.2,1)}
+}
 </style>
 <script>/* Diagram look unless this device chose the classic one; set before the page draws. */
 try{ if(localStorage.getItem("aw.look") !== "classic") document.documentElement.classList.add("dg"); }catch(e){ document.documentElement.classList.add("dg"); }</script>
@@ -936,7 +957,13 @@ $("sGo").onclick = async () => {
   if(!okAddr(url)){ m.className = "msg bad"; m.textContent = "That is not a Google Apps Script web app address. It looks like https://script.google.com/macros/s/…/exec"; return; }
   m.className = "msg"; m.textContent = "Checking…"; $("sGo").disabled = true;
   try{
-    const j = await fetch(url + (url.includes("?") ? "&" : "?") + new URLSearchParams({ app:"desk", action:"me", key }), { redirect:"follow" }).then(r => r.json());
+    // Send key in POST body so it stays out of URLs; fall back to GET if the deployed script is an older version.
+    let j = null;
+    try{
+      j = await fetch(url, { method:"POST", redirect:"follow", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify({ method:"get", app:"desk", action:"me", key }) }).then(r => r.json());
+      if(j && j.ok && !j.me) j = null; // older backend treated POST as empty changes batch
+    }catch(e){ j = null; }
+    if(!j) j = await fetch(url + (url.includes("?") ? "&" : "?") + new URLSearchParams({ app:"desk", action:"me", key }), { redirect:"follow" }).then(r => r.json());
     if(!j.ok) throw new Error(j.error || "Refused");
     signin({ url, key, name: j.me.name, role: j.me.role });
     // SR Verification Desk accepts the same key at its own address, which the web app hands over here ("aw.sr").
@@ -946,7 +973,23 @@ $("sGo").onclick = async () => {
   }catch(e){ m.className = "msg bad"; m.textContent = /fetch|network/i.test(String(e)) ? "No connection to that address." : String(e.message || e); }
   finally{ $("sGo").disabled = false; }
 };
-$("sOut").onclick = () => { const s = signin() || {}; signin({ url: s.url || "", key: "" }); renderWho(); rolesChanged(); reloadFrames(); renderHomeHead(); $("sign").hidden = true; };
+const KEEP_PREFS = new Set(["aw.theme", "aw.look", "aw.fx", "aw.collapsed", "aw.signin"]);
+function wipeDeviceData(){
+  try{
+    const keys = [];
+    for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k && !KEEP_PREFS.has(k)) keys.push(k); }
+    keys.forEach(k => localStorage.removeItem(k));
+  }catch(e){}
+  try{ if(window.indexedDB && indexedDB.deleteDatabase) indexedDB.deleteDatabase("srdesk-scans"); }catch(e){}
+}
+$("sOut").onclick = () => {
+  const unsent = WAITS.reduce((sum, [, f]) => { try{ return sum + (f() || 0); }catch(e){ return sum; } }, 0);
+  if(unsent > 0 && !confirm(`You have ${unsent} unsent offline change${unsent > 1 ? "s" : ""} on this device. Signing out will erase all cached office data and scans from this browser. Continue?`)) return;
+  const s = signin() || {};
+  signin({ url: s.url || "", key: "" });
+  wipeDeviceData();
+  renderWho(); rolesChanged(); renderWaiting(); reloadFrames(); renderHomeHead(); $("sign").hidden = true;
+};
 document.addEventListener("keydown", e => { if(e.key === "Escape") $("sign").hidden = true; });
 // A sign-in made inside an app (its Settings) shows here too; the other apps pick it up when they next load.
 window.addEventListener("storage", e => { if(e.key === "aw.signin"){ renderWho(); rolesChanged(); renderHomeHead(); } });
