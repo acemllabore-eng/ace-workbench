@@ -868,6 +868,16 @@ details.cf-auto .checks { margin: 0 8px 8px; }
 }
 @media (min-width: 761px) { .lb-cam { display: none; } }
 @media print { .lb { display: none; } }
+/* Design Motion UX screen polish (2026-12-11): border reduction, 65ch prose, tabular figures, crisp focus, 60fps feedback. */
+@media screen {
+  html { font-variant-numeric: tabular-nums; }
+  table:not(.ct) th, table:not(.ct) td { border-left: 0; border-right: 0; }
+  .how, .hint, .guide p, .guide li { max-width: 65ch; line-height: 1.55; }
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  :where(button, .btn, .tab, .pill, .chip, .guide-nav a) { transition: background-color .14s cubic-bezier(.2,.7,.2,1), border-color .14s cubic-bezier(.2,.7,.2,1), color .14s cubic-bezier(.2,.7,.2,1); }
+}
 </style>
 <!--SRD-HOSTED-->
 <script>/* Office-only scan guide (2026-12-05, user: the rescanned SR 49299 / O-1332 documents "as a new model", with the boxes mapped in
@@ -2930,11 +2940,29 @@ try { practice = JSON.parse(localStorage.getItem(STORE + "-practice")); } catch 
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 /* Survey status (where the SR is) and, only at DARPO, the DARPO status (where the verification is). */
-const SURVEYS = ["CONDUCTED INITIAL PULONG PULONG", "COMPLETED FIELDWORK", "SR AT DARPO", "SR RECEIVED BY RPMO",
-  "SR TRANSMITTED TO LMS FOR IVAS", "SR TRANSMITTED TO CPMO FOR LRA APPROVAL", "SR TRANSMITTED TO LRA FOR APPROVAL",
-  "ASP FROM LMS RECEIVED BY RPMO", "ASP FROM LMS RECEIVED BY CPMO", "ASP FROM LRA RECEIVED BY CPMO", "ASP FROM LRA RECEIVED BY RPMO",
-  "ASP FROM LMS RECEIVED BY PPMO", "ASP FROM LRA RECEIVED BY PPMO", "FOR REPLACEMENT"];
-const AT_DARPO = "SR AT DARPO", AT_RPMO = "SR RECEIVED BY RPMO", NOT_SET = "Not set";
+const SURVEYS = ["CONDUCTED PULONG PULONG", "STARTED FIELDWORK", "COMPLETED FIELDWORK", "SR AT DARPO",
+  "SR RECEIVED BY DARRO", "SR RETURNED FROM DARRO TO DARPO",
+  "SR TRANSMITTED TO DENR FOR APPROVAL", "SR TRANSMITTED TO LRA FOR APPROVAL",
+  "SR RETURNED TO DARPO (DENR)", "SR RETURNED TO DARPO (LRA)",
+  "ASP FROM DENR RECEIVED BY DARRO", "ASP FROM LRA RECEIVED BY DARRO",
+  "ASP FROM DENR RECEIVED BY DARPO", "ASP FROM LRA RECEIVED BY DARPO", "FOR REPLACEMENT"];
+const LEGACY_SURVEY = {
+  "CONDUCTED INITIAL PULONG PULONG": "CONDUCTED PULONG PULONG",
+  "SR RECEIVED BY RPMO": "SR RECEIVED BY DARRO",
+  "SR TRANSMITTED TO LMS FOR IVAS": "SR TRANSMITTED TO DENR FOR APPROVAL",
+  "SR TRANSMITTED TO CPMO FOR LRA APPROVAL": "SR TRANSMITTED TO LRA FOR APPROVAL",
+  "SR RETURNED TO RPMO (DENR)": "SR RETURNED TO DARPO (DENR)",
+  "SR RETURNED TO RPMO (LRA)": "SR RETURNED TO DARPO (LRA)",
+  "SR RETURNED TO PPMO (DENR)": "SR RETURNED TO DARPO (DENR)",
+  "SR RETURNED TO PPMO (LRA)": "SR RETURNED TO DARPO (LRA)",
+  "ASP FROM LMS RECEIVED BY RPMO": "ASP FROM DENR RECEIVED BY DARRO",
+  "ASP FROM LMS RECEIVED BY CPMO": "ASP FROM DENR RECEIVED BY DARRO",
+  "ASP FROM LRA RECEIVED BY RPMO": "ASP FROM LRA RECEIVED BY DARRO",
+  "ASP FROM LRA RECEIVED BY CPMO": "ASP FROM LRA RECEIVED BY DARRO",
+  "ASP FROM LMS RECEIVED BY PPMO": "ASP FROM DENR RECEIVED BY DARPO",
+  "ASP FROM LRA RECEIVED BY PPMO": "ASP FROM LRA RECEIVED BY DARPO"
+};
+const AT_DARPO = "SR AT DARPO", AT_RPMO = "SR RECEIVED BY DARRO", NOT_SET = "Not set";
 const SUBS = ["Pending", "Ongoing Verification", "Compliance"];
 const STATUS_CLASS = { "Pending": "st-received", "Ongoing Verification": "st-inprog", "Compliance": "st-returned" };
 const STATUS_LABEL = { "Pending": "Pending", "Ongoing Verification": "Ongoing Verification", "Compliance": "Compliance" };
@@ -2945,23 +2973,26 @@ const EDITABLE = [["title", "Title No."], ["claimant", "LO/Claimant (name in tit
   ["team", "Team"], ["schedule", "Schedule of survey"], ["odc", "ODC status"]];
 // A tracker status such as "04 - SR AT DARPO" or "06-B - SR TRANSMITTED TO LRA FOR APPROVAL" as one of SURVEYS ("" when none fits).
 function mapSurvey(raw) {
-  const t = String(raw || "").replace(/^\s*\d+(-[A-Z])?\s*-\s*/i, "").replace(/\s+/g, " ").trim().toUpperCase();
+  let t = String(raw || "").replace(/^\s*\d+(-[A-Z])?\s*-\s*/i, "").replace(/\s+/g, " ").trim().toUpperCase();
   if (/PULONG/.test(t)) return SURVEYS[0];
+  if (LEGACY_SURVEY[t]) t = LEGACY_SURVEY[t];
   return SURVEYS.includes(t) ? t : "";
 }
 // The date the SR reached its survey status (web app version 7). The label says what the date is for each status.
-const DATE_LABEL = { "CONDUCTED INITIAL PULONG PULONG": "Date of pulong-pulong", "COMPLETED FIELDWORK": "Date fieldwork completed",
-  "SR AT DARPO": "Date received at DARPO", "SR RECEIVED BY RPMO": "Date received by RPMO", "SR TRANSMITTED TO LMS FOR IVAS": "Date transmitted to LMS",
-  "SR TRANSMITTED TO CPMO FOR LRA APPROVAL": "Date transmitted to CPMO", "SR TRANSMITTED TO LRA FOR APPROVAL": "Date transmitted to LRA",
-  "ASP FROM LMS RECEIVED BY RPMO": "Date ASP received by RPMO", "ASP FROM LMS RECEIVED BY CPMO": "Date ASP received by CPMO",
-  "ASP FROM LRA RECEIVED BY CPMO": "Date ASP received by CPMO", "ASP FROM LRA RECEIVED BY RPMO": "Date ASP received by RPMO",
-  "ASP FROM LMS RECEIVED BY PPMO": "Date ASP received by PPMO", "ASP FROM LRA RECEIVED BY PPMO": "Date ASP received by PPMO", "FOR REPLACEMENT": "Date marked for replacement" };
+const DATE_LABEL = { "CONDUCTED PULONG PULONG": "Date of pulong-pulong", "STARTED FIELDWORK": "Date fieldwork started", "COMPLETED FIELDWORK": "Date fieldwork completed",
+  "SR AT DARPO": "Date received at DARPO", "SR RECEIVED BY DARRO": "Date received by DARRO", "SR RETURNED FROM DARRO TO DARPO": "Date returned from DARRO",
+  "SR TRANSMITTED TO DENR FOR APPROVAL": "Date transmitted to DENR", "SR TRANSMITTED TO LRA FOR APPROVAL": "Date transmitted to LRA",
+  "SR RETURNED TO DARPO (DENR)": "Date returned from DENR", "SR RETURNED TO DARPO (LRA)": "Date returned from LRA",
+  "ASP FROM DENR RECEIVED BY DARRO": "Date ASP (DENR) received by DARRO", "ASP FROM LRA RECEIVED BY DARRO": "Date ASP (LRA) received by DARRO",
+  "ASP FROM DENR RECEIVED BY DARPO": "Date ASP (DENR) received by DARPO", "ASP FROM LRA RECEIVED BY DARPO": "Date ASP (LRA) received by DARPO",
+  "FOR REPLACEMENT": "Date marked for replacement" };
 // Records saved before version 7 kept these dates in "received" (at DARPO) and "rpmoReceived" (at RPMO).
 const statusDateOf = s => s.statusDate || (s.survey === AT_DARPO && isIso(s.received) ? s.received : s.survey === AT_RPMO ? s.rpmoReceived || "" : "");
 const surveyShort = s => s ? s.replace("CONDUCTED INITIAL ", "").replace(" FOR APPROVAL", "").replace(" FOR LRA APPROVAL", "") : NOT_SET;
 
 /* ---------- SR model: tracker row + saved record + this PC's unsynced change ---------- */
 function norm(d) { // version 1-3 names, from records or from changes saved on this PC before the upgrade
+  if (d.survey && LEGACY_SURVEY[d.survey]) d.survey = LEGACY_SURVEY[d.survey];
   if (Object.prototype.hasOwnProperty.call(OLD_STATUS, d.status)) { const old = d.status; d.status = OLD_STATUS[old]; if (!d.survey) d.survey = old === "Endorsed" ? AT_RPMO : AT_DARPO; }
   d.remarks = d.remarks || ""; d.status = d.status || ""; d.survey = d.survey || ""; d.overrides = d.overrides || {}; d.rpmoReceived = d.rpmoReceived || ""; d.vals = d.vals || {};
   d.statusDate = d.statusDate || (d.survey === AT_DARPO && isIso(d.received) ? d.received : d.survey === AT_RPMO ? d.rpmoReceived : "") || ""; // before version 7 these two dates were the only ones
@@ -5093,7 +5124,7 @@ function openSR(seq) {
     <div class="scrim" id="scrim"></div>
     <aside class="drawer ${ui.step === "check" || ui.step === "td" ? "wide" : ""}" role="dialog" aria-modal="true" aria-labelledby="dw-title">
       <header class="dw-head"><div style="min-width:0">
-          <div class="meta"><span class="mono">SeqNo ${esc(s.seq)}</span>${s.route ? `<span class="route">${s.route}</span>` : ""}<span class="pill st-survey ${s.survey ? "" : "st-unset"}" id="dw-survey-pill">${esc(s.survey || NOT_SET)}</span><span class="pill ${STATUS_CLASS[s.status] || ""}" id="dw-status" ${s.status ? "" : "hidden"}>${esc(STATUS_LABEL[s.status] || "")}</span>
+          <div class="meta"><span class="mono">SeqNo ${esc(s.seq)}</span>${s.lotTotal > 1 ? `<span class="pill">Lot ${s.lotIndex}/${s.lotTotal}</span>` : ""}${s.route ? `<span class="route">${s.route}</span>` : ""}<span class="pill st-survey ${s.survey ? "" : "st-unset"}" id="dw-survey-pill">${esc(s.survey || NOT_SET)}</span><span class="pill ${STATUS_CLASS[s.status] || ""}" id="dw-status" ${s.status ? "" : "hidden"}>${esc(STATUS_LABEL[s.status] || "")}</span>
             <span class="sub" id="dw-meta">${isOpen(s) ? (s.received ? `At DARPO since ${fmtDate(s.received)} · ${age(s)} days` : "At DARPO, date received not set") : ""}${s.round > 1 ? ` · Round ${s.round}` : ""}</span></div>
           <h2 id="dw-title">${esc(s.claimant)}</h2><div class="sub">Lot ${esc(s.lot)} · ${esc(s.title)}${c ? " · " + esc(c.name) : " · For approval by: not chosen"}</div></div>
         <button class="btn small" id="dw-close" aria-label="Close checklist">Close</button></header>
