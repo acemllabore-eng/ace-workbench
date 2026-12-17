@@ -393,13 +393,30 @@ function setSyncUI(cls, text) {
   $("syncTxt").textContent = text;
 }
 
-function addProblem(msg) {
+function addProblem(msg, kind) {
   if (!msg) return;
   if (!state.problems.some(p => p.msg === msg)) {
-    state.problems.unshift({ id: Date.now() + "-" + Math.random().toString(36).slice(2, 6), time: new Date().toISOString(), msg });
+    state.problems.unshift({ id: Date.now() + "-" + Math.random().toString(36).slice(2, 6), time: new Date().toISOString(), msg, kind: kind || "perm" });
     state.problems = state.problems.slice(0, 20);
     saveState();
   }
+}
+
+function clearTransientProblems(opts) {
+  const o = opts || {};
+  const before = state.problems.length;
+  state.problems = state.problems.filter(p => {
+    const m = String((p && p.msg) || "");
+    const k = (p && p.kind) || "";
+    if (o.sync && (k === "sync" || m.startsWith("Sync failed: "))) return false;
+    if (o.save && (k === "save" || m.startsWith("Save failed: "))) return false;
+    if (o.sources && o.sources.length) {
+      if (k.startsWith("read:") && o.sources.includes(k.slice(5))) return false;
+      if (o.sources.some(src => m.startsWith((SRC_LABEL[src] || src) + " read failed: "))) return false;
+    }
+    return true;
+  });
+  if (state.problems.length !== before) saveState();
 }
 
 async function syncAll(quiet) {
@@ -463,8 +480,10 @@ async function syncAll(quiet) {
         };
       });
     }
+    const okSources = Object.keys(res.sources || {}).filter(k => !(res.errors && res.errors[k]));
+    clearTransientProblems({ sync: true, save: state.outbox.length === 0, sources: okSources });
     if (res.errors && Object.keys(res.errors).length) {
-      Object.keys(res.errors).forEach(k => addProblem((SRC_LABEL[k] || k) + " read failed: " + res.errors[k]));
+      Object.keys(res.errors).forEach(k => addProblem((SRC_LABEL[k] || k) + " read failed: " + res.errors[k], "read:" + k));
     }
     state.lastSync = nowIso;
     saveData();
@@ -473,7 +492,7 @@ async function syncAll(quiet) {
     setSyncUI(res.read_error ? "err" : "on", "Synced " + clock(nowIso) + (state.me ? " · " + state.me.name : ""));
   } catch (e) {
     setSyncUI("err", "Sync error");
-    addProblem("Sync failed: " + e.message);
+    addProblem("Sync failed: " + e.message, "sync");
   } finally {
     busy = false;
     renderAll();
@@ -507,6 +526,7 @@ async function flushOutbox() {
     }
   });
   state.outbox = state.outbox.filter(o => !doneIds.has(o.tmp));
+  if (!state.outbox.length) clearTransientProblems({ save: true });
 
   // Merge updated rows immediately
   if (Array.isArray(res.updated)) {
@@ -551,7 +571,7 @@ function queueEdits(x, edits) {
       toast("Saved to Google Sheet");
     }).catch(err => {
       setSyncUI("err", "Save failed");
-      addProblem("Save failed: " + err.message);
+      addProblem("Save failed: " + err.message, "save");
       renderAll();
     });
   } else {
