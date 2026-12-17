@@ -6,7 +6,7 @@
    the page's orange accent (--cyan, kept under that name by the page) becomes burnt tangerine. */
 /* Light: html:root:not([data-theme="dark"]) to outrank the page's own light rule (:root:not([data-theme="dark"])). */
 @media screen{ html:root:not([data-theme="dark"]){
-  --bg:#f5f5f5; --surface:#ffffff; --surface-2:#ececec; --line:#dcdcde; --grid:#e6e6e8;
+  --bg:#f5f5f5; --surface:#ffffff; --surface-2:#ececec; --line:#dcdcde; --line-soft:rgba(45,49,66,.08); --line-input:rgba(45,49,66,.30); --grid:#e6e6e8;
   --fg:#2d3142; --muted:#4f5d75; --faint:#5a6580;
   --cyan:#bf4520; --in:#5e7a9b; --out:#c0643a; --endorse:#5f8a6e; --comply:#b8915a; --days:#6e6479;
   --good:#3d6b4f; --warn:#a87b1c; --crit:#a8443c;
@@ -16,7 +16,7 @@
   color-scheme:light;
 } }
 @media screen and (prefers-color-scheme: dark){ html:root:not([data-theme="light"]){
-  --bg:#2a2e3d; --surface:#313649; --surface-2:#393e53; --line:#444a60; --grid:#3a4054;
+  --bg:#2a2e3d; --surface:#313649; --surface-2:#393e53; --line:#444a60; --line-soft:rgba(245,245,245,.08); --line-input:rgba(245,245,245,.28); --grid:#3a4054;
   --fg:#f5f5f5; --muted:#bfc0c0; --faint:#949eb2;
   --cyan:#f08a59; --in:#82a0c0; --out:#e08a62; --endorse:#8fb59c; --comply:#d3ad7a; --days:#8d8298;
   --good:#8fc0a0; --warn:#d9b45a; --crit:#e0827a;
@@ -24,7 +24,7 @@
   --hi:rgba(245,245,245,.05); --hi-2:rgba(240,138,89,.12); --glow-a:transparent; --glow-b:transparent;
   color-scheme:dark; } }
 @media screen{ html:root[data-theme="dark"]{
-  --bg:#2a2e3d; --surface:#313649; --surface-2:#393e53; --line:#444a60; --grid:#3a4054;
+  --bg:#2a2e3d; --surface:#313649; --surface-2:#393e53; --line:#444a60; --line-soft:rgba(245,245,245,.08); --line-input:rgba(245,245,245,.28); --grid:#3a4054;
   --fg:#f5f5f5; --muted:#bfc0c0; --faint:#949eb2;
   --cyan:#f08a59; --in:#82a0c0; --out:#e08a62; --endorse:#8fb59c; --comply:#d3ad7a; --days:#8d8298;
   --good:#8fc0a0; --warn:#d9b45a; --crit:#e0827a;
@@ -59,3 +59,21 @@
 }
 ::selection{background:rgba(191,69,32,.18);color:inherit}
 *{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+
+/* Design Motion UX polish (2026-12-11): 6-8% structural borders, no corner chrome, 8px rhythm, no vertical table lines, 65ch notes. */
+@media screen{
+  html{font-variant-numeric:tabular-nums}
+  .panel,.card,.ktile,.fcard,#bdetail .cat{border-color:var(--line-soft)}
+  .panel::before,.panel::after{display:none}
+  .panel{padding:16px 24px}
+  .ktile{padding:12px 16px}
+  .filters select,.filters input{border-color:var(--line-input)}
+  table th,table td{border-left:0;border-right:0;border-bottom-color:var(--line-soft)}
+  table thead th{border-bottom-color:var(--line)}
+  .hero-note,.banner,.empty{max-width:65ch;line-height:1.5}
+  :where(a,button,input,select,[tabindex]):focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+  :where(.ktile,.fcard,.hero-chips button,.seg button){transition:background-color .12s cubic-bezier(.2,.7,.2,1),border-color .12s cubic-bezier(.2,.7,.2,1),transform .12s cubic-bezier(.2,.7,.2,1)}
+  .ktile:active,.fcard:active{transform:scale(.99)}
+}
