@@ -553,6 +553,9 @@ function readDesk() {
   /* Commitment and 12k LHs with no batch tracker (2026-12-10, user: "i want the 5500+ to show in the commitment dashboard. those With ASP add them
      to the status of survey so that the whole 5500+ will show in the dashboard. same with the 12k"): kept, with the accounting SURVEY tag
      (e.g. WITH ASP, SBA 4 (ADDITIONAL)) as their kind of survey. Other no-tracker SRs stay out, as in sr-desk.html. */
+  // Accounting SURVEY tag aliases (MASBATE!AS289, AS1527, AS1535, AS2078, AS2135 are owner-protected by Accounting)
+  const ACCT_TAG_ALIASES = { "SBA B4 ADDITIONAL": "SBA 4 (ADDITIONAL)" };
+  const normAccTag = v => { const t = String(v || "").replace(/\s+/g, " ").trim(); return ACCT_TAG_ALIASES[t.toUpperCase()] || t; };
   const listed = reg => commitQ(reg.seq) !== undefined || in12k(reg.seq);
   // The SR Desk keeps those rows apart, in listedOut (its register holds tracker SRs only); both are read, each Seq No once.
   const seen = new Set(), rows = s.register.concat(Array.isArray(s.listedOut) ? s.listedOut : []).filter(r => r && !seen.has(String(r.seq)) && seen.add(String(r.seq)));
@@ -566,7 +569,7 @@ function readDesk() {
       decided: "", statusDate: sv && isIso(reg.statusDate) ? reg.statusDate : "", verifier: "", round: 1 }; }
     if (Object.prototype.hasOwnProperty.call(OLD_STATUS, d.status)) { const old = d.status; d.status = OLD_STATUS[old]; if (!d.survey) d.survey = old === "Endorsed" ? "SR RECEIVED BY RPMO" : AT_DARPO; }
     const ov = d.overrides || {}; // an Admin's field corrections in the SR Desk win over the register
-    return { seq: reg.seq, outside: reg.kind === "No batch tracker", kind: reg.kind === "No batch tracker" ? String(reg.accTag || "").trim() || NO_TRACKER : reg.kind || "", darmo: ov.darmo ?? reg.darmo ?? "", marpo: ov.marpo ?? reg.marpo ?? "",
+    return { seq: reg.seq, outside: reg.kind === "No batch tracker", kind: reg.kind === "No batch tracker" ? normAccTag(reg.accTag) || NO_TRACKER : reg.kind || "", darmo: ov.darmo ?? reg.darmo ?? "", marpo: ov.marpo ?? reg.marpo ?? "",
       status: d.status || "", survey: d.survey || (isWithAsp(reg.surveyStatus) || isWithAsp(reg.surveyWhere) ? WITH_ASP : ""), received: d.received || "", decided: d.decided || "", statusDate: d.statusDate || "",
       rpmoReceived: d.rpmoReceived || "", round: d.round || 1, area: toHa(ov.area ?? reg.area),
       // Attachment marks and notes, for the attachments pie (same places sr-desk.html reads them)
