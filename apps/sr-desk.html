@@ -65,7 +65,37 @@ main .wrap { padding-block: var(--gap-l) 48px; display: grid; gap: var(--gap-l);
 .chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; cursor: pointer; display: inline-flex; gap: 8px; align-items: baseline; }
 .chip b { font-variant-numeric: tabular-nums; font-weight: 600; }
 .chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-bg); }
-.filters { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); gap: var(--gap-s) 12px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filters input[type="search"] { flex: 1 1 260px; min-width: 200px; border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius); padding: 7px 11px; font-size: 13px; }
+.filters select { flex: 0 1 auto; max-width: 220px; border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius); padding: 7px 10px; font-size: 13px; color: var(--fg); }
+.reg-tbl th { font-size: 11px; letter-spacing: .05em; padding: 9px 10px; }
+.reg-tbl td { padding: 9px 10px; font-size: 13px; vertical-align: top; }
+.reg-tbl .seq-cell { font-weight: 700; white-space: nowrap; }
+.reg-tbl .sv-text { font-size: 11.5px; letter-spacing: .02em; color: var(--muted); white-space: normal; max-width: 220px; line-height: 1.35; }
+.reg-tbl .area-cell { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.reg-tbl .st-pill { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 5px; white-space: nowrap; }
+.reg-tbl .st-pill.st-received { background: var(--warn-bg); color: var(--warn); }
+.reg-tbl .st-pill.st-inprog { background: var(--accent-bg); color: var(--accent); }
+.reg-tbl .st-pill.st-returned { background: var(--fail-bg); color: var(--fail); }
+.reg-tbl .st-pill.st-endorsed { background: var(--pass-bg); color: var(--pass); }
+/* v2-adapted LH row drawer details & paired Pass/Lacking checklist (2026-12-17) */
+.v2-g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.v2-g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 720px) { .v2-g2, .v2-g3 { grid-template-columns: 1fr; } }
+.v2-card { border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius); padding: 11px 13px; }
+.v2-card .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.v2-card .val { font-weight: 600; margin-top: 2px; }
+.v2-chk-list { display: grid; gap: 6px; margin-top: 8px; }
+.v2-chk-row { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); }
+.v2-chk-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.v2-chk-name { font-size: 13px; flex: 1 1 200px; min-width: 0; }
+.v2-chk-note { width: 100%; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 6px; padding: 5px 8px; font-size: 12.5px; }
+.v2-chk-row .seg button[aria-pressed="true"][data-v="present"] { background: var(--pass-bg); color: var(--pass); border-color: var(--pass); font-weight: 600; }
+.v2-chk-row .seg button[aria-pressed="true"][data-v="missing"] { background: var(--fail); color: var(--surface); border-color: var(--fail); font-weight: 600; }
+.v2-more-body { padding: 12px 14px 14px; border-top: 1px solid var(--line); display: grid; gap: 14px; }
+.v2-more-body .sect { margin: 0; }
+.v2-more-body .hdr-form { border: 1px solid var(--line); border-radius: var(--radius); }
+.v2-more-body .more .hdr-form { border: 0; border-top: 1px solid var(--line); border-radius: 0; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .table-scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
@@ -894,14 +924,10 @@ if (!/github\.io$/.test(location.hostname)) document.write('<script src="vendor/
     </div>
     <nav class="tabs" role="tablist" aria-label="Views">
       <button class="tab" role="tab" data-view="register" aria-selected="true">Register</button>
-      <button class="tab" role="tab" data-view="dashboard" aria-selected="false">Dashboard</button>
-      <button class="tab" role="tab" data-view="guide" aria-selected="false">Guide</button>
-      <button class="tab" role="tab" data-view="checklists" aria-selected="false">Checklists</button>
-      <button class="tab" role="tab" data-view="lacking" aria-selected="false">Lacking Documents</button>
-      <button class="tab" role="tab" data-view="transmittal" aria-selected="false">Transmittal</button>
-      <button class="tab" role="tab" data-view="award" aria-selected="false">Award Limit</button>
-      <button class="tab" role="tab" data-view="joint" aria-selected="false">Joint Cert</button>
       <button class="tab" role="tab" data-view="rurban" aria-selected="false">RURBAN Code</button>
+      <button class="tab" role="tab" data-view="outputs" aria-selected="false">Secured Outputs</button>
+      <button class="tab" role="tab" data-view="lacking" aria-selected="false">Lacking Letters</button>
+      <button class="tab" role="tab" data-view="transmittal" aria-selected="false">Transmittal</button>
       <button class="tab" role="tab" data-view="settings" aria-selected="false">Settings</button>
     </nav>
   </div>
@@ -2917,7 +2943,7 @@ let state = load();
 let netDown = false; // phone version: the last request could not reach the web app
 if (HOSTED) { state.cfg.url = HOSTED.url; state.queue = {}; }
 try { localStorage.setItem(STORE + "-probe", "1"); localStorage.removeItem(STORE + "-probe"); } catch (e) { storageOk = false; }
-let ui = { view: "register", status: "All", route: "All", verifier: "All", kind: "All", survey: "All", vstat: "All", q: "", open: null, limit: PAGE, editFields: false,
+let ui = { view: "register", status: "All", route: "All", verifier: "All", kind: "All", survey: "All", vstat: "All", darmo: "All", q: "", open: null, limit: PAGE, editFields: false,
   step: null, guide: true, guideRoute: "DENR", cPos: {}, cTab: {}, cSel: {}, cTblF: "all", cSolo: false, cFold: {}, cDoc: {}, cScroll: false, ctX: 0 };
 // cPos: where the Check walk is, per SR: -1 Before checking, 0.. a document, the number of documents = the summary (spec 2026-12-08).
 // The Full list and One at a time (training) views were removed on 2026-12-08 (user: one path); a saved choice of either is ignored.
@@ -3231,18 +3257,165 @@ function setView(v) {
 }
 document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => setView(t.dataset.view)));
 function render() {
-  if (!state.cfg.url || !state.cfg.key) { if (ui.view !== "checklists" && ui.view !== "guide" && ui.view !== "rurban") ui.view = "settings"; }
+  const ALLOWED_VIEWS = ["register", "rurban", "outputs", "lacking", "transmittal", "settings"];
+  if (!ALLOWED_VIEWS.includes(ui.view)) ui.view = "register";
+  if (!state.cfg.url || !state.cfg.key) { if (ui.view !== "rurban") ui.view = "settings"; }
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.view === ui.view)));
-  if (ui.view === "dashboard") renderDashboard();
-  else if (ui.view === "guide") renderGuide();
-  else if (ui.view === "checklists") renderChecklists();
-  else if (ui.view === "rurban") renderRurban();
+  if (ui.view === "rurban") renderRurban();
+  else if (ui.view === "outputs") renderSecuredOutputsV2();
   else if (ui.view === "transmittal") renderTransmittal();
-  else if (ui.view === "award") renderAward();
-  else if (ui.view === "joint") renderJoint();
-  else if (ui.view === "lacking") renderLacking();
+  else if (ui.view === "lacking") renderLackingLettersV2();
   else if (ui.view === "settings") renderSettings();
   else renderRegister();
+}
+
+/* ---------- v2-Adapted Secured Outputs & Lacking Letters (2026-12-17) ---------- */
+function renderSecuredOutputsV2() {
+  const all = [
+    ...trLog.map(t => ({ id: t.tr_id, kind: "TR", date: t.letter_date || t.printed_at,
+      detail: `${t.route || ""} · ${t.sr_count || (t.seqs ? String(t.seqs).split(",").filter(Boolean).length : 0)} SRs${t.total_area ? ` (${Number(t.total_area).toFixed(4)} ha)` : ""}`,
+      by: t.printed_by || "—", status: t.status || "Active", raw: t })),
+    ...outLog.map(o => ({ id: o.doc_id, kind: o.kind || "OUT", date: o.doc_date || o.printed_at,
+      detail: `Seq ${o.seq || "—"}${o.snapshot && o.snapshot.title ? " · " + o.snapshot.title : ""}`,
+      by: o.printed_by || "—", status: o.status || "Active", raw: o }))
+  ].sort((a, b) => String(b.raw.printed_at || b.date || "").localeCompare(String(a.raw.printed_at || a.date || "")));
+  const me = state.me || {}, canVoid = x => x.status !== "Voided" && (me.role === "admin" || x.by === me.name);
+  view.innerHTML = !all.length
+    ? `<div class="panel empty"><b>No secured outputs logged yet</b><p class="sub" style="margin-top:6px">Issue a Notice of Findings (NOF), Transmittal (TR), Award Limit (AL), or Joint Cert (JC) from any SR drawer.</p></div>`
+    : `<div class="panel table-scroll"><table class="reg-tbl">
+        <thead><tr><th>Control No.</th><th>Type</th><th>Date</th><th>Details</th><th>Printed By</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>${all.map(x => `<tr>
+          <td class="mono seq-cell">${esc(x.id)}</td>
+          <td><span class="route">${esc(x.kind)}</span></td>
+          <td class="mono sub">${esc(fmtDate(x.date) || "—")}</td>
+          <td>${esc(x.detail)}</td>
+          <td>${esc(x.by)}</td>
+          <td><span class="st-pill ${x.status === "Voided" ? "st-returned" : "st-endorsed"}">${esc(x.status)}</span></td>
+          <td style="white-space:nowrap;display:flex;gap:6px">
+            <button type="button" class="btn small" data-v2rep="${esc(x.id)}" data-v2k="${esc(x.kind)}">Reprint</button>
+            ${canVoid(x) ? `<button type="button" class="btn small link armed" data-v2void="${esc(x.id)}" data-v2k="${esc(x.kind)}">Void</button>` : ""}
+          </td>
+        </tr>`).join("")}</tbody></table></div>`;
+  view.querySelectorAll("[data-v2rep]").forEach(b => b.onclick = () => {
+    const item = all.find(x => x.id === b.dataset.v2rep); if (!item) return;
+    if (item.kind === "TR") outReprint(item.raw, r => trDoc([{ L: item.raw.letter || item.raw.snapshot, rec: r, mark: r.status === "Voided" ? OUT_MARKS.void : "" }], false)).then(renderSecuredOutputsV2);
+    else outReprint(item.raw, r => outDocOf(item.kind, r, r.status === "Voided" ? OUT_MARKS.void : "", false)).then(renderSecuredOutputsV2);
+  });
+  view.querySelectorAll("[data-v2void]").forEach(b => b.onclick = () => {
+    const item = all.find(x => x.id === b.dataset.v2void); if (!item) return;
+    outVoid(item.raw, `${item.kind} ${item.id}`, renderSecuredOutputsV2);
+  });
+}
+
+function renderLackingLettersV2() {
+  const list = allSRs();
+  const hasMissing = r => { const a = (r.ans || {})[r.route] || {}; return Object.keys(a).some(k => a[k] === "missing" || a[k] === "fail"); };
+  const lacking = list.filter(r => r.status === "Compliance" || hasMissing(r) || (r.remarks && r.remarks.trim().length > 0));
+  view.innerHTML = `
+    <div class="v2-card" style="margin-bottom:14px">
+      <h3 style="margin:0 0 10px;font-size:15px">Generate Lacking Documents Letter</h3>
+      <div class="v2-g3">
+        <div class="field"><label for="lt-type">Recipient Type</label>
+          <select id="lt-type">
+            <option value="GE">Geodetic Engineer (Plan Reprint / Findings)</option>
+            <option value="ROD">Register of Deeds (Certified Copy of Title)</option>
+            <option value="DARMO-PROFILE">DARMO Memo — CARP Survey Profile</option>
+            <option value="DARMO-SPA">DARMO Memo — SPA / Authorization</option>
+          </select>
+        </div>
+        <div class="field"><label for="lt-date">Letter Date</label>
+          <input id="lt-date" type="date" data-lkf="date" value="${esc(lkGet("date") || today())}">
+        </div>
+        <div class="field"><label for="lt-sign">Signatory</label>
+          <input id="lt-sign" type="text" data-lkf="sign" value="${esc(lkGet("sign"))}">
+        </div>
+      </div>
+      <details class="more" style="margin-top:10px"${ui.lkOpen ? " open" : ""} data-lkdet>
+        <summary>Signatory position, initials &amp; addressee</summary>
+        <div class="v2-more-body">
+          <div class="v2-g2" style="margin-bottom:0">
+            <div class="field"><label for="lt-pos">Position</label><input id="lt-pos" type="text" data-lkf="pos" value="${esc(lkGet("pos"))}"></div>
+            <div class="field"><label for="lt-init">Initials line</label><input id="lt-init" type="text" data-lkf="initials" value="${esc(lkGet("initials"))}"></div>
+          </div>
+          <div class="field"><label for="lt-to">Addressee block (optional override — leave blank to auto-fill per GE / DARMO / ROD)</label>
+            <textarea id="lt-to" rows="3" style="width:100%;font:inherit;color:inherit;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);padding:7px 10px" placeholder="NAME&#10;Position / Title&#10;Office &amp; Address"></textarea>
+          </div>
+        </div>
+      </details>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn" id="lt-prev">Preview Letter</button>
+        <button type="button" class="btn primary" id="lt-print">Print Letter for Selected SRs</button>
+      </div>
+    </div>
+    ${!lacking.length ? `<div class="panel empty"><b>No SRs marked Compliance or with lacking/remarks</b><p class="sub" style="margin-top:6px">Mark an SR as Compliance, mark a document Lacking, or add remarks in its drawer to include it here.</p></div>`
+      : `<div class="panel table-scroll"><table class="reg-tbl">
+          <thead><tr><th style="width:34px"><input type="checkbox" id="lt-all" checked aria-label="Select all"></th><th>Seq No.</th><th>Title No.</th><th>Lot No.</th><th>Municipality</th><th>Barangay</th><th>Verifier</th></tr></thead>
+          <tbody>${lacking.map(r => `<tr>
+            <td><input type="checkbox" class="lt-chk" value="${esc(r.seq)}" checked aria-label="Select SR ${esc(r.seq)}"></td>
+            <td class="mono seq-cell">${esc(r.seq)}</td>
+            <td class="mono">${esc(r.title || "—")}</td>
+            <td>${esc(r.lot || "—")}</td>
+            <td>${esc(r.darmo || r.mun || "—")}</td>
+            <td>${esc(r.brgy || "—")}</td>
+            <td>${r.verifier ? esc(r.verifier) : '<span class="sub">—</span>'}</td>
+          </tr>`).join("")}</tbody></table></div>`}`;
+  const chkAll = view.querySelector("#lt-all");
+  if (chkAll) chkAll.onchange = () => view.querySelectorAll(".lt-chk").forEach(c => { c.checked = chkAll.checked; });
+  const det = view.querySelector("[data-lkdet]");
+  if (det) det.ontoggle = () => { ui.lkOpen = det.open; };
+  view.querySelectorAll("[data-lkf]").forEach(t => t.onchange = () => { lkCfg[t.dataset.lkf] = t.value; lkSave(); toast("Letter details saved on this PC"); });
+  const buildSections = () => {
+    const picked = [...view.querySelectorAll(".lt-chk:checked")].map(c => lacking.find(r => String(r.seq) === String(c.value))).filter(Boolean);
+    if (!picked.length) { toast("Select at least one SR"); return null; }
+    const selKind = view.querySelector("#lt-type").value;
+    const to = view.querySelector("#lt-to").value.trim();
+    const dt = view.querySelector("#lt-date").value;
+    if (dt) lkCfg.date = dt;
+    const prevDarmoFor = lkCfg.darmoFor;
+    const kind = selKind === "GE" ? "ge" : selKind === "ROD" ? "rod" : "darmo";
+    if (kind === "darmo") lkCfg.darmoFor = selKind === "DARMO-SPA" ? "spa" : "profile";
+    const route = (picked.find(s => s.route) || {}).route || "LRA";
+    const groups = to ? [{ g: to, rows: picked }] : lkGroups(kind, picked);
+    const prevTo = kind === "rod" ? lkCfg.rodTo : (lkCfg[kind + "To"] && lkCfg[kind + "To"][to]);
+    if (to) {
+      if (kind === "rod") lkCfg.rodTo = to;
+      else { lkCfg[kind + "To"] = lkCfg[kind + "To"] || {}; lkCfg[kind + "To"][to] = to; }
+    }
+    try {
+      return groups.map(grp => lkLetter(kind, grp, route, ""));
+    } finally {
+      lkCfg.darmoFor = prevDarmoFor;
+      if (to) {
+        if (kind === "rod") { if (prevTo === undefined) delete lkCfg.rodTo; else lkCfg.rodTo = prevTo; }
+        else if (prevTo === undefined) delete lkCfg[kind + "To"][to]; else lkCfg[kind + "To"][to] = prevTo;
+      }
+      lkSave();
+    }
+  };
+  view.querySelector("#lt-prev").onclick = () => {
+    const secs = buildSections(); if (!secs || !secs.length) return;
+    outViewer(lkDoc(secs, true), `Lacking letter preview · ${secs.length} letter${secs.length === 1 ? "" : "s"}`, () => lkPrint(secs));
+    const p = document.querySelector('#tr-viewer [data-v="print"]'); if (p) p.textContent = "Print";
+  };
+  view.querySelector("#lt-print").onclick = () => {
+    const secs = buildSections(); if (!secs || !secs.length) return;
+    lkPrint(secs);
+  };
+}
+
+function alPrintOne(seq) {
+  const s = sr(seq); if (!s) return;
+  const P = alSnap(s, alData(s));
+  if (isPractice(seq)) { const w = outWin(); if (w) outWrite(w, alDoc([{ P, mark: OUT_MARKS.practice }], false)); return; }
+  outIssuePrint([{ change: { type: "output", client_id: outCid(), kind: "AL", seq: P.seq, snap: P }, build: r => ({ P, rec: r }) }],
+    list => alDoc(list, false), c => `Award Limit for SR ${c.seq}`);
+}
+function jcPrintOne(seq) {
+  const s = sr(seq); if (!s) return;
+  const P = jcSnap(s, jcData(s));
+  if (isPractice(seq)) { const w = outWin(); if (w) outWrite(w, jcDoc([{ P, mark: OUT_MARKS.practice }], false)); return; }
+  outIssuePrint([{ change: { type: "output", client_id: outCid(), kind: "JC", seq: P.seq, snap: P }, build: r => ({ P, rec: r }) }],
+    list => jcDoc(list, false), c => `Joint Certification for SR ${c.seq}`);
 }
 
 function renderRegister(opts = {}) {
@@ -3254,48 +3427,49 @@ function renderRegister(opts = {}) {
   const NO_VSTAT = "No verification status";
   const vstatOf = r => r.status || NO_VSTAT;
   const vstatCount = v => list.filter(r => vstatOf(r) === v).length;
-  const rows = list.filter(r => (ui.status !== "Attention" || !!r.conflict) && (ui.route === "All" || (r.route || "Unassigned") === ui.route) && (ui.kind === "All" || r.kind === ui.kind) &&
-      (ui.survey === "All" || (r.survey || NOT_SET) === ui.survey) &&
+  const locOf = r => String(r.darmo || r.mun || "").trim() || "Unspecified";
+  const locCounts = new Map();
+  list.forEach(r => { const k = locOf(r); locCounts.set(k, (locCounts.get(k) || 0) + 1); });
+  const locList = [...locCounts.keys()].sort((a, b) => a === "Unspecified" ? 1 : b === "Unspecified" ? -1 : a.localeCompare(b));
+  const rows = list.filter(r => (ui.status !== "Attention" || !!r.conflict) && (ui.kind === "All" || r.kind === ui.kind) &&
       (ui.vstat === "All" || vstatOf(r) === ui.vstat) &&
+      (ui.darmo === "All" || locOf(r) === ui.darmo) &&
       (ui.verifier === "All" || (ui.verifier === "Unassigned" ? !r.verifier : r.verifier === ui.verifier)) &&
-      (!q || [r.seq, r.lot, r.claimant, r.lo, r.darmo, r.mun, r.brgy, r.title, r.asp, r.team, r.kind, r.accTag, commitLabel(commitQ(r))].join(" ").toLowerCase().includes(q)))
+      (!q || [r.seq, r.lot, r.claimant, r.lo, r.darmo, r.mun, r.brgy, r.title, r.asp, r.team, r.kind, r.accTag, r.survey, commitLabel(commitQ(r))].join(" ").toLowerCase().includes(q)))
     .sort((a, b) => (isOpen(b) - isOpen(a)) || String(a.received || "9").localeCompare(String(b.received || "9")) || (Number(a.seq) - Number(b.seq)) || String(a.seq).localeCompare(String(b.seq)));
   const shown = rows.slice(0, ui.limit);
-  const filtered = q || ui.status === "Attention" || ui.kind !== "All" || ui.survey !== "All" || ui.vstat !== "All" || ui.route !== "All" || ui.verifier !== "All";
+  const filtered = q || ui.status === "Attention" || ui.kind !== "All" || ui.vstat !== "All" || ui.darmo !== "All" || ui.verifier !== "All";
   const html = `
     <div class="list-head">
       <span class="sub num">${ui.status === "Attention" ? "Needs attention: " : ""}${rows.length} of ${list.length} SRs${filtered ? ` · <button class="btn link" id="f-clear">Clear filters</button>` : ""}</span>
     </div>
     <div class="filters">
-      <div class="field"><label for="f-q">Search</label><input id="f-q" type="search" placeholder="SeqNo, title no., claimant, lot, DARMO, barangay" value="${esc(ui.q)}"></div>
-      <div class="field"><label for="f-kind">Kind of survey</label><select id="f-kind"><option value="All" ${ui.kind === "All" ? "selected" : ""}>All kinds (${list.length})</option>${kindsOf(list).map(k => `<option value="${esc(k)}" ${ui.kind === k ? "selected" : ""}>${esc(k)} (${kindCount(k)})</option>`).join("")}</select></div>
-      <div class="field"><label for="f-survey">Survey status</label><select id="f-survey"><option value="All" ${ui.survey === "All" ? "selected" : ""}>All survey statuses</option>${[...SURVEYS, NOT_SET].map(k => `<option value="${esc(k)}" ${ui.survey === k ? "selected" : ""}>${esc(k)} (${surveyCount(k)})</option>`).join("")}</select></div>
-      <div class="field"><label for="f-vstat">Verification</label><select id="f-vstat"><option value="All" ${ui.vstat === "All" ? "selected" : ""}>All verification statuses</option>${[...SUBS, NO_VSTAT].map(k => `<option value="${esc(k)}" ${ui.vstat === k ? "selected" : ""}>${esc(STATUS_LABEL[k] || k)} (${vstatCount(k)})</option>`).join("")}</select></div>
-      <div class="field"><label for="f-route">For approval by</label><select id="f-route">${["All", ...ROUTES, "Unassigned"].map(o => `<option ${ui.route === o ? "selected" : ""}>${o}</option>`).join("")}</select></div>
-      <div class="field"><label for="f-ver">Verifier</label><select id="f-ver">${["All", ...state.verifiers, "Unassigned"].map(o => `<option ${ui.verifier === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></div>
+      <input id="f-q" type="search" aria-label="Search register" placeholder="Search Seq No., Title, Landowner, Municipality, Lot, Remarks..." value="${esc(ui.q)}">
+      <select id="f-darmo" aria-label="Filter by DARMO or Municipality"><option value="All" ${ui.darmo === "All" ? "selected" : ""}>All DARMOs / Munis</option>${locList.map(k => `<option value="${esc(k)}" ${ui.darmo === k ? "selected" : ""}>${esc(k)} (${locCounts.get(k)})</option>`).join("")}</select>
+      <select id="f-vstat" aria-label="Filter by Status"><option value="All" ${ui.vstat === "All" ? "selected" : ""}>All statuses</option>${[...SUBS, NO_VSTAT].map(k => `<option value="${esc(k)}" ${ui.vstat === k ? "selected" : ""}>${esc(STATUS_LABEL[k] || k)} (${vstatCount(k)})</option>`).join("")}</select>
+      <select id="f-ver" aria-label="Filter by Verifier"><option value="All" ${ui.verifier === "All" ? "selected" : ""}>All verifiers</option>${[...state.verifiers, "Unassigned"].map(o => `<option value="${esc(o)}" ${ui.verifier === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>
+      <select id="f-kind" aria-label="Filter by Kind"><option value="All" ${ui.kind === "All" ? "selected" : ""}>All kinds</option>${kindsOf(list).map(k => `<option value="${esc(k)}" ${ui.kind === k ? "selected" : ""}>${esc(k)} (${kindCount(k)})</option>`).join("")}</select>
     </div>
     <div id="reg-results">
     <div class="panel table-scroll">
-      ${rows.length ? `<table>
-        <thead><tr><th>SeqNo</th><th>Kind</th><th>LO / Claimant</th><th>DARMO</th><th>For</th><th class="r">Area (has.)</th><th>Received</th><th>Verifier</th><th>Checklist</th><th>Status</th></tr></thead>
-        <tbody>${shown.map(r => { const t = tally(r), d = age(r);
+      ${rows.length ? `<table class="reg-tbl">
+        <thead><tr><th>Seq No.</th><th>Title / Lot</th><th>Landowner</th><th>Location</th><th class="r">Area</th><th>Route</th><th>Status</th><th>Verifier</th><th>Survey Status</th></tr></thead>
+        <tbody>${shown.map(r => {
+          const areaTxt = typeof r.area === "number" ? `${r.area.toFixed(4)} ha` : (r.area ? `${esc(r.area)} ha` : "—");
           return `<tr data-seq="${esc(r.seq)}" tabindex="0" aria-label="Open SR ${esc(r.seq)}">
-            <td class="mono">${esc(r.seq)}<div class="sub">${esc(r.title)}</div>${commitQ(r) !== undefined ? `<span class="pill commit">${esc(commitLabel(commitQ(r)))}</span>` : ""}</td>
-            <td>${r.kind === "No batch tracker" ? `<span class="sub">${esc(r.accTag || "—")}</span>` : esc(r.kind)}${r.flags ? ' <span class="badge-conflict" title="' + esc(r.flags.join("\n")) + '">Check</span>' : ""}<div class="sub">${esc(r.team || "")}</div></td>
-            <td class="who">${esc(r.claimant)}<div class="sub">Lot ${esc(r.lot)}</div></td>
-            <td>${esc(r.darmo)}<div class="sub">${esc(r.brgy)}</div></td>
-            <td>${r.route ? `<span class="route">${r.route}</span>` : '<span class="sub">Unassigned</span>'}</td>
-            <td class="r mono">${typeof r.area === "number" ? r.area.toFixed(4) : esc(r.area)}</td>
-            <td class="num">${fmtDate(r.received) || '<span class="sub">—</span>'}${d === null ? "" : `<div class="sub ${isOpen(r) && d > 14 ? "age-old" : ""}">${d} day${d === 1 ? "" : "s"}</div>`}</td>
-            <td>${r.verifier ? esc(r.verifier) : '<span class="sub">Unassigned</span>'}</td>
-            <td>${!t.total ? '<span class="sub">—</span>' : `<div class="prog"><div class="bar"><i class="p" style="width:${t.pass / t.total * 100}%"></i><i class="n" style="width:${t.na / t.total * 100}%"></i><i class="f" style="width:${t.fail / t.total * 100}%"></i></div>
-              <span class="sub num">${t.done}/${t.total}${t.fail ? ` · <b style="color:var(--fail)">${t.fail} finding${t.fail > 1 ? "s" : ""}</b>` : ""}</span></div>`}</td>
-            <td><div class="st-line"><span class="pill st-survey ${r.survey ? "" : "st-unset"}" title="${esc(r.survey ? r.survey : "Not set. Tracker: " + (r.surveyStatus || "blank"))}">${esc(surveyShort(r.survey))}</span>${r.status ? `<span class="pill ${STATUS_CLASS[r.status]}">${STATUS_LABEL[r.status]}</span>` : ""}</div>
-              ${r.round > 1 || Object.keys(r.overrides || {}).length ? `<div class="sub">${[r.round > 1 ? "Round " + r.round : "", Object.keys(r.overrides || {}).length ? "Fields edited" : ""].filter(Boolean).join(" · ")}</div>` : ""}${r.conflict ? '<div><span class="badge-conflict" style="margin-left:0">Needs attention</span></div>' : r.pending ? '<div><span class="badge-pending" style="margin-left:0">Not synced</span></div>' : ""}</td></tr>`; }).join("")}</tbody></table>`
+            <td class="mono seq-cell">${esc(r.seq)}</td>
+            <td><div class="mono">${esc(r.title || "—")}</div><div class="sub">${r.lot ? esc(r.lot) : "—"}</div></td>
+            <td class="who">${esc(r.claimant || "—")}</td>
+            <td><div>${esc(r.darmo || r.mun || "—")}</div><div class="sub">${esc(r.brgy || "")}</div></td>
+            <td class="r mono area-cell">${areaTxt}</td>
+            <td>${r.route ? `<span class="route">${r.route}</span>` : '<span class="sub">—</span>'}</td>
+            <td>${r.status ? `<span class="st-pill ${STATUS_CLASS[r.status] || ""}">${esc(STATUS_LABEL[r.status] || r.status)}</span>` : '<span class="sub">—</span>'}</td>
+            <td>${r.verifier ? esc(r.verifier) : '<span class="sub">—</span>'}</td>
+            <td><div class="sv-text">${esc(r.survey ? r.survey.toUpperCase() : "—")}</div></td></tr>`; }).join("")}</tbody></table>`
       : `<div class="empty">No SRs match these filters. Clear the search or pick another status.</div>`}
     </div>
     ${rows.length > shown.length ? `<div class="no-print" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn" id="more">Show ${Math.min(PAGE, rows.length - shown.length)} more</button><span class="sub num">${shown.length} of ${rows.length} shown. Search or filter to narrow the list.</span></div>` : ""}
-    <div class="foot-note"><span>Register read from the sheets ${fmtTime(state.registerBuilt || state.pulledAt)}, re-read every 15 minutes. Days are counted from the date received; red when an SR at DARPO is past 14 days. Where the columns come from: Guide › The register.</span></div>
+    <div class="foot-note"><span>Register read from the sheets ${fmtTime(state.registerBuilt || state.pulledAt)}, re-read every 15 minutes. Where the columns come from: Guide › The register.</span></div>
     </div>`;
   // While typing in Search, keep the filter row (and the box being typed in) and swap only the counts and the list.
   if (opts.keepFilters && view.querySelector(".filters") && view.querySelector("#reg-results")) {
@@ -3304,16 +3478,15 @@ function renderRegister(opts = {}) {
     view.querySelector("#reg-results").replaceWith(t.content.querySelector("#reg-results"));
   } else view.innerHTML = html;
   const fc = view.querySelector("#f-clear");
-  if (fc) fc.onclick = () => { ui.q = ""; ui.status = "All"; ui.kind = ui.survey = ui.vstat = ui.route = ui.verifier = "All"; ui.limit = PAGE; renderRegister(); };
+  if (fc) fc.onclick = () => { ui.q = ""; ui.status = "All"; ui.kind = ui.vstat = ui.darmo = ui.verifier = "All"; ui.limit = PAGE; renderRegister(); };
   const more = view.querySelector("#more");
   if (more) more.onclick = () => { ui.limit += PAGE; renderRegister(); };
   const setF = fn => e => { fn(e.target.value); ui.limit = PAGE; renderRegister(); };
+  view.querySelector("#f-darmo").onchange = setF(v => ui.darmo = v);
   view.querySelector("#f-kind").onchange = setF(v => ui.kind = v);
-  view.querySelector("#f-survey").onchange = setF(v => ui.survey = v);
   view.querySelector("#f-vstat").onchange = setF(v => ui.vstat = v);
   const qi = view.querySelector("#f-q");
   qi.oninput = () => { ui.q = qi.value; ui.limit = PAGE; renderRegister({ keepFilters: true }); };
-  view.querySelector("#f-route").onchange = setF(v => ui.route = v);
   view.querySelector("#f-ver").onchange = setF(v => ui.verifier = v);
   view.querySelectorAll("tbody tr").forEach(tr => { tr.onclick = () => openSR(tr.dataset.seq); tr.onkeydown = e => { if (e.key === "Enter") openSR(tr.dataset.seq); }; });
 }
@@ -3517,7 +3690,7 @@ function trLetterSnap(L, rec, mark) { // one letter, as printed; rec = its Sheet
   <p>Please acknowledge receipt hereof.</p><p>Very truly yours,</p>
   <p class="sg"><b>${esc(trGet("sign"))}</b>${lines(trGet("pos")).map(x => "<br>" + x).join("")}</p>
   ${trGet("auth") ? `<p class="au">${esc(trGet("authLine"))}</p><p class="sg2"><b>${esc(trGet("sign2"))}</b>${lines(trGet("pos2")).map(x => "<br>" + x).join("")}</p>` : ""}
-  <p class="ft">${lines(trGet("foot")).join("<br>")}</p>${outStamp(rec)}</section>`; }
+  ${(() => { const vs = [...new Set((L.rows || []).map(x => String((sr(x.seq) || {}).verifier || "").trim()).filter(Boolean))]; const fl = lkBuildInitials(trGet("sign"), trGet("foot"), (state.me && state.me.name) || vs[0] || ""); return `<p class="ft">${lines(fl).join("<br>")}</p>`; })()}${outStamp(rec)}</section>`; }
 const fmtLong = iso => { if (!isIso(iso)) return iso; return new Date(iso + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }); };
 const TR_CSS = `@page { size: A4; margin: 14mm 18mm; } body { margin: 0; font: 12pt Arial, Helvetica, sans-serif; color: #000; background: #fff; }
 .letter { max-width: 180mm; margin: 0 auto; page-break-after: always; } .letter:last-child { page-break-after: auto; }
@@ -4211,10 +4384,30 @@ function lkGroups(kind, list) { const K = LK_KINDS.find(k => k.id === kind), m =
 const lkPlace = s => [s.mun || s.darmo, s.brgy].filter(Boolean).join(" / ");
 const lkHead = () => `<header><div class="ll"><img src="${TR_LOGOS.dar}" alt="DAR"><img src="${TR_LOGOS.bp}" alt="Bagong Pilipinas"></div><div class="hd"><div class="rp">REPUBLIC OF THE PHILIPPINES</div><div class="dp">DEPARTMENT OF AGRARIAN REFORM</div><div class="tg">Tunay na Pagbabago sa Repormang Agraryo</div></div><div class="rl"><img src="${TR_LOGOS.split}" alt="SPLIT"><img src="${TR_LOGOS.iso}" alt="ISO 9001:2015 certified"></div></header>`;
 const lkRouteName = R => R === "LRA" ? "the Land Registration Authority (LRA)" : R === "DENR" ? "the DENR" : esc(R);
+const lkInitialsOf = (name, lower) => {
+  const toks = String(name || "").replace(/\b(ENGR|ATTY|DR|MR|MS|MRS|HON|OIC|JR|SR|II|III|IV)\.?\b/gi, "").trim().split(/[\s-]+/).filter(t => /[A-Za-zÑñ]/.test(t));
+  const out = toks.map(t => t[0]).join("");
+  return lower ? out.toLowerCase() : out.toUpperCase();
+};
+const LK_DEFAULT_CHAIN = { parpo: "EFT", carpo: "ACC", chief: "AML" }; // PARPO / CARPO / Chief of Survey default initials chain
+const lkBuildInitials = (signatory, rawInit, staffName) => {
+  const sigClean = /NAME OF/i.test(String(signatory || "")) ? "" : signatory;
+  const pInit = lkInitialsOf(sigClean, false) || LK_DEFAULT_CHAIN.parpo;
+  const uInit = lkInitialsOf(staffName, true);
+  const chain = [pInit, LK_DEFAULT_CHAIN.carpo, LK_DEFAULT_CHAIN.chief, uInit].filter(Boolean).join("/");
+  const raw = String(rawInit || "").trim();
+  if (!raw || /INITIALS\/of\/the\/staff/i.test(raw)) return raw ? raw.replace(/INITIALS\/of\/the\/staff/ig, chain) : chain;
+  if (uInit && !raw.toLowerCase().endsWith("/" + uInit) && raw.toLowerCase() !== uInit) return `${raw}/${uInit}`;
+  return raw;
+};
 function lkLetter(kind, grp, R, dk) {
   const lines = t => esc(t).split("\n"), to = lines(lkTo(kind, grp.g)), d = lkGet("date") || today(), n = grp.rows.length;
   const sign =`<p class="sg"><b>${esc(lkGet("sign"))}</b>${lines(lkGet("pos")).map(x => "<br>" + x).join("")}</p>`;
-  const foot = `<p class="ft">${lines(lkGet("initials")).join("<br>")}</p>`, words = `${trWords(n)} (${n})`;
+  const vers = [...new Set((grp.rows || []).map(s => String(s.verifier || "").trim()).filter(Boolean))];
+  const verContact = vers.length ? `<p>For any concern or clarification regarding the findings or corrections, you may coordinate with ${vers.length === 1 ? "Survey Verifier" : "Survey Verifiers"} <b>${esc(vers.join(", "))}</b> of this Office.</p>` : "";
+  const staffName = (state.me && state.me.name) || vers[0] || "";
+  const initLine = lkBuildInitials(lkGet("sign"), lkGet("initials"), staffName);
+  const foot = `<p class="ft">${lines(initLine).join("<br>")}</p>`, words = `${trWords(n)} (${n})`;
   const addr = `<p class="dt">${esc(fmtLong(d))}</p><p class="to"><b>${to[0] || ""}</b>${to.slice(1).map(x => "<br>" + x).join("")}</p><p>${kind === "rod" ? "Sir:" : "Sir/Madam:"}</p>`;
   if (kind === "ge") return `<section class="letter">${lkHead()}${addr}
   <p>This refers to the Survey Return${n === 1 ? "" : "s"} of the herein-described landholding${n === 1 ? "" : "s"} under the SPLIT Project, now under verification at this Office prior to submission for approval at ${lkRouteName(R)}.</p>
@@ -4223,11 +4416,13 @@ function lkLetter(kind, grp, R, dk) {
   <tbody>${grp.rows.map((s, i) => `<tr><td class="c">${i + 1}</td><td class="c">${esc(s.seq)}</td><td class="c">${esc(s.title)}</td><td class="c">${esc(s.lot)}</td><td>${esc(lkPlace(s))}</td></tr>`).join("")}</tbody></table>
   <p>The plan${n === 1 ? "" : "s"}, marked with the findings, ${n === 1 ? "is" : "are"} attached herewith for your reference.</p>
   <p>In this regard, may we request your good office to correct and reprint the said plan${n === 1 ? "" : "s"} and submit the same to this Office at the soonest possible time, so that the Survey Return${n === 1 ? "" : "s"} may be forwarded for approval.</p>
+  ${verContact}
   <p>Thank you and we look forward to your usual cooperation.</p><p>Very truly yours,</p>${sign}${foot}</section>`;
   if (kind === "rod") return `<section class="letter">${lkHead()}${addr}
   <p>In connection with the implementation of the Support to Parcelization of Lands for Individual Titling (SPLIT) Project, may we respectfully request from your good office the Certified True Copy of the following ${words} title${n === 1 ? "" : "s"}, needed to complete the Survey Return${n === 1 ? "" : "s"} for approval at ${lkRouteName(R)}, to wit:</p>
   <table><thead><tr><th></th><th>Title No.</th><th>Registered owner / LO</th><th>Lot No.</th><th>Municipality / Barangay</th></tr></thead>
   <tbody>${grp.rows.map((s, i) => `<tr><td class="c">${i + 1}</td><td class="c">${esc(s.title)}</td><td>${esc(s.claimant)}</td><td class="c">${esc(s.lot)}</td><td>${esc(lkPlace(s))}</td></tr>`).join("")}</tbody></table>
+  ${verContact}
   <p>Your favorable action on this request is highly appreciated.</p><p>Very truly yours,</p>${sign}${foot}</section>`;
   // Memo for (2026-12-07, user: "add an option for profile then another for SPA/Authorization for the ARBs did not sign to the
   // profile and represented by other people"): lkCfg.darmoFor, "profile" (default) or "spa", kept on this PC.
@@ -4246,6 +4441,7 @@ function lkLetter(kind, grp, R, dk) {
   <table><thead><tr><th></th><th>Seq. No.</th><th>Title No.</th><th>LO / Claimant</th><th>Lot No.</th><th>Barangay</th></tr></thead>
   <tbody>${grp.rows.map((s, i) => `<tr><td class="c">${i + 1}</td><td class="c">${esc(s.seq)}</td><td class="c">${esc(s.title)}</td><td>${esc(s.claimant)}</td><td class="c">${esc(s.lot)}</td><td>${esc(s.brgy || "")}</td></tr>`).join("")}</tbody></table>
   ${ask}
+  ${verContact}
   <p>For your immediate compliance.</p>${foot}</section>`; }
 const LK_CSS = ` .memo h1 { font: 700 14pt Arial, sans-serif; text-align: center; margin: 4px 0 16px; letter-spacing: .04em; } .mm { display: grid; grid-template-columns: 90px 18px 1fr; row-gap: 8px; margin-bottom: 10px; } .memo hr { border: 0; border-top: 1.5px solid #000; margin: 4px 0 16px; } .letter td { vertical-align: top; }`;
 const lkDoc = (sections, prev) => `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Lacking documents letters</title><style>${TR_CSS}${LK_CSS}${prev ? " body { background: #e9ece8; padding: 12px 0; } .letter { background: #fff; padding: 14mm 16mm; margin: 0 auto 12px; box-shadow: 0 1px 4px rgba(0,0,0,.25); }" : ""}</style></head><body>${sections.join("")}</body></html>`;
@@ -5069,7 +5265,7 @@ function openSR(seq) {
         <div class="cf-go"><span class="sub">The notice is written from the findings and their notes.</span>${open.length ? `<button type="button" class="btn primary" data-cgo="${open[0][1]}">Go to ${esc(open[0][0].short)}</button>` : `<button type="button" class="btn primary" data-cnotice>Go to the Notice</button>`}</div></div>${cTray()}`;
     }
     const D = cDocs[ix], WD = W.docs[ix], v = a[D.dk], dEd = !disA, cEd = !dis;
-    const pres = `<div class="cf-part"><span class="cf-pn">1</span><div><div class="cf-q">Is it in the envelope?</div><div class="cf-seg" role="group" aria-label="Is the ${esc(D.t)} in the envelope" data-row="${D.dk}">${[["present", "In the envelope"], ["missing", "Missing"], ["na", D.asNeeded ? "Not needed" : "N/A"]]
+    const pres = `<div class="cf-part"><span class="cf-pn">1</span><div><div class="cf-q">Is it in the envelope?</div><div class="cf-seg" role="group" aria-label="Is the ${esc(D.t)} in the envelope" data-row="${D.dk}">${[["present", "Pass (In envelope)"], ["missing", "Lacking (Missing)"], ["na", D.asNeeded ? "Not needed" : "N/A"]]
       .map(([x, l]) => `<button type="button" class="${x}" data-cpres="${x}" aria-pressed="${v === x}" ${dEd ? "" : "disabled"}>${l}</button>`).join("")}</div></div></div>`;
     let body = "";
     if (v === "missing") body = `<div class="cf-miss"><p><b>Added to the findings.</b>${D.d ? ` Its ${cJs(D).length} check${cJs(D).length > 1 ? "s are" : " is"} skipped.` : ""}</p><input ${disA} data-note="${D.dk}" value="${esc(nt[D.dk] || "")}" placeholder="What to submit (required for the notice)" aria-label="Note for the missing ${esc(D.t)}"></div>`;
@@ -5138,43 +5334,69 @@ function openSR(seq) {
         ${s.flags ? `<div class="banner"><div><b>Check the trackers:</b> ${s.flags.map(esc).join(". ")}.</div></div>` : ""}
         ${srPayloadSize(s) > 38000 ? `<div class="banner err"><div><b>Near the 45,000-character Sheet limit (${srPayloadSize(s).toLocaleString()} chars).</b> Trim long notes or extra boxes before syncing so the Sheet accepts the save.</div></div>` : ""}
         <div class="pane" data-pane="details" ${hid("details")}>
-        <section class="sect"><h3>Where the SR is</h3>
-          <p class="hint">The survey status says which office holds the SR. Its date is the day that happened, not the day you type it.</p>
-          <div class="assign" style="margin-top:0">
-            <div class="field" style="min-width:min(100%,320px)"><label for="dw-survey">Survey status</label><select id="dw-survey" ${canEdit(s) ? "" : "disabled"}>${s.survey ? "" : `<option value="" selected>Not set (tracker: ${esc(s.surveyStatus || "blank")})</option>`}${SURVEYS.map(v => `<option ${s.survey === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></div>
-            ${s.survey ? `<div class="field"><label for="dw-sdate">${esc(DATE_LABEL[s.survey] || "Date of this status")}</label><input type="date" id="dw-sdate" value="${esc(statusDateOf(s))}" ${canEdit(s) ? "" : "disabled"}></div>` : ""}
-            ${isOpen(s) ? `<div class="field"><label for="dw-sub">DARPO status</label><select id="dw-sub" ${canEdit(s) ? "" : "disabled"}>${SUBS.map(v => `<option ${s.status === v ? "selected" : ""}>${v}</option>`).join("")}</select></div>` : ""}
+        <div class="v2-g2">
+          <div class="v2-card">
+            <div class="lbl">Landowner</div><div class="val">${esc(s.claimant || "—")}</div>
+            <div class="lbl" style="margin-top:8px">Title / Lot</div><div class="mono" style="margin-top:2px">${esc(s.title || "—")} · Lot ${esc(s.lot || "—")}</div>
           </div>
-          ${s.survey && !statusDateOf(s) ? `<p class="readonly-note" style="color:var(--warn)">Enter the ${esc((DATE_LABEL[s.survey] || "Date of this status").replace(/^D/, "d"))}: the day it happened, not today unless it happened today.</p>` : ""}
-          ${trackerLine(s)}
-          ${!isOpen(s) ? `<p class="readonly-note">The checklist is used while the survey status is ${AT_DARPO}.</p>` : s.status === "Compliance" ? `<p class="readonly-note">Returned to DARMO for compliance. Press "Compliance submitted by DARMO" when the SR comes back.</p>` : ""}
-        </section>
-        <section class="sect"><h3>Who checks it, and for whom</h3>
-          <p class="hint">One verifier holds an SR: whoever edited it last is filled in by itself. If the verifier is not around and the SR must be worked today, another verifier can <b>Take over</b>. "For approval by" decides which checklist opens.</p>
-          <div class="assign" style="margin-top:0">
-            <div class="field"><label for="dw-ver">Verifier</label><select id="dw-ver" ${canEdit(s) ? "" : "disabled"}><option value="">Unassigned</option>${verOpts.map(v => `<option ${s.verifier === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></div>
-            ${canTakeOver(s) ? `<button class="btn" id="dw-take" title="Move SR ${esc(s.seq)} from ${esc(s.verifier)} to you">Take over from ${esc(s.verifier)}</button>` : ""}
-            <div class="field"><label for="dw-route">For approval by</label><select id="dw-route" ${canEdit(s) ? "" : "disabled"}><option value="" ${s.route ? "" : "selected"}>Unassigned</option>${ROUTES.map(r => `<option ${s.route === r ? "selected" : ""}>${r}</option>`).join("")}</select></div>
-            ${s.status === "Compliance" && canEdit(s) ? `<button class="btn" id="dw-resub">Compliance submitted by DARMO</button>` : ""}
+          <div class="v2-card">
+            <div class="lbl">Location &amp; Area</div><div class="val">${esc([s.darmo || s.mun, s.brgy].filter(Boolean).join(", ") || "—")}</div>
+            <div class="mono" style="margin-top:6px">${area ? `${esc(area)} ha` : "—"} · ${esc(s.kind === "No batch tracker" ? (s.accTag || "Unbatched") : s.kind)}${s.team ? " · " + esc(s.team) : ""}</div>
           </div>
-          <div id="dw-takes">${takeHtml(s)}</div>
-        </section>
-        <section class="sect"><h3>Remarks</h3>
-          <p class="hint">Anything the unit should know about this SR: what is still missing, who has the envelope, what was agreed. Saved to the Sheet with the SR; anyone can read it.</p>
+        </div>
+        <div class="v2-g2">
+          <div class="field"><label for="dw-survey">Survey Status</label><select id="dw-survey" ${canEdit(s) ? "" : "disabled"}>${s.survey ? "" : `<option value="" selected>Not set (tracker: ${esc(s.surveyStatus || "blank")})</option>`}${SURVEYS.map(v => `<option ${s.survey === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></div>
+          ${isOpen(s) ? `<div class="field"><label for="dw-sub">DARPO Verification Status</label><select id="dw-sub" ${canEdit(s) ? "" : "disabled"}>${SUBS.map(v => `<option ${s.status === v ? "selected" : ""}>${v}</option>`).join("")}</select></div>` : (s.survey ? `<div class="field"><label for="dw-sdate">${esc(DATE_LABEL[s.survey] || "Date of this status")}</label><input type="date" id="dw-sdate" value="${esc(statusDateOf(s))}" ${canEdit(s) ? "" : "disabled"}></div>` : `<div></div>`)}
+          <div class="field"><label for="dw-route">Route</label><select id="dw-route" ${canEdit(s) ? "" : "disabled"}><option value="" ${s.route ? "" : "selected"}>Unassigned</option>${ROUTES.map(r => `<option ${s.route === r ? "selected" : ""}>${r}</option>`).join("")}</select></div>
+          <div class="field"><label for="dw-ver">Verifier</label><select id="dw-ver" ${canEdit(s) ? "" : "disabled"}><option value="">Unassigned</option>${verOpts.map(v => `<option ${s.verifier === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></div>
+        </div>
+        ${isOpen(s) && s.survey ? `<div class="v2-g2"><div class="field"><label for="dw-sdate">${esc(DATE_LABEL[s.survey] || "Date of this status")}</label><input type="date" id="dw-sdate" value="${esc(statusDateOf(s))}" ${canEdit(s) ? "" : "disabled"}></div><div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap">${canTakeOver(s) ? `<button class="btn" id="dw-take" title="Move SR ${esc(s.seq)} from ${esc(s.verifier)} to you">Take over from ${esc(s.verifier)}</button>` : ""}${s.status === "Compliance" && canEdit(s) ? `<button class="btn" id="dw-resub">Compliance submitted by DARMO</button>` : ""}</div></div>` : `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${canTakeOver(s) ? `<button class="btn" id="dw-take" title="Move SR ${esc(s.seq)} from ${esc(s.verifier)} to you">Take over from ${esc(s.verifier)}</button>` : ""}${s.status === "Compliance" && canEdit(s) ? `<button class="btn" id="dw-resub">Compliance submitted by DARMO</button>` : ""}</div>`}
+        ${s.survey && !statusDateOf(s) ? `<p class="readonly-note" style="color:var(--warn)">Enter the ${esc((DATE_LABEL[s.survey] || "Date of this status").replace(/^D/, "d"))}: the day it happened.</p>` : ""}
+        ${trackerLine(s)}
+        <div id="dw-takes">${takeHtml(s)}</div>
+        <section class="sect" style="margin-top:10px"><h3>Remarks / Findings</h3>
           <textarea id="dw-remarks" maxlength="2000" rows="3" aria-label="Remarks" placeholder="${canEdit(s) ? "e.g. Waiting for the DARMO's SPA; envelope with the Chief" : "No remarks"}" ${canEdit(s) ? "" : "readonly"}
-            style="width:100%;min-height:72px;resize:vertical;font:inherit;color:inherit;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);padding:8px 10px">${esc(s.remarks || "")}</textarea>
+            style="width:100%;min-height:68px;resize:vertical;font:inherit;color:inherit;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);padding:8px 10px">${esc(s.remarks || "")}</textarea>
           <div class="edit-log" data-kind="remarks">${editLogHtml(s, "remarks")}</div>
         </section>
-        <section class="sect"><h3>SR details</h3>
-          <p class="hint">Compare these with the envelope before you start. Only the Admin can correct them.</p>
-          ${admin && ui.editFields
-            ? `<dl class="hdr-form" style="margin:0">${EDITABLE.map(([f, label]) => `<div><dt>${esc(label)}</dt><dd><input data-ov="${f}" value="${esc(s[f] ?? "")}" placeholder="${esc(s.orig[f] ?? "")}" aria-label="${esc(label)}">${ed(f)}</dd></div>`).join("")}</dl>
-              <p class="readonly-note">Saved in the SR Desk only; the source sheets are not changed. Make a field match the sheet again to drop the edit.</p>`
-            : `<dl class="hdr-form" style="margin:0">${dlRows(hdr)}</dl>
-              ${isPractice(seq) ? "" : `<details class="more"><summary>From the trackers (${hdr2.length} field${hdr2.length === 1 ? "" : "s"})</summary><dl class="hdr-form" style="margin:0">${dlRows(hdr2)}</dl></details>`}`}
-          ${admin && !isPractice(seq) ? `<div style="margin-top:8px"><button class="btn small" id="dw-editf">${ui.editFields ? "Done editing fields" : "Edit SR fields (Admin)"}</button></div>` : ""}
+        <section class="sect"><h3>${c ? esc(c.name) : "Document Checklist"} ${c ? `<span class="sub" style="font-weight:400">· Pass = In envelope · Lacking = Missing</span>` : ""}</h3>
+          ${!c ? `<p class="sub">Choose <b>Route</b> (DENR or LRA) above to open its document checklist.</p>` : `<div class="v2-chk-list">${c.docGroups.flatMap((g, gi) => g.items.map((it, ii) => {
+            const dk = `d${gi}.${ii}`, label = typeof it === "string" ? it : it.text, cur = a[dk] || "", rem = nt[dk] || "";
+            return `<div class="v2-chk-row" data-row="${dk}">
+              <div class="v2-chk-top">
+                <span class="v2-chk-name">${esc(label)}</span>
+                <div class="seg" role="group" aria-label="${esc(label)}">
+                  <button type="button" ${disA} data-key="${dk}" data-v="present" aria-pressed="${cur === "present"}">Pass</button>
+                  <button type="button" ${disA} data-key="${dk}" data-v="missing" aria-pressed="${cur === "missing"}">Lacking</button>
+                  <button type="button" ${disA} data-key="${dk}" data-v="na" aria-pressed="${cur === "na"}">N/A</button>
+                </div>
+              </div>
+              <input class="v2-chk-note" ${disA} data-note="${dk}" value="${esc(rem)}" placeholder="Remark / what is lacking (retained)" aria-label="Remark for ${esc(label)}">
+            </div>`;
+          })).join("")}</div>`}
         </section>
-        <section class="sect"><h3>Status history <span id="hist-when"></span></h3><div id="hist-body">${histHtml(s)}</div></section>
+        <div class="v2-card" style="margin-top:12px">
+          <div class="lbl" style="margin-bottom:8px">Issue Secured Output</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <button type="button" class="btn small" id="dw-issue-nof">Notice of Findings (NOF)</button>
+            <button type="button" class="btn small" id="dw-issue-al">Award Limit Cert (AL)</button>
+            <button type="button" class="btn small" id="dw-issue-jc">Joint Cert (JC)</button>
+            <button type="button" class="btn small" id="dw-issue-tr">Transmittal (TR)</button>
+          </div>
+        </div>
+        <details class="more" style="margin-top:12px"><summary>More SR details &amp; status history</summary>
+          <div class="v2-more-body">
+          <section class="sect"><h3>SR details</h3>
+            ${admin && ui.editFields
+              ? `<dl class="hdr-form" style="margin:0">${EDITABLE.map(([f, label]) => `<div><dt>${esc(label)}</dt><dd><input data-ov="${f}" value="${esc(s[f] ?? "")}" placeholder="${esc(s.orig[f] ?? "")}" aria-label="${esc(label)}">${ed(f)}</dd></div>`).join("")}</dl>
+                <p class="readonly-note">Saved in the SR Desk only; the source sheets are not changed.</p>`
+              : `<dl class="hdr-form" style="margin:0">${dlRows(hdr)}</dl>
+                ${isPractice(seq) ? "" : `<details class="more"><summary>From the trackers (${hdr2.length} field${hdr2.length === 1 ? "" : "s"})</summary><dl class="hdr-form" style="margin:0">${dlRows(hdr2)}</dl></details>`}`}
+            ${admin && !isPractice(seq) ? `<div style="margin-top:10px"><button class="btn small" id="dw-editf">${ui.editFields ? "Done editing fields" : "Edit SR fields (Admin)"}</button></div>` : ""}
+          </section>
+          <section class="sect"><h3>Status history <span id="hist-when"></span></h3><div id="hist-body">${histHtml(s)}</div></section>
+          </div>
+        </details>
         </div>
         <div class="pane" data-pane="check" ${hid("check")}>
         ${!c && !isOpen(s) ? noRoute : `
@@ -5320,6 +5542,10 @@ function openSR(seq) {
   if (cp) cp.onclick = () => copyText(findingsText(sr(seq)));
   const np = root.querySelector("#dw-nofprint"); // 2026-12-07: printed on letterhead, numbered by the Sheet
   if (np) np.onclick = () => { const r = nofPrint(seq); if (r && r.then) r.then(() => { if (ui.open === seq) rerender(seq); }); };
+  const inof = root.querySelector("#dw-issue-nof"); if (inof) inof.onclick = () => { if (!CL[sr(seq).route]) { toast("Choose Route (DENR or LRA) first"); return; } const r = nofPrint(seq); if (r && r.then) r.then(() => { if (ui.open === seq) rerender(seq); }); };
+  const ial = root.querySelector("#dw-issue-al"); if (ial) ial.onclick = () => alPrintOne(seq);
+  const ijc = root.querySelector("#dw-issue-jc"); if (ijc) ijc.onclick = () => jcPrintOne(seq);
+  const itr = root.querySelector("#dw-issue-tr"); if (itr) itr.onclick = () => { closeDrawer(); setView("transmittal"); };
   outBind(root, "NOF", () => { if (ui.open === seq) rerender(seq); });
   const cc = root.querySelector("#cf-copy");
   if (cc) cc.onclick = () => { const x = sr(seq); copyText(findingsText(Object.assign({}, x, s.conflict.local))); };
@@ -5501,13 +5727,13 @@ function setAnswer(seq, key, v) {
   if (docsFor(seq).length || (key[0] === "d" && Object.prototype.hasOwnProperty.call(DOC_GUIDE[s.route] || {}, key.slice(1)))) { // redraw: the cross-check compares against these marks
     rerender(seq); if (bad) { const n = document.querySelector(`[data-note="${key}"]`); if (n) n.focus({ preventScroll: true }); } return;
   }
-  const row = document.querySelector(`[data-row="${key}"]`);
-  if (row) {
+  document.querySelectorAll(`[data-row="${key}"]`).forEach(row => {
     row.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === a[key])));
     row.classList.toggle("is-fail", bad);
-    const note = row.querySelector(".note"); note.hidden = !bad;
-    if (bad) note.querySelector("input").focus();
-  }
+    const note = row.querySelector(".note");
+    if (note) { note.hidden = !bad; if (bad) { const ni = note.querySelector("input"); if (ni) ni.focus(); } }
+    else if (bad) { const ni = row.querySelector(`[data-note="${key}"]`); if (ni) ni.focus({ preventScroll: true }); }
+  });
   refresh(seq);
 }
 function refresh(seq) {

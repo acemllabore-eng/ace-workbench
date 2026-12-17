@@ -517,6 +517,7 @@ const ICON = {
   log:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M3 12h2M19 12h2"/></svg>',
   nl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v6"/><path d="M14 20l5.5-5.5 1.5 1.5L15.5 21.5H14z"/></svg>',
   desk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 7l2-3h12l2 3"/><path d="M9 12l3 3 3-3"/><path d="M12 15V9"/></svg>',
+  guide:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/></svg>',
 };
 // Add an app here to put it on the panel (and an icon in ICON under its id). url: where its server serves the page; start: how to run that server.
 // local: true for a page inside this folder (apps/…): it needs no server, so it is never pinged and works offline.
@@ -528,6 +529,9 @@ const ALL_APPS = [
   { id:"desk", group:"unit", local:true, name:"Unit Desk", tab:"Desk", short:"Incoming, outgoing and tasks",
     blurb:"Log every letter, memo, verbal or informal instruction the unit receives or sends, assign it, and see each member's urgent work. Works offline; syncs to the unit's Google Sheet.",
     url:"apps/unit-desk.html" },
+  { id:"guide", group:"unit", local:true, name:"Staff Guide", tab:"Guide", short:"1-page printable SOP & 15 statuses",
+    blurb:"One-page printable quick-reference guide: the 15 official SPLIT survey statuses, 14-day DARPO custody rule, multi-lot rules, and scan-station filing habits. Works offline; click Print / Save 1-Page PDF for a clean A4 desk sheet.",
+    url:"apps/staff-guide.html" },
   // apps/scanner.html: phone to PC over the same Wi-Fi through tools/offline/scan-receiver.ps1 (port 8795). No Google service.
   { id:"scan", group:"unit", local:true, name:"Scanner", tab:"Scan", short:"Phone scans to this PC as PDF",
     blurb:"Photograph pages on a phone, crop each to its corners and clean it, and send one PDF to this PC over the office Wi-Fi with a pairing code. Received scans are listed here; copy a scan's link into a Unit Desk entry. Needs Open Scanner Receiver.bat running on the PC.",
@@ -661,7 +665,7 @@ const DG = document.documentElement.classList.contains("dg");   // diagram look:
 // hidden for this person (Claim Monitor) leaves a gap instead of moving the others.
 function renderMap(){
   const el = $("hubmap"); if(!DG || !el) return;
-  const SLOT = { unit:["time","scan","desk","dash","chat","db","claim","cal","log","al","att"], verify:["sr","srdash","rss"], survey:["nl","td"] };
+  const SLOT = { unit:["time","scan","desk","dash","chat","db","claim","cal","log","al","att","guide"], verify:["sr","srdash","rss"], survey:["nl","td"] };
   const BOX = { unit:{ x:16, w:500, cols:4, label:"SURVEY UNIT" }, verify:{ x:536, w:232, cols:1, label:"VERIFICATION" }, survey:{ x:788, w:156, cols:1, label:"SURVEY" } };
   const NH = 56, H = 300, last = store("aw.last"), pos = {};
   let svg = Object.values(BOX).map(b => `<g class="cont"><rect x="${b.x}" y="16" width="${b.w}" height="${H - 32}" rx="8"/><text class="clabel" x="${b.x + 12}" y="36">${b.label}</text></g>`).join("");

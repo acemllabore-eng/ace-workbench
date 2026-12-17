@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DAR Masbate Survey Unit — 1-Page Staff Quick-Reference Guide</title>
+<style>
+  :root {
+    --bg: #f5f5f5; --panel: #ffffff; --ink: #1e293b; --muted: #475569;
+    --line: #cbd5e1; --line-soft: rgba(30, 41, 59, .10); --accent: #1f4e78; --accent-fg: #ffffff;
+    --code-bg: #f1f5f9; --pill-bg: #fee2e2; --pill-fg: #991b1b; --stripe: #f8fafc;
+  }
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]) {
+      --bg: #2a2e3d; --panel: #313649; --ink: #f5f5f5; --muted: #bfc0c0;
+      --line: #444a60; --line-soft: rgba(245, 245, 245, .09); --accent: #5fa8d3; --accent-fg: #0f172a;
+      --code-bg: #252936; --pill-bg: rgba(239, 68, 68, .22); --pill-fg: #fca5a5; --stripe: rgba(255, 255, 255, .03);
+    }
+  }
+  html[data-theme="dark"] {
+    --bg: #2a2e3d; --panel: #313649; --ink: #f5f5f5; --muted: #bfc0c0;
+    --line: #444a60; --line-soft: rgba(245, 245, 245, .09); --accent: #5fa8d3; --accent-fg: #0f172a;
+    --code-bg: #252936; --pill-bg: rgba(239, 68, 68, .22); --pill-fg: #fca5a5; --stripe: rgba(255, 255, 255, .03);
+  }
+  @page { size: A4 portrait; margin: 10mm 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; color: var(--ink); background: var(--bg); margin: 0; padding: 18px 22px; font-size: 13px; line-height: 1.45; }
+  .sheet { max-width: 1040px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 22px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-bottom: 2px solid var(--accent); padding-bottom: 10px; margin-bottom: 14px; }
+  .topbar h1 { font-size: 18px; margin: 0; color: var(--ink); }
+  .topbar .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .btn-print { background: var(--accent); color: var(--accent-fg); border: 0; border-radius: 7px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .btn-print:hover { opacity: .9; }
+  .grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); border-bottom: 1px solid var(--line); padding-bottom: 4px; margin: 0 0 8px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { background: var(--accent); color: var(--accent-fg); text-align: left; padding: 5px 7px; font-weight: 600; }
+  td { padding: 4.5px 7px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+  tbody tr:nth-child(even) td { background: var(--stripe); }
+  code { font-family: Consolas, ui-monospace, monospace; font-size: 11px; background: var(--code-bg); padding: 1px 4px; border-radius: 3px; color: var(--ink); }
+  .box { border: 1px solid var(--line-soft); border-radius: 8px; padding: 11px 13px; margin-bottom: 12px; background: var(--stripe); }
+  ol, ul { margin: 0; padding-left: 18px; }
+  li { margin-bottom: 6px; }
+  .pill { display: inline-block; background: var(--pill-bg); color: var(--pill-fg); font-weight: 700; padding: 0 5px; border-radius: 3px; font-size: 11px; }
+  footer { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line-soft); font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+  @media print {
+    :root, html[data-theme="dark"] {
+      --bg: #fff; --panel: #fff; --ink: #1e293b; --muted: #475569;
+      --line: #cbd5e1; --line-soft: #e2e8f0; --accent: #1f4e78; --accent-fg: #fff;
+      --code-bg: #f1f5f9; --pill-bg: #fee2e2; --pill-fg: #991b1b; --stripe: #f8fafc;
+    }
+    body { padding: 0; font-size: 10.5px; line-height: 1.35; background: #fff; }
+    .sheet { border: 0; border-radius: 0; padding: 0; max-width: none; }
+    .topbar h1 { font-size: 15px; color: #1f4e78; }
+    .topbar .sub { font-size: 9.5px; }
+    .btn-print { display: none !important; }
+    .grid { grid-template-columns: 1.15fr 1fr; gap: 12px; }
+    h2 { font-size: 10.5px; }
+    table { font-size: 9.5px; }
+    th { padding: 3px 5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    td { padding: 2.5px 5px; }
+    code { font-size: 9px; }
+    .box { padding: 7px 9px; margin-bottom: 8px; }
+    li { margin-bottom: 4px; }
+    footer { font-size: 9px; margin-top: 8px; padding-top: 4px; }
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="topbar">
+    <div>
+      <h1>DAR Masbate Survey Unit — Staff Quick-Reference Guide</h1>
+      <div class="sub">Effective: 2026-12-17 · For Verifiers, Receiving Staff &amp; Field Coordinators</div>
+    </div>
+    <button class="btn-print" type="button" onclick="window.print()">Print / Save 1-Page PDF</button>
+  </div>
+
+  <div class="grid">
+    <div>
+      <h2>1. The 15 Official SPLIT Survey Statuses</h2>
+      <table>
+        <thead><tr><th style="width:24px">#</th><th>Exact Status Code</th><th>When to Use</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td><code>01 - CONDUCTED PULONG PULONG</code></td><td>Pulong-pulong completed</td></tr>
+          <tr><td>2</td><td><code>02 - STARTED FIELDWORK</code></td><td>Field survey started</td></tr>
+          <tr><td>3</td><td><code>03 - COMPLETED FIELDWORK</code></td><td>Fieldwork done; SR in prep</td></tr>
+          <tr><td>4</td><td><code>04 - SR AT DARPO</code></td><td>Pending / Ongoing / Compliance</td></tr>
+          <tr><td>5</td><td><code>05 - SR RECEIVED BY DARRO</code></td><td>Received by Regional Office</td></tr>
+          <tr><td>6</td><td><code>06 - SR RETURNED FROM DARRO TO DARPO</code></td><td>Returned by DARRO</td></tr>
+          <tr><td>7</td><td><code>07 - SR TRANSMITTED TO DENR FOR APPROVAL</code></td><td>Endorsed to DENR</td></tr>
+          <tr><td>8</td><td><code>08 - SR TRANSMITTED TO LRA FOR APPROVAL</code></td><td>Endorsed to LRA</td></tr>
+          <tr><td>9</td><td><code>09-A - SR RETURNED TO DARPO (DENR)</code></td><td>Returned by DENR</td></tr>
+          <tr><td>10</td><td><code>09-B - SR RETURNED TO DARPO (LRA)</code></td><td>Returned by LRA</td></tr>
+          <tr><td>11</td><td><code>10-A - ASP FROM DENR RECEIVED BY DARRO</code></td><td>DENR ASP at DARRO</td></tr>
+          <tr><td>12</td><td><code>10-B - ASP FROM LRA RECEIVED BY DARRO</code></td><td>LRA ASP at DARRO</td></tr>
+          <tr><td>13</td><td><code>11-A - ASP FROM DENR RECEIVED BY DARPO</code></td><td>DENR ASP at DARPO</td></tr>
+          <tr><td>14</td><td><code>11-B - ASP FROM LRA RECEIVED BY DARPO</code></td><td>LRA ASP at DARPO</td></tr>
+          <tr><td>15</td><td><code>12 - FOR REPLACEMENT</code></td><td>Marked for replacement</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div>
+      <div class="box">
+        <h2>2. Daily Desk &amp; Custody Rules</h2>
+        <ol>
+          <li><strong>14-Day Custody Clock:</strong> SRs at DARPO (<code>Pending</code> / <code>Ongoing Verification</code>) turn <span class="pill">RED &gt; 14 days</span>. Move to <code>Compliance</code> as soon as a Notice of Findings (<code>NOF-</code>) is issued.</li>
+          <li><strong>Update via SR Desk Only:</strong> Never hand-edit SR Verification Desk sheet tabs or locked header rows; SR Desk writes back to batch trackers automatically.</li>
+          <li><strong>Multi-Lot Titles (<code>Seq No + Lot No.</code>):</strong> Keep each lot on its own row (e.g., <code>49735</code> &amp; <code>49735#2</code>), enter <code>Lot No.</code> (col <code>AZ</code> in <code>SBA 2026</code>), and verify Claimant &amp; Area match.</li>
+          <li><strong>Official Outputs Only:</strong> Generate <code>NOF-</code>, <code>AL-</code>, <code>JC-</code>, and <code>TR-</code> inside SR Desk so every printout carries a control number and QR code.</li>
+          <li><strong>Unit Desk Check:</strong> Log incoming/outgoing letters &amp; tasks daily; review <code>My Work</code> and <code>SR Custody</code> every morning.</li>
+        </ol>
+      </div>
+
+      <div class="box">
+        <h2>3. Scan Station Filing (Office Scans Folder)</h2>
+        <ul>
+          <li><strong>Clear the Brother inbox daily:</strong> Move finished scans out of <code>Brother\</code> into their proper folder before end of day.</li>
+          <li><strong>New SR Folder:</strong> <code>&lt;SeqNo&gt;_Lot&lt;LotNo&gt;_&lt;Municipality&gt;</code><br><em>Example:</em> <code>49735_Lot2_Esperanza</code></li>
+          <li><strong>Plan &amp; Map Names:</strong> Use official PSA town names (<code>Pio V. Corpus</code>, not <code>PVC</code>), uppercase plan/grid codes (<code>CAD-1199-D</code>, <code>CM1227N12327E</code>, <code>Sheet-60</code>).</li>
+          <li><strong>No <code>(2)</code> / <code>FINAL2</code> / <code>NEW</code>:</strong> Move older versions to <code>_ARCHIVE/</code> and add <code>_revYYYY-MM-DD</code> to replacements.</li>
+          <li><strong>Check Catalog First:</strong> Open <code>SCANNED PLANS INDEX</code> in <em>SURVEY DATABASE DIRECTORY</em> (6,378 maps) before re-scanning.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>DARPO Masbate — Survey Unit · Standard Operating Reference</span>
+    <span>On phones: open the Workbench twice after updates to load the latest version.</span>
+  </footer>
+</div>
+</body>
+</html>
