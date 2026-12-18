@@ -4382,7 +4382,7 @@ function alData(s) {
   const total = rows.reduce((t, r) => t + (isNaN(r.ha) ? 0 : r.ha), 0);
   return { owners, lots: carp, own, rows, pfb, notes, total, repl }; }
 const alCands = () => allSRs().filter(Boolean).map(s => ({ s, a: alData(s) })).filter(x => x.a.owners.length || x.a.lots.length);
-const alSnap = (s, a) => ({ seq: String(s.seq), title: String(s.title || ""), date: alGet("date"), rows: a.rows, pfb: a.pfb, total: a.total,
+const alSnap = (s, a) => ({ seq: String(s.seq), title: String(titleMetaGet(s).titleNo || s.title || ""), date: alGet("date"), rows: a.rows, pfb: a.pfb, total: a.total,
   cfg: Object.fromEntries(["place", "sign", "pos", "foot"].map(k => [k, alGet(k)])) });
 const alOrd = d => { const n = +d, t = n % 100; return n + (t >= 11 && t <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"); };
 function alPage(P, rec, mark) {
@@ -4497,34 +4497,64 @@ function jcSetMarpo(mun, v) { jcCfg.marpo = jcCfg.marpo || {}; const k = String(
 const jcSurveyDefault = s => /^SBA\b/i.test(s.kind || "") ? "Administration" : /^\d{4}-/.test(s.kind || "") ? "Contract" : "";
 const jcSurvNo = v => String(v || "").trim().toUpperCase().replace(/^([A-Z]+)\s+(?=\d)/, "$1-").replace(/,\s*/g, ", ");
 const jcTitleCase = v => String(v || "").toLowerCase().replace(/(^|[\s(-])([a-zñ])/g, (m, a, b) => a + b.toUpperCase());
-// -> { v: {owner, loc, lot, title, area, mun, survey, marpo, ge, munKey}, src: {field: "title"|"joint"|"register"|"typed"|""}, notes: [] }
+// -> { v: {owner, loc, lot, title, area, mun, survey, marpo, ge, munKey}, src: {field: "verified title"|"verified title/plan"|"typed"|""}, notes: [] }
 function jcData(s) {
-  const D = fxDocs(s.seq), pick = (key, di) => { const x = fxValues(s, key, D).find(y => String(y.di) === di); return x && !x.unr ? x.v : ""; };
-  const from = (key, reg) => { const t = pick(key, "1"); if (t) return [t, "title"]; const j = pick(key, "6"); if (j) return [j, "joint"]; return reg ? [String(reg).trim(), "register"] : ["", ""]; };
+  const tm = titleMetaGet(s), pm = planMetaGet(s), rm = refLdcMetaGet(s), conf = anConfGet(s);
+  const allOwn = titleAllOwners(s);
   const src = {}, v = {}, ov = jcOv(s.seq), notes = [];
-  // Landowner: lead name, ET. AL. for co-owners
-  const own = fxSet(pick("owners", "1")), lead = own.list[0] || "";
-  if (lead) { v.owner = (lead + (own.list.length > 1 || own.etal ? ", ET. AL." : "")).toUpperCase(); src.owner = "title"; }
-  else { const [o, w] = from("owner", s.claimant); v.owner = o.toUpperCase().replace(/,?\s*ET\.?\s*AL\.?$/i, ", ET. AL."); src.owner = w; }
-  const [b, bw] = from("brgy", s.brgy), [m, mw] = from("mun", s.mun || s.darmo), [p] = from("prov", "");
+  // Landowner: pulled strictly from verified Title (Front + Page B co-owners), never from the database/register
+  if (tm.leadOwner || allOwn.length) {
+    const rawLead = String(tm.leadOwner || allOwn[0] || "").trim().toUpperCase();
+    const hasEtAl = /\bET\.?\s*AL\.?$/i.test(rawLead);
+    v.owner = (allOwn.length > 1 && !hasEtAl) ? `${rawLead}, ET. AL.` : rawLead.replace(/,?\s*ET\.?\s*AL\.?$/i, ", ET. AL.");
+    src.owner = "verified title";
+  } else {
+    v.owner = ""; src.owner = "";
+  }
+  // Location: pulled strictly from verified Title Front (Barangay, Municipality, Province)
+  const b = String(tm.brgy || "").trim(), m = String(tm.mun || "").trim(), p = String(tm.prov || "").trim();
   v.munKey = m.toUpperCase();
-  v.loc = [b, m, p || jcGet("prov")].filter(Boolean).map(x => String(x).toUpperCase()).join(", "); src.loc = bw && mw ? (bw === mw ? bw : bw + "/" + mw) : bw || mw;
-  const [l, lw] = from("lot", s.lot), [sv] = from("survNo", "");
-  const lotTxt = String(l).toUpperCase().replace(/^LOTS?\s*(NO\.?)?\s*/, "");
-  v.lot = lotTxt ? `${/[&,]| AND /.test(lotTxt) ? "LOTS" : "LOT"} ${lotTxt}${sv && !lotTxt.includes(jcSurvNo(sv)) ? ", " + jcSurvNo(sv) : ""}` : ""; src.lot = lw;
-  if (lotTxt && !sv) notes.push("No survey number (title or joint certification JSON): the lot prints without it");
-  const [t, tw] = from("titleNo", s.title); v.title = String(t).toUpperCase(); src.title = tw;
-  const sq = pick("area", "1"), sqn = parseFloat(String(sq).replace(/,/g, ""));
-  if (sq && !isNaN(sqn)) { v.area = (sqn / 10000).toFixed(4); src.area = "title"; }
-  else if (!isNaN(trArea(s))) { v.area = trArea(s).toFixed(4); src.area = "register"; } else { v.area = ""; src.area = ""; }
-  v.mun = jcTitleCase(m); src.mun = mw;
+  v.loc = [b, m, p || (b || m ? jcGet("prov") : "")].filter(Boolean).map(x => String(x).toUpperCase()).join(", ");
+  src.loc = (b || m || p) ? "verified title" : "";
+  // Lot / Survey No.: pulled strictly from verified Title & Plan (excludes Cadastre/PLS)
+  const rawLot = pm.lotNo || tm.lotNo || "";
+  const rawSurv = pm.survNo || tm.survNo || "";
+  const lotSrc = (pm.lotNo || tm.lotNo) ? (pm.lotNo && tm.lotNo ? "verified title/plan" : pm.lotNo ? "verified plan" : "verified title") : "";
+  const lotTxt = String(rawLot || "").toUpperCase().replace(/^LOTS?\s*(NO\.?)?\s*/, "").trim();
+  const lotParts = [];
+  if (lotTxt) lotParts.push(`${/[&,]| AND /.test(lotTxt) ? "LOTS" : "LOT"} ${lotTxt}`);
+  if (rawSurv && !lotTxt.includes(jcSurvNo(rawSurv))) lotParts.push(jcSurvNo(rawSurv));
+  v.lot = lotParts.join(", "); src.lot = lotSrc;
+  if (lotTxt && !rawSurv) notes.push("No Survey No. entered on Title Page A: the lot prints without it");
+  // Title No.: pulled strictly from verified Title / Plan
+  v.title = String(tm.titleNo || pm.titleNo || "").toUpperCase();
+  src.title = v.title ? "verified title" : "";
+  // Area (has.): pulled strictly from verified Title & Plan (or conformed DENR Ref LDC area)
+  const tSq = parseFloat(String(tm.areaSqm || "").replace(/[^0-9.]/g, ""));
+  const pSq = parseFloat(String(pm.areaSqm || "").replace(/[^0-9.]/g, ""));
+  const rSq = parseFloat(String(rm.areaSqm || "").replace(/[^0-9.]/g, ""));
+  const hasT = !isNaN(tSq) && tSq > 0, hasP = !isNaN(pSq) && pSq > 0, hasR = !isNaN(rSq) && rSq > 0;
+  if (conf.area && hasP) {
+    v.area = (pSq / 10000).toFixed(4); src.area = "verified plan (DENR)";
+  } else if (hasP && hasT) {
+    v.area = (pSq / 10000).toFixed(4); src.area = "verified title/plan";
+    if (Math.abs(pSq - tSq) >= 0.01) notes.push(`Title area (${tSq.toLocaleString("en-US")} m²) and Plan area (${pSq.toLocaleString("en-US")} m²) differ — verify in Analysis`);
+  } else if (hasT) {
+    v.area = (tSq / 10000).toFixed(4); src.area = "verified title";
+  } else if (hasP) {
+    v.area = (pSq / 10000).toFixed(4); src.area = "verified plan";
+  } else if (hasR) {
+    v.area = (rSq / 10000).toFixed(4); src.area = "ref LDC";
+  } else {
+    v.area = ""; src.area = "";
+  }
+  v.mun = jcTitleCase(m); src.mun = m ? "verified title" : "";
   v.survey = jcSurveyDefault(s); src.survey = v.survey ? "batch " + (s.kind || "") : "";
   v.marpo = jcMarpo(v.munKey); src.marpo = v.marpo ? "typed for " + (v.munKey || "the municipality") : "";
   v.ge = trGe(s); src.ge = v.ge ? "transmittal GE" : "";
   Object.keys(ov).forEach(k => { v[k] = ov[k]; src[k] = "typed"; });
   [["owner", "Landowner"], ["loc", "Location"], ["lot", "Lot/Project No."], ["title", "Title No."], ["area", "Area"], ["mun", "Municipal office"], ["survey", "Kind of survey"], ["marpo", "MARPO"], ["ge", "GE"]]
-    .forEach(([k, n]) => { if (!String(v[k] || "").trim()) notes.push(`${n} is blank: type it below`); });
-  ["owner", "loc", "lot", "title", "area"].forEach(k => { if (src[k] === "register") notes.push(`${{ owner: "Landowner", loc: "Location", lot: "Lot", title: "Title No.", area: "Area" }[k]} from the register, not from the title: check it against the title`); });
+    .forEach(([k, n]) => { if (!String(v[k] || "").trim()) notes.push(`${n} is blank: fill it on the Title tab (or type it below)`); });
   if (v.area && isNaN(parseFloat(v.area))) notes.push("Area is not a number");
   return { v, src, notes }; }
 const jcCands = () => allSRs().filter(Boolean).map(s => ({ s, a: jcData(s) }));
