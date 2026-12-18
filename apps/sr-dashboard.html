@@ -283,7 +283,7 @@ td { font-family: var(--mono); }
    Hero = area · top cards = filters · Survey status flow + Status of survey · tiles = kinds of survey · Support list · Attachments & remarks. */
 .panel { border-radius: 18px; }
 .panel::before, .panel::after { display: none; }
-.board { display: grid; grid-template-columns: minmax(290px, 1fr) minmax(0, 1.75fr) minmax(270px, 1fr); grid-template-areas: "hero frow frow" "kt flow stat" "sup sup att"; gap: 16px; }
+.board { display: grid; grid-template-columns: minmax(290px, 1fr) minmax(0, 1.75fr) minmax(270px, 1fr); grid-template-areas: "hero kt kt" "frow flow stat" "sup sup att"; gap: 16px; }
 @media (min-width: 1181px) { .board > .hero .hero-ic { display: none; } .board > .hero .hero-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .card { background: var(--panel-bg); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; min-width: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.04); }
 .card h2 { margin: 0; font-size: 15px; font-weight: 600; }
@@ -309,7 +309,8 @@ td { font-family: var(--mono); }
 .hero-chips button:hover { background: rgba(255,255,255,.24); }
 .hero-chips button[aria-pressed="true"] { background: rgba(255,255,255,.06); border-color: #fff; box-shadow: inset 0 0 0 1px #fff; }
 .hero :focus-visible { outline-color: #fff; }
-.frow { grid-area: frow; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.frow { grid-area: frow; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-content: start; }
+.frow .fcard:last-child { grid-column: 1 / -1; }
 .fcard { background: var(--panel-bg); border: 1px solid var(--line); border-radius: 16px; padding: 12px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; min-width: 0; }
 .fcard .fi { width: 30px; height: 30px; color: var(--cyan); }
 .fcard .fi svg { width: 100%; height: 100%; }
@@ -321,6 +322,7 @@ td { font-family: var(--mono); }
   background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 11px) 55%, calc(100% - 7px) 55%; background-size: 4px 4px; background-repeat: no-repeat; }
 .fcard select.on, .fcard .msel.on summary { border-color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan); }
 .fcard select option { background: var(--surface); color: var(--fg); }
+.fcard .seg { max-width: 100%; flex-wrap: wrap; justify-content: center; }
 .fcard .seg button { padding: 4px 9px; }
 .fcard .btn { padding: 5px 10px; }
 .flow { grid-area: flow; }
@@ -356,7 +358,7 @@ td { font-family: var(--mono); }
 .darpo button[aria-pressed="true"] { border-color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan); }
 .darpo b { font-variant-numeric: tabular-nums; }
 .stat .foot { margin-top: auto; padding-top: 10px; display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
-.kt { grid-area: kt; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; align-content: start; }
+.kt { grid-area: kt; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: 1fr; gap: 12px; }
 .ktile { background: var(--panel-bg); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; cursor: pointer; text-align: left; color: var(--fg); display: flex; flex-direction: column; gap: 6px; min-height: 88px; min-width: 0; }
 .ktile:hover { border-color: color-mix(in srgb, var(--cyan) 45%, var(--line)); }
 .ktile .kn { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); min-width: 0; }
@@ -364,10 +366,10 @@ td { font-family: var(--mono); }
 .ktile .kn i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 .ktile .kv { font-size: 22px; font-weight: 600; text-align: center; margin-top: auto; font-variant-numeric: tabular-nums; }
 .ktile .kv small { font-size: 12px; color: var(--muted); font-weight: 500; margin-left: 3px; }
-.ktile .ks { font-size: 11.5px; color: var(--muted); text-align: center; }
+.ktile .ks { font-size: 11.5px; color: var(--muted); text-align: center; margin-bottom: auto; }
 .ktile[aria-pressed="true"] { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan), 0 10px 26px rgba(242,118,46,.16); }
 .ktile.all { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; justify-content: space-between; }
-.ktile.all .kv { margin: 0; }
+.ktile.all .kv, .ktile.all .ks { margin: 0; }
 .sup { grid-area: sup; display: flex; flex-direction: column; }
 .sup .srlist { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
 @media (min-width: 1181px) { .sup #supr { flex: 1 1 0; min-height: 300px; display: flex; flex-direction: column; overflow: auto; } .sup .srlist { max-height: none; flex: 1 1 0; min-height: 0; } }
@@ -432,10 +434,9 @@ td { font-family: var(--mono); }
 .classic > summary small { color: var(--muted); font-weight: 400; }
 .classic > summary .btn { margin-left: auto; }
 .classic-in { margin-top: 16px; }
-@media (max-width: 1180px) { .board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "frow frow" "hero stat" "flow flow" "kt att" "sup sup"; } }
+@media (max-width: 1180px) { .board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "kt kt" "hero stat" "flow flow" "frow att" "sup sup"; } .kt { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); align-content: start; } }
 @media (max-width: 720px) {
-  .board { grid-template-columns: minmax(0, 1fr); grid-template-areas: "frow" "hero" "stat" "flow" "kt" "att" "sup"; }
-  .frow { grid-template-columns: repeat(2, minmax(0, 1fr)); } .frow .fcard:last-child { grid-column: 1 / -1; }
+  .board { grid-template-columns: minmax(0, 1fr); grid-template-areas: "kt" "hero" "stat" "flow" "frow" "att" "sup"; }
   .sup .srlist { grid-template-columns: minmax(0, 1fr); }
   .hero-chips { grid-template-columns: minmax(0, 1fr); }
 }
@@ -470,6 +471,7 @@ td { font-family: var(--mono); }
        support list = the SRs behind the current pick; attachments & remarks. The detailed pies per kind stay below, folded. -->
   <main class="board" id="board">
     <section class="hero" id="hero" aria-label="Area"></section>
+    <section class="kt" id="ktiles" aria-label="Kinds of survey"></section>
     <section class="frow" id="frow" aria-label="Filters">
       <div class="fcard"><span class="fi" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 9l8-3 8 3 8-3v17l-8 3-8-3-8 3z"/><path d="M12 6v17M20 9v17"/></svg></span>
         <span class="fl">Kind of survey</span><span id="f-kind-box"></span></div>
@@ -484,7 +486,6 @@ td { font-family: var(--mono); }
     </section>
     <section class="card flow" id="flow" aria-label="Survey status flow"></section>
     <section class="card stat" id="stat" aria-label="Status of survey"></section>
-    <section class="kt" id="ktiles" aria-label="Kinds of survey"></section>
     <section class="card sup" id="sup" aria-label="Support list"></section>
     <section class="card att2" id="att2" aria-label="Attachments and remarks"></section>
   </main>
