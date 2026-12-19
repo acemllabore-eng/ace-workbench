@@ -109,6 +109,14 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0}
 .revwrap{display:flex;flex-direction:column;gap:14px}
 .revsub{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:6px 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .revmeta{font-size:12.5px;color:var(--muted)}
+.avctrl{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px}
+.avctrl label.f{min-width:180px}
+.avchips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 12px}
+.avchip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border:1px solid var(--line);border-radius:999px;background:var(--field);font-size:12px;cursor:pointer;user-select:none}
+.avchip input{margin:0;accent-color:var(--accent)}
+.avchip.on{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+.avtiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+@media (max-width:760px){ .avtiles{grid-template-columns:repeat(2,minmax(0,1fr))} }
 .listbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 0;font-size:12.5px;color:var(--muted)}
 .listbar label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
 .hist .tbl td{white-space:nowrap}
@@ -208,6 +216,7 @@ details.sign .fgrid{margin-top:10px}
   <div class="hrow">
     <h1>Claim Monitor</h1>
     <div class="sync"><span class="dot" id="sDot"></span><span id="sText">Not connected</span>
+      <button class="btn sm" id="avJumpBtn" type="button">Availability</button>
       <button class="btn sm" id="revJumpBtn" type="button">Review</button>
       <button class="btn sm" id="syncBtn">Refresh</button></div>
   </div>
@@ -272,6 +281,11 @@ details.sign .fgrid{margin-top:10px}
       <div class="listbar"><label><input type="checkbox" id="showTaken"> Show LHs already claimed</label><span id="listNote"></span></div>
       <h2 class="sec">Combined claim groups<span class="grow"></span><span class="muted" id="grpNoteSec" style="text-transform:none;letter-spacing:0;font-weight:400"></span></h2>
       <div class="hist" id="groups"></div>
+      <h2 class="sec" id="availSec">Available LHs by DARMO<span class="grow"></span>
+        <button class="btn sm" id="avCsvBtn" type="button" hidden>Export CSV</button>
+        <button class="btn sm" id="avToggleBtn" type="button">Show availability</button>
+      </h2>
+      <div class="hist" id="avail" hidden></div>
       <h2 class="sec" id="reviewSec">Claim review<span class="grow"></span>
         <button class="btn sm" id="revCsvBtn" type="button" hidden>Export CSV</button>
         <button class="btn sm" id="revToggleBtn" type="button">Show review</button>
@@ -538,7 +552,7 @@ function render() {
   const pr = $("problems");
   pr.hidden = !state.problems.length;
   pr.innerHTML = state.problems.length ? `<b>${state.problems.length} claim change(s) not saved</b>${state.problems.map(p => `<div>${esc(p.what)}: ${esc(p.error)}</div>`).join("")}<button class="btn sm" id="dismiss" style="margin-top:8px">Dismiss</button>` : "";
-  renderForm(); renderSummary(); renderList(); renderGroups(); renderReview(); renderHist();
+  renderForm(); renderSummary(); renderList(); renderGroups(); renderAvail(); renderReview(); renderHist();
 }
 function renderForm() {
   const f = F(), d = data();
@@ -695,6 +709,116 @@ function leftClaimed(c, rows, list) {
   list.forEach(o => { if (o.claim_id !== c.claim_id && o.status !== "Voided" && o.type === c.type) (o.lhs || []).forEach(w => held.add(w.title)); });
   const byTitle = new Map(rows.map(x => [x.title, x]));
   return (c.lhs || []).filter(w => { const x = byTitle.get(w.title); return x && !held.has(w.title) && taken(x, c.type); }).map(w => w.title);
+}
+let showAvail = false, avLoading = false, avDarmo = "", avKind = "", avStatusSel = null;
+async function loadAllSources() {
+  if (!state.cfg.url || !state.cfg.key || avLoading) return;
+  avLoading = true; renderAvail();
+  try {
+    const keys = state.sources.map(s => s.key);
+    const res = await Promise.all(keys.map(k => call("GET", { action: "load", src: k }).catch(() => null)));
+    res.forEach((p, i) => {
+      if (p && p.ok && Array.isArray(p.rows)) {
+        state.data[keys[i]] = { rows: p.rows, claims: p.claims || [], at: p.server_time };
+        if (Array.isArray(p.all_claims)) state.allClaims = p.all_claims;
+      }
+    });
+    save();
+    toast("Loaded all 3 survey databases");
+  } finally {
+    avLoading = false; renderAvail();
+  }
+}
+function availRows(darmo, kind) {
+  const out = [];
+  state.sources.forEach(s => {
+    const d = state.data[s.key];
+    if (!d || !Array.isArray(d.rows)) return;
+    d.rows.forEach(x => {
+      if (!(x.area > 0)) return;
+      if (darmo && darmo !== ALL_DARMOS && x.darmo !== darmo) return;
+      const rem = remArea(x, kind);
+      if (rem <= 0.00005) return;
+      out.push({ src: s.key, srcName: s.name, row: x, rem, partial: isPartialRow(x, kind), status: String(x.status || "(blank)").trim() || "(blank)" });
+    });
+  });
+  return out;
+}
+function renderAvail() {
+  const box = $("avail"), btn = $("avToggleBtn"), csvBtn = $("avCsvBtn");
+  if (!box || !btn || !csvBtn) return;
+  box.hidden = !showAvail;
+  csvBtn.hidden = !showAvail;
+  btn.textContent = showAvail ? "Hide availability" : "Show availability";
+  if (!showAvail) return;
+  const kind = avKind || F().kind;
+  const loadedKeys = state.sources.filter(s => state.data[s.key] && Array.isArray(state.data[s.key].rows)).map(s => s.key);
+  const missing = state.sources.filter(s => !loadedKeys.includes(s.key)).map(s => s.name);
+  const allDarmos = [...new Set(loadedKeys.flatMap(k => state.data[k].rows.map(x => x.darmo).filter(Boolean)))].sort();
+  if (!avDarmo) avDarmo = F().darmo || ALL_DARMOS;
+  const baseRows = availRows(avDarmo, kind);
+  const allStatuses = [...new Set(baseRows.map(r => r.status))].sort();
+  if (avStatusSel !== null) {
+    // Drop statuses no longer present in the selected DARMO
+    const stSet = new Set(allStatuses);
+    avStatusSel = new Set([...avStatusSel].filter(s => stSet.has(s)));
+  }
+  const filtered = avStatusSel === null ? baseRows : baseRows.filter(r => avStatusSel.has(r.status));
+  const rate = RATES[kind] || 450;
+  const sumTile = (label, list, tone, sub) => {
+    const haTot = r4(list.reduce((s, r) => s + r.rem, 0));
+    const partN = list.filter(r => r.partial).length;
+    return tile(label, ha(haTot) + " ha", `${list.length} LH${list.length === 1 ? "" : "s"}${partN ? " (" + partN + " partial)" : ""} · ${peso(haTot * rate)}${sub ? " · " + sub : ""}`, tone);
+  };
+  const tilesHtml = state.sources.map(s => {
+    const loaded = loadedKeys.includes(s.key);
+    if (!loaded) return tile(s.name, "—", "not loaded yet", "");
+    return sumTile(s.name, filtered.filter(r => r.src === s.key));
+  }).join("") + sumTile("Total available", filtered, filtered.length ? "ok" : "");
+  const dOpts = `<option value="${ALL_DARMOS}"${avDarmo === ALL_DARMOS ? " selected" : ""}>All DARMOs</option>` +
+    allDarmos.map(n => `<option value="${esc(n)}"${avDarmo === n ? " selected" : ""}>${esc(n)}</option>`).join("");
+  const chips = allStatuses.length ? `<div class="avchips"><span class="revmeta" style="margin-right:4px">Survey status:</span>` +
+    allStatuses.map(st => {
+      const cnt = baseRows.filter(r => r.status === st).length;
+      const on = avStatusSel === null || avStatusSel.has(st);
+      return `<label class="avchip${on ? " on" : ""}"><input type="checkbox" data-avst="${esc(st)}"${on ? " checked" : ""}>${esc(st)} <span class="muted">(${cnt})</span></label>`;
+    }).join("") +
+    ` <button type="button" class="btn sm ghost" id="avStAll">All</button><button type="button" class="btn sm ghost" id="avStNone">None</button></div>` : "";
+  const showD = avDarmo === ALL_DARMOS;
+  const tbl = filtered.length ? `<div class="tblwrap" style="max-height:420px"><table class="tbl"><thead><tr><th>Survey</th>${showD ? "<th>DARMO</th>" : ""}<th>Title No.</th><th class="hs">Lot</th><th class="hs">Barangay</th><th>Name in title</th><th>Survey status</th><th class="r">Left / Area (ha)</th><th></th></tr></thead><tbody>` +
+    filtered.slice().sort((a, b) => a.src.localeCompare(b.src) || b.rem - a.rem).slice(0, 500).map(r => {
+      const x = r.row;
+      const areaTxt = r.partial ? `<span class="pill warn">partial</span> ${ha(r.rem)}<div class="muted" style="font-size:11px">of ${ha(x.area)}</div>` : ha(x.area);
+      return `<tr><td><span class="pill">${esc(r.srcName)}</span></td>${showD ? `<td>${esc(x.darmo)}</td>` : ""}<td>${esc(x.title)}</td><td class="hs">${esc(x.lot)}</td><td class="hs">${esc(x.brgy)}</td><td class="nm" title="${esc(x.name)}">${esc(x.name)}</td><td class="st" title="${esc(r.status)}">${esc(r.status)}</td><td class="r num">${areaTxt}</td><td><button type="button" class="btn sm ghost" data-avopen="${esc(r.src)}" data-avdarmo="${esc(x.darmo)}">Open</button></td></tr>`;
+    }).join("") + `</tbody></table></div>` + (filtered.length > 500 ? `<div class="revmeta" style="margin-top:6px">Showing first 500 of ${filtered.length} matching LHs. Narrow by DARMO or Survey status, or Export CSV for all rows.</div>` : "")
+    : `<div class="empty"><b>No available LHs match your filter</b>Try another DARMO, survey status, or click Load all 3 surveys.</div>`;
+  box.innerHTML = `<div class="card" style="padding:14px">
+    <div class="avctrl">
+      <label class="f"><span>DARMO</span><select id="avDarmoSel">${dOpts}</select></label>
+      <label class="f" style="min-width:140px"><span>Type</span><select id="avKindSel"><option value="ORGANIC"${kind === "ORGANIC" ? " selected" : ""}>Organic · ₱450/ha</option><option value="TSS"${kind === "TSS" ? " selected" : ""}>TSS · ₱100/ha</option></select></label>
+      <button type="button" class="btn" id="avLoadBtn"${avLoading ? " disabled" : ""}>${avLoading ? "Loading…" : missing.length ? "Load all 3 surveys" : "Refresh all 3 surveys"}</button>
+      ${missing.length ? `<span class="pill warn">Not loaded yet: ${esc(missing.join(", "))}</span>` : `<span class="pill ok">All 3 surveys loaded</span>`}
+    </div>
+    <div class="avtiles">${tilesHtml}</div>
+    ${chips}
+    ${tbl}
+  </div>`;
+}
+function exportAvailCsv() {
+  const kind = avKind || F().kind, baseRows = availRows(avDarmo || ALL_DARMOS, kind);
+  const filtered = avStatusSel === null ? baseRows : baseRows.filter(r => avStatusSel.has(r.status));
+  const q = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+  const lines = [["Survey", "DARMO", "Type", "Title No.", "SeqNo", "Lot", "Barangay", "Name in title", "Survey status", "Partial", "Left ha", "Full Area ha"].map(q).join(",")];
+  filtered.forEach(r => {
+    const x = r.row;
+    lines.push([r.srcName, x.darmo, kind, x.title, x.seq, x.lot, x.brgy, x.name, r.status, r.partial ? "YES" : "NO", r.rem.toFixed(4), x.area.toFixed(4)].map(q).join(","));
+  });
+  const blob = new Blob([lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "claim-monitor-availability-" + (avDarmo && avDarmo !== ALL_DARMOS ? avDarmo.replace(/\s+/g, "_") : "all") + "-" + today() + ".csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
 let showReview = false;
 function buildReviewData() {
@@ -1018,12 +1142,30 @@ document.addEventListener("click", e => {
     return;
   }
   const gr = t.closest("tr[data-group]"); if (gr) { openGroup = openGroup === gr.dataset.group ? "" : gr.dataset.group; renderGroups(); return; }
+  if (t.id === "avLoadBtn") { loadAllSources(); return; }
+  if (t.id === "avStAll") { avStatusSel = null; renderAvail(); return; }
+  if (t.id === "avStNone") { avStatusSel = new Set(); renderAvail(); return; }
+  const ao = t.closest("[data-avopen]");
+  if (ao) {
+    setForm("src", ao.dataset.avopen); setForm("darmo", ao.dataset.avdarmo || "");
+    if (avKind) setForm("kind", avKind);
+    changed(true); sync(true); window.scrollTo({ top: 0, behavior: "smooth" }); return;
+  }
   const rp = t.closest("[data-reprint]"); if (rp) return reprint(rp.dataset.reprint);
   const vd = t.closest("[data-void]"); if (vd) return voidClaim(vd.dataset.void);
   const rd = t.closest("[data-redo]"); if (rd) return redoVoid(rd.dataset.redo);
   const cr = t.closest("tr[data-claim]"); if (cr) { openClaim = openClaim === cr.dataset.claim ? "" : cr.dataset.claim; renderHist(); return; }
 });
 document.addEventListener("change", e => {
+  if (e.target.id === "avDarmoSel") { avDarmo = e.target.value; avStatusSel = null; renderAvail(); return; }
+  if (e.target.id === "avKindSel") { avKind = e.target.value; avStatusSel = null; renderAvail(); return; }
+  const ast = e.target.closest && e.target.closest("input[data-avst]");
+  if (ast) {
+    const kind = avKind || F().kind;
+    if (avStatusSel === null) avStatusSel = new Set(availRows(avDarmo || ALL_DARMOS, kind).map(r => r.status));
+    if (ast.checked) avStatusSel.add(ast.dataset.avst); else avStatusSel.delete(ast.dataset.avst);
+    renderAvail(); return;
+  }
   const inp = e.target.closest && e.target.closest("input.pclaim");
   if (!inp) return;
   const r = +inp.dataset.pa, row = candidates().find(x => x.r === r);
@@ -1061,6 +1203,16 @@ $("clearBtn").addEventListener("click", () => { state.picks = []; state.pickArea
 $("revToggleBtn").addEventListener("click", () => { showReview = !showReview; renderReview(); });
 $("revCsvBtn").addEventListener("click", exportReviewCsv);
 $("revJumpBtn").addEventListener("click", () => { showReview = true; renderReview(); $("reviewSec").scrollIntoView({ behavior: "smooth", block: "start" }); });
+$("avToggleBtn").addEventListener("click", () => {
+  showAvail = !showAvail; renderAvail();
+  if (showAvail && state.sources.some(s => !state.data[s.key])) loadAllSources();
+});
+$("avCsvBtn").addEventListener("click", exportAvailCsv);
+$("avJumpBtn").addEventListener("click", () => {
+  showAvail = true; renderAvail();
+  if (state.sources.some(s => !state.data[s.key])) loadAllSources();
+  $("availSec").scrollIntoView({ behavior: "smooth", block: "start" });
+});
 $("syncBtn").addEventListener("click", () => sync(false));
 window.addEventListener("message", e => { if (e.data && e.data.type === "aw-theme") { if (e.data.theme) document.documentElement.dataset.theme = e.data.theme; else delete document.documentElement.dataset.theme; } });
 window.addEventListener("online", () => { online = true; sync(true); });
