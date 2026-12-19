@@ -645,15 +645,15 @@ function renderList() {
   let rows = darmoRows().slice();
   if (!$("showTaken").checked) rows = rows.filter(x => !taken(x, f.kind));
   rows.sort((a, b) => (set.has(b.r) - set.has(a.r)) || (isPartialRow(b, f.kind) - isPartialRow(a, f.kind)) || (taken(a, f.kind) - taken(b, f.kind)) || remArea(b, f.kind) - remArea(a, f.kind));
-  const cols = allD ? 9 : 8;
-  $("lhTbl").innerHTML = `<thead><tr><th style="width:34px"></th>${allD ? `<th>DARMO</th>` : ""}<th>Title No.</th><th class="hs">SeqNo</th><th class="hs">Lot</th><th>Name in title</th><th class="hs">Barangay</th><th class="r">Left / Area (ha)</th><th class="r">Claim (ha)</th></tr></thead><tbody>` +
+  const cols = allD ? 10 : 9;
+  $("lhTbl").innerHTML = `<thead><tr><th style="width:34px"></th>${allD ? `<th>DARMO</th>` : ""}<th>Title No.</th><th>SeqNo</th><th>Lot</th><th>Name in title</th><th>Barangay</th><th>Survey status</th><th class="r">Left / Area (ha)</th><th class="r">Claim (ha)</th></tr></thead><tbody>` +
     (rows.length ? rows.map(x => {
       const tk = taken(x, f.kind), pd = pend.has(x.r), part = isPartialRow(x, f.kind), can = !tk && !pd && x.area > 0, on = set.has(x.r);
       const rem = remArea(x, f.kind), clm = claimedArea(x, f.kind), useHa = pickAreaFor(x);
       const areaCell = part ? `<span class="pill warn" title="Already claimed ${ha(clm)} ha of ${ha(x.area)} ha">partial</span> ${ha(rem)}<div class="muted" style="font-size:11px">of ${ha(x.area)}</div>` : ha(x.area);
       const claimCell = on ? `<input type="number" step="0.0001" min="0.0001" max="${rem}" class="pclaim" data-pa="${x.r}" value="${useHa.toFixed(4)}" aria-label="Claim hectares for ${esc(x.title)}" title="Edit to claim part of this LH (max ${ha(rem)} ha)">` : (can ? `<span class="muted">${ha(rem)}</span>` : `<span class="muted">—</span>`);
       return `<tr class="${on ? "sel " : ""}${can ? "pick" : "taken"}" data-r="${x.r}"><td>${can ? `<input type="checkbox" aria-label="Pick ${esc(x.title)}"${on ? " checked" : ""}>` : `<span class="pill ${pd ? "warn" : ""}">${pd ? "waiting" : "claimed"}</span>`}</td>
-        ${allD ? `<td>${esc(x.darmo)}</td>` : ""}<td>${esc(x.title)}</td><td class="hs num">${esc(x.seq)}</td><td class="hs">${esc(x.lot)}</td><td class="nm" title="${esc(x.name)}">${esc(x.name)}</td><td class="hs">${esc(x.brgy)}</td><td class="r num">${areaCell}</td><td class="r num">${claimCell}</td></tr>`;
+        ${allD ? `<td>${esc(x.darmo)}</td>` : ""}<td>${esc(x.title)}</td><td class="num">${esc(x.seq)}</td><td>${esc(x.lot)}</td><td class="nm" title="${esc(x.name)}">${esc(x.name)}</td><td>${esc(x.brgy)}</td><td class="st" title="${esc(x.status)}">${esc(x.status)}</td><td class="r num">${areaCell}</td><td class="r num">${claimCell}</td></tr>`;
     }).join("") : `<tr><td colspan="${cols}" class="muted" style="text-align:center;padding:18px">No unclaimed LH with an area under ${esc(isAllDarmos() ? "any DARMO" : f.darmo)} for ${f.kind === "TSS" ? "TSS" : "organic"}.</td></tr>`) + "</tbody>";
   const c = candidates(), pRows = c.filter(x => isPartialRow(x, f.kind)).length;
   $("listNote").textContent = c.length + " available LHs (" + (pRows ? pRows + " partial, " : "") + ha(t.unclaimed) + " ha left) · " + state.picks.length + " picked";
@@ -785,11 +785,11 @@ function renderAvail() {
     }).join("") +
     ` <button type="button" class="btn sm ghost" id="avStAll">All</button><button type="button" class="btn sm ghost" id="avStNone">None</button></div>` : "";
   const showD = avDarmo === ALL_DARMOS;
-  const tbl = filtered.length ? `<div class="tblwrap" style="max-height:420px"><table class="tbl"><thead><tr><th>Survey</th>${showD ? "<th>DARMO</th>" : ""}<th>Title No.</th><th class="hs">Lot</th><th class="hs">Barangay</th><th>Name in title</th><th>Survey status</th><th class="r">Left / Area (ha)</th><th></th></tr></thead><tbody>` +
+  const tbl = filtered.length ? `<div class="tblwrap" style="max-height:420px"><table class="tbl"><thead><tr><th>Survey</th>${showD ? "<th>DARMO</th>" : ""}<th>Title No.</th><th>SeqNo</th><th>Lot</th><th>Barangay</th><th>Name in title</th><th>Survey status</th><th class="r">Left / Area (ha)</th><th></th></tr></thead><tbody>` +
     filtered.slice().sort((a, b) => a.src.localeCompare(b.src) || b.rem - a.rem).slice(0, 500).map(r => {
       const x = r.row;
       const areaTxt = r.partial ? `<span class="pill warn">partial</span> ${ha(r.rem)}<div class="muted" style="font-size:11px">of ${ha(x.area)}</div>` : ha(x.area);
-      return `<tr><td><span class="pill">${esc(r.srcName)}</span></td>${showD ? `<td>${esc(x.darmo)}</td>` : ""}<td>${esc(x.title)}</td><td class="hs">${esc(x.lot)}</td><td class="hs">${esc(x.brgy)}</td><td class="nm" title="${esc(x.name)}">${esc(x.name)}</td><td class="st" title="${esc(r.status)}">${esc(r.status)}</td><td class="r num">${areaTxt}</td><td><button type="button" class="btn sm ghost" data-avopen="${esc(r.src)}" data-avdarmo="${esc(x.darmo)}">Open</button></td></tr>`;
+      return `<tr><td><span class="pill">${esc(r.srcName)}</span></td>${showD ? `<td>${esc(x.darmo)}</td>` : ""}<td>${esc(x.title)}</td><td class="num">${esc(x.seq)}</td><td>${esc(x.lot)}</td><td>${esc(x.brgy)}</td><td class="nm" title="${esc(x.name)}">${esc(x.name)}</td><td class="st" title="${esc(r.status)}">${esc(r.status)}</td><td class="r num">${areaTxt}</td><td><button type="button" class="btn sm ghost" data-avopen="${esc(r.src)}" data-avdarmo="${esc(x.darmo)}">Open</button></td></tr>`;
     }).join("") + `</tbody></table></div>` + (filtered.length > 500 ? `<div class="revmeta" style="margin-top:6px">Showing first 500 of ${filtered.length} matching LHs. Narrow by DARMO or Survey status, or Export CSV for all rows.</div>` : "")
     : `<div class="empty"><b>No available LHs match your filter</b>Try another DARMO, survey status, or click Load all 3 surveys.</div>`;
   box.innerHTML = `<div class="card" style="padding:14px">
