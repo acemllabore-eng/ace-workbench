@@ -462,6 +462,25 @@ button.fx-chip { font: inherit; font-size: 12px; cursor: pointer; } button.fx-ch
 :root[data-theme="dark"] { --paper: #1E2420; --paper-ink: #D9DFDA; --paper-faint: #3E4842; --paper-val: #9DC0F2; }
 .drawer { transition: width .2s ease; }
 .drawer.wide, .drawer.is-max { width: 100%; }
+/* Compact upper chrome inside document-checking tabs to maximize workspace height (2026-12-19) */
+@media (min-width: 601px) {
+  .drawer.wide .dw-head { padding: 7px 14px; align-items: center; gap: 10px; }
+  .drawer.wide .dw-head > div:first-child { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; overflow: hidden; }
+  .drawer.wide .dw-head .meta { flex-wrap: nowrap; flex-shrink: 0; font-size: 11.5px; gap: 5px; }
+  .drawer.wide .dw-head .meta > .sub,
+  .drawer.wide .dw-head > div:first-child > .sub,
+  .drawer.wide .coach { display: none; }
+  .drawer.wide .dw-head h2 { margin: 0; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .drawer.wide .steps { padding: 0 8px; }
+  .drawer.wide .step { padding: 6px 10px; font-size: 13px; gap: 5px; }
+  .drawer.wide .dw-body { padding: 8px 14px 16px; gap: 10px; }
+  .drawer.wide .vt-sticky { top: -8px; margin: -8px 0 6px; padding: 6px 0 5px; }
+  .drawer.wide .vt-top { margin: 0 0 4px; gap: 6px; }
+  .drawer.wide .vt-seg button { padding: 4px 10px; font-size: 12.5px; }
+  .drawer.wide .vt-guide { font-size: 11.5px; padding: 3px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .drawer.wide .vt-guide:hover { white-space: normal; }
+  .drawer.wide .jc-tab-frame { height: calc(100vh - 148px); min-height: 520px; }
+}
 .doc-card.has-dm { overflow: clip; }
 .dm-split { display: grid; grid-template-columns: minmax(280px, 480px) minmax(0, 1fr); gap: 16px; padding: 0 12px 12px; align-items: start; }
 .dm-split .checks { margin: 0; }
@@ -993,6 +1012,7 @@ details.cf-auto .checks { margin: 0 8px 8px; }
 .vp-call .vp-tb-btns button { padding: 2px 5px; font-size: 10.5px; }
 .vp-ge-chk { display: flex; flex-direction: column; gap: 3px; margin-top: 3px; padding: 5px 6px; border-radius: 4px; background: #fff; border: 1px solid #fca5a5; }
 .vp-ge-chk label { display: flex; align-items: center; gap: 5px; font: 700 11px/1.25 system-ui, sans-serif; color: #991b1b; cursor: pointer; }
+.vp-call input[type="checkbox"] { width: auto; flex: 0 0 auto; margin: 0; }
 .vp-ge-ptr { font: 700 10.5px/1.25 system-ui, sans-serif; color: #0369a1; background: #e0f2fe; border-radius: 3px; padding: 2px 5px; }
 .vp-own-tbl td:not(.n) { text-transform: uppercase; }
 .vp-arrows { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 25; overflow: visible; }
@@ -1180,6 +1200,8 @@ details.cf-auto .checks { margin: 0 8px 8px; }
 .vp-lc-box .lc-pill span { font: 700 9px/1.1 system-ui, sans-serif; text-transform: uppercase; color: #475569; }
 .vp-lc-box .lc-sub { font: 600 9.5px/1.2 system-ui, sans-serif; color: #475569; }
 .vp-diag-col { position: absolute; display: flex; flex-direction: column; gap: 5px; box-sizing: border-box; z-index: 20; }
+.vp-notes-grid { position: absolute; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; box-sizing: border-box; z-index: 20; align-items: start; }
+.vp-notes-grid .vp-diag-hdr { grid-column: 1 / -1; }
 .vp-diag-hdr { font: 800 10px/1.2 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .04em; color: #334155; background: rgba(241, 245, 249, .95); border: 1px solid #cbd5e1; border-radius: 4px; padding: 3px 6px; display: flex; justify-content: space-between; align-items: center; gap: 4px; }
 .vp-sym-btn { border: 1px solid #0284c7; background: #e0f2fe; color: #0369a1; border-radius: 4px; padding: 3px 6px; font: 700 10px/1.15 system-ui, sans-serif; cursor: pointer; width: 100%; text-align: center; }
 .vp-sym-btn:hover { background: #0284c7; color: #fff; }
@@ -1211,6 +1233,18 @@ details.cf-auto .checks { margin: 0 8px 8px; }
 .vt-co-add { display: flex; gap: 5px; }
 .vt-co-add input { flex: 1; min-width: 0; font: 600 12.5px system-ui, sans-serif; color: #111; background: #fff; border: 1px solid #cbd5e1; border-radius: 4px; padding: 5px 7px; }
 .vt-co-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 2px; }
+/* Joint Cert verification tab (2026-12-19) */
+.jc-tab-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start; }
+.jc-tab-grid.has-arrows { gap: 40px; }
+.jc-tab-grid.has-arrows .jc-tab-side { position: relative; z-index: 26; }
+.pf-tab-grid { grid-template-columns: 300px minmax(0, 1fr) 305px; gap: 28px; }
+@media (max-width: 1120px) { .pf-tab-grid { grid-template-columns: 1fr; gap: 14px; } .pf-tab-grid .vp-arrows { display: none; } }
+@media (max-width: 980px) { .jc-tab-grid, .jc-tab-grid.has-arrows { grid-template-columns: 1fr; gap: 14px; } .jc-tab-grid.has-arrows .vp-arrows { display: none; } }
+.jc-tab-frame { width: 100%; height: calc(100vh - 245px); min-height: 580px; border: 1px solid var(--line); border-radius: var(--radius); background: #e9ece8; display: block; }
+.jc-tab-side { display: flex; flex-direction: column; gap: 10px; }
+.jc-tab-notes { margin: 4px 0 0; padding: 6px 8px 6px 20px; border-radius: 4px; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; font: 600 11px/1.35 system-ui, sans-serif; }
+.jc-tab-sigs { display: flex; flex-direction: column; gap: 3px; margin: 4px 0; padding: 6px 7px; border-radius: 4px; background: rgba(15, 23, 42, .04); border: 1px solid rgba(15, 23, 42, .10); font: 600 11px/1.3 system-ui, sans-serif; color: #0f172a; }
+.jc-tab-sigs b { font-size: 10px; text-transform: uppercase; letter-spacing: .03em; color: #475569; margin-right: 4px; }
 .vt-co-item { display: grid; grid-template-columns: 20px 1fr auto; gap: 5px; align-items: center; padding: 3px 5px; border-radius: 4px; background: #f8fafc; border: 1px solid #e2e8f0; }
 .vt-co-item .n { font-size: 11px; color: #64748b; text-align: right; font-weight: 700; }
 .vt-co-item input { width: 100%; min-width: 0; border: 0; background: transparent; font: 600 12.5px system-ui, sans-serif; color: #111; padding: 2px 3px; }
@@ -1350,7 +1384,7 @@ const docSeq = route => { const c = CL[route]; if (!c) return []; const first = 
 const shownItems = (route, gi, items) => ((DOC_SHOW[route] || {})[gi] || items.map((_, i) => i)).map((i, p) => ({ t: items[i], i, p }));
 const guideDoc = (route, di) => { const m = DOC_GUIDE[route] || {}; const k = Object.keys(m).find(x => m[x] === di); return k ? "d" + k : ""; };
 // Check and TD tabs archived 2026-12-18 (99_ARCHIVE/sr-desk-tabs-2026-12-18/check_and_td_tabs.js); old step names open Details.
-const normStep = st => ["attach", "checks", "xc", "check", "td"].includes(st) ? "details" : (["title", "plan", "refldc", "analysis", "notice"].includes(st) ? st : "details");
+const normStep = st => ["attach", "checks", "xc", "check", "td"].includes(st) ? "details" : (["title", "plan", "refldc", "analysis", "joint", "profile", "notice"].includes(st) ? st : "details");
 // Position, in the Check tab's document order, of the document an answer key belongs to (d0.1 = attachment, g1.4 = check). -1: none.
 function cDocIdx(s, key) { const ds = docSeq(s.route), m = DOC_GUIDE[s.route] || {}; if (!key) return -1;
   if (key[0] === "d") return ds.findIndex(x => `d${x.gi}.${x.i}` === key);
@@ -4551,10 +4585,17 @@ function jcData(s) {
   v.mun = jcTitleCase(m); src.mun = m ? "verified title" : "";
   v.survey = jcSurveyDefault(s); src.survey = v.survey ? "batch " + (s.kind || "") : "";
   v.marpo = jcMarpo(v.munKey); src.marpo = v.marpo ? "typed for " + (v.munKey || "the municipality") : "";
-  v.ge = trGe(s); src.ge = v.ge ? "transmittal GE" : "";
+  const planGe = String(pm.ge || "").trim();
+  v.ge = planGe || trGe(s); src.ge = planGe ? "verified plan" : v.ge ? "transmittal GE" : "";
   Object.keys(ov).forEach(k => { v[k] = ov[k]; src[k] = "typed"; });
   [["owner", "Landowner"], ["loc", "Location"], ["lot", "Lot/Project No."], ["title", "Title No."], ["area", "Area"], ["mun", "Municipal office"], ["survey", "Kind of survey"], ["marpo", "MARPO"], ["ge", "GE"]]
-    .forEach(([k, n]) => { if (!String(v[k] || "").trim()) notes.push(`${n} is blank: fill it on the Title tab (or type it below)`); });
+    .forEach(([k, n]) => {
+      if (!String(v[k] || "").trim()) {
+        if (k === "marpo") notes.push("MARPO is blank: type it in the Signatories card below (saved per municipality)");
+        else if (k === "ge") notes.push("GE is blank: fill GE Name on the Plan tab (or type it in the Signatories card below)");
+        else notes.push(`${n} is blank: fill it on the Title tab (or type it in Joint Cert print settings)`);
+      }
+    });
   if (v.area && isNaN(parseFloat(v.area))) notes.push("Area is not a number");
   return { v, src, notes }; }
 const jcCands = () => allSRs().filter(Boolean).map(s => ({ s, a: jcData(s) }));
@@ -4594,6 +4635,810 @@ const jcDoc = (items, prev) => { const n = Math.max(1, Math.min(5, parseInt(jcGe
 // One page each, like fill_template.py --fit-one-page: a certification taller than the page (long names or lots) is set in a
 // smaller type, half a point at a time, down to 10 pt. Page height: 11 in less the 0.6 in and 0.5 in margins.
 const JC_FIT = "<script>(function(){var L=9.9*96-14;[].forEach.call(document.querySelectorAll('.jc'),function(j){var f=12,h=function(){return j.lastElementChild.getBoundingClientRect().bottom-j.firstElementChild.getBoundingClientRect().top;};while(h()>L&&f>10){f-=0.5;j.style.fontSize=f+'pt';}});})();<\/script>";
+/* ---------- Joint Cert Verification Tab (2026-12-19): live preview of generated Joint Cert (no QR) + details & signatories check cards ---------- */
+function jcMetaGet(s) {
+  return Object.assign({}, (((s && s.vals) || {})._joint || {}).meta || {});
+}
+function jcMetaSet(seq, key, val) {
+  const clean = String(val || "").replace(/\s+/g, " ").trim();
+  edit(seq, d => {
+    d.vals = d.vals || {};
+    d.vals._joint = d.vals._joint || {};
+    d.vals._joint.meta = d.vals._joint.meta || {};
+    if (clean) d.vals._joint.meta[key] = clean;
+    else delete d.vals._joint.meta[key];
+    valsStore[seq] = JSON.parse(JSON.stringify(d.vals));
+  });
+  saveVals();
+}
+function jcPaneHtml(s, canEd) {
+  const dis = canEd ? "" : "disabled";
+  const a = jcData(s), P = jcSnap(s, a), jm = jcMetaGet(s);
+  const detSt = jm.detStatus || "", detNote = String(jm.detNote || "");
+  const dateSt = jm.dateStatus || "", dateNote = String(jm.dateNote || "");
+  const sigSt = jm.sigStatus || "", sigNote = String(jm.sigNote || "");
+  const surveyDateTxt = String((planMetaGet(s) || {}).surveyed || "").trim();
+  const sM = jm.sigMissMarpo === "1", sG = jm.sigMissGe === "1", sP = jm.sigMissParpo === "1";
+  const sigMissList = [sM && "No MARPO sign", sG && "No GE sign", sP && "No PARPO sign"].filter(Boolean);
+  const previewHtml = jcDoc([{ P, rec: null, mark: "" }], true);
+  const doneN = (detSt ? 1 : 0) + (dateSt ? 1 : 0) + (sigSt ? 1 : 0);
+  const badN = (detSt === "findings" ? 1 : 0) + (dateSt === "findings" ? 1 : 0) + (sigSt === "lacking" ? 1 : 0);
+  return `
+    <div class="vt-sticky">
+      <div class="vt-top">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <b style="font-size:14px">Joint Certification Preview (No QR Code)</b>
+          <span class="vt-dot ${badN ? "" : doneN === 3 ? "ok" : ""}" style="${badN ? "background:var(--fail-bg,#fef2f2);color:#dc2626;" : ""}">${badN ? `${badN} finding${badN === 1 ? "" : "s"}` : `${doneN}/3 checked`}</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn small" id="jc-tab-refresh" title="Rebuild preview from latest Title, Plan, Ref LDC, and Register data">Refresh preview</button>
+          <button type="button" class="btn primary small" id="jc-tab-issue" title="Generate and print Joint Certification with number and QR code">Print Joint Cert (with QR)</button>
+        </div>
+      </div>
+      <div class="vt-guide">Basis for checking: generated directly from this SR's Title, Plan, Ref LDC, and Register details (without QR code or number). Compare the printed Joint Cert against this preview, then mark all three check cards.</div>
+    </div>
+    <div class="jc-tab-grid has-arrows" id="jc-tab-grid">
+      <div>
+        <iframe class="jc-tab-frame" id="jc-tab-frame" title="Generated Joint Certification preview without QR code" srcdoc="${esc(previewHtml)}"></iframe>
+      </div>
+      <div class="jc-tab-side" id="jc-tab-rail">
+        <div class="vp-call ${detSt === "pass" ? "is-ok" : detSt === "findings" ? "is-bad" : ""}" data-jc-target="details" data-jc-col="${detSt === "pass" ? "ok" : detSt === "findings" ? "bad" : "empty"}" style="padding:8px 10px;gap:5px">
+          <div class="vc-lbl"><span>Printed Details vs. Generated</span><span>${detSt === "pass" ? "✓ Match" : detSt === "findings" ? "✗ Findings" : "Pending"}</span></div>
+          <div class="vc-sub">Check Landowner, Location, Lot/Project No., Title No., Area, Date, Municipal Office, and Survey Type match this preview.</div>
+          ${a.notes.length ? `<ul class="jc-tab-notes">${a.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
+          <div class="vp-tb-btns" role="group" aria-label="Joint Certification details match check">
+            <button type="button" data-jc-det="pass" data-v="pass" aria-pressed="${detSt === "pass"}" ${dis}>✓ Pass (Same)</button>
+            <button type="button" data-jc-det="findings" data-v="findings" aria-pressed="${detSt === "findings"}" ${dis}>✗ Findings</button>
+          </div>
+          ${detSt === "findings" ? `<input type="text" id="jc-tab-det-note" value="${esc(detNote)}" ${dis} placeholder="Note which detail differs on the printed Joint Cert…" style="font:600 11px system-ui,sans-serif;text-transform:none;margin-top:2px">` : ""}
+        </div>
+        <div class="vp-call ${dateSt === "pass" ? "is-ok" : dateSt === "findings" ? "is-bad" : ""}" data-jc-target="date" data-jc-col="${dateSt === "pass" ? "ok" : dateSt === "findings" ? "bad" : "empty"}" style="padding:8px 10px;gap:5px">
+          <div class="vc-lbl"><span>Issued Date (After Survey?)</span><span>${dateSt === "pass" ? "✓ After Survey" : dateSt === "findings" ? "✗ Findings" : "Pending"}</span></div>
+          <div class="vc-sub">Check that the date on <b>"Issued this ___ day of ___, ${isIso(P.date) ? new Date(P.date + "T00:00:00").getFullYear() : new Date().getFullYear()} at DAR Municipal Office"</b> is after the date of survey${surveyDateTxt ? ` (Plan Date Surveyed: <b>${esc(surveyDateTxt)}</b>)` : " (Plan Date Surveyed not yet entered)"}.</div>
+          <div class="vp-tb-btns" role="group" aria-label="Joint Certification issued date check">
+            <button type="button" data-jc-date="pass" data-v="pass" aria-pressed="${dateSt === "pass"}" ${dis}>✓ Pass (After Survey)</button>
+            <button type="button" data-jc-date="findings" data-v="findings" aria-pressed="${dateSt === "findings"}" ${dis}>✗ Findings</button>
+          </div>
+          ${dateSt === "findings" ? `<input type="text" id="jc-tab-date-note" value="${esc(dateNote)}" ${dis} placeholder="Note issue with the issued date…" style="font:600 11px system-ui,sans-serif;text-transform:none;margin-top:2px">` : ""}
+        </div>
+        <div class="vp-call ${sigSt === "pass" ? "is-ok" : sigSt === "lacking" ? "is-bad" : ""}" data-jc-target="sigs" data-jc-col="${sigSt === "pass" ? "ok" : sigSt === "lacking" ? "bad" : "empty"}" style="padding:8px 10px;gap:5px">
+          <div class="vc-lbl"><span>Signatories (All Signed?)</span><span>${sigSt === "pass" ? "✓ All Signed" : sigSt === "lacking" ? (sigMissList.length ? `✗ ${sigMissList.join(" · ")}` : "✗ Lacking") : "Pending"}</span></div>
+          <div class="jc-tab-sigs">
+            <label style="display:flex;flex-direction:column;gap:2px">
+              <span style="display:flex;justify-content:space-between;align-items:center"><b>MARPO</b>${a.v.munKey ? `<button type="button" id="jc-tab-marpo-def" ${dis} style="border:0;background:transparent;color:#0369a1;font:700 9.5px system-ui,sans-serif;cursor:pointer;padding:0" title="Save as default MARPO for ${esc(jcTitleCase(a.v.munKey))}">Save as ${esc(jcTitleCase(a.v.munKey))} default</button>` : ""}</span>
+              <input type="text" id="jc-tab-marpo" value="${esc(P.marpo || "")}" ${dis} placeholder="Type MARPO full name…" style="font:600 11.5px system-ui,sans-serif;text-transform:none;padding:3px 6px">
+            </label>
+            <label style="display:flex;flex-direction:column;gap:2px">
+              <span><b>GE (from Plan)</b></span>
+              <input type="text" id="jc-tab-ge" value="${esc(P.ge || "")}" ${dis} placeholder="Linked from Plan GE Name — type here to update both…" style="font:600 11.5px system-ui,sans-serif;text-transform:none;padding:3px 6px">
+            </label>
+            <label style="display:flex;flex-direction:column;gap:2px">
+              <span><b>PARPO</b></span>
+              <input type="text" id="jc-tab-parpo" value="${esc((P.cfg && P.cfg.parpo) || "")}" ${dis} placeholder="Type PARPO full name…" style="font:600 11.5px system-ui,sans-serif;text-transform:none;padding:3px 6px">
+            </label>
+          </div>
+          <div class="vp-tb-btns" role="group" aria-label="Joint Certification signatories check">
+            <button type="button" data-jc-sig="pass" data-v="pass" aria-pressed="${sigSt === "pass"}" ${dis}>✓ Pass (All Signed)</button>
+            <button type="button" data-jc-sig="lacking" data-v="findings" aria-pressed="${sigSt === "lacking"}" ${dis}>✗ Lacking</button>
+          </div>
+          ${sigSt === "lacking" ? `<div class="vp-ge-chk">
+            <label><input type="checkbox" data-jc-sigm="sigMissMarpo" ${sM ? "checked" : ""} ${dis}> No MARPO signature</label>
+            <label><input type="checkbox" data-jc-sigm="sigMissGe" ${sG ? "checked" : ""} ${dis}> No GE signature</label>
+            <label><input type="checkbox" data-jc-sigm="sigMissParpo" ${sP ? "checked" : ""} ${dis}> No PARPO signature</label>
+            <input type="text" id="jc-tab-sig-note" value="${esc(sigNote)}" ${dis} placeholder="Other signatory remarks (optional)…" style="font:600 11px system-ui,sans-serif;text-transform:none;margin-top:2px">
+          </div>` : ""}
+        </div>
+        <p class="tt-foot" style="margin:0">Checks save to this SR and sync with Google Sheets. Preview updates live whenever you edit Title, Plan, Ref LDC, or Register details.</p>
+      </div>
+      <svg class="vp-arrows" id="jc-arrows-svg" aria-hidden="true"></svg>
+    </div>`;
+}
+function jcPaneBind(root, seq) {
+  const pane = root.querySelector('.pane[data-pane="joint"]'); if (!pane) return;
+  const rerenderJc = () => {
+    const cur = sr(seq); if (!cur) return;
+    pane.innerHTML = jcPaneHtml(cur, canEdit(cur));
+    jcPaneBind(root, seq);
+    refresh(seq);
+  };
+  const refBtn = pane.querySelector("#jc-tab-refresh");
+  if (refBtn) refBtn.onclick = rerenderJc;
+  const issBtn = pane.querySelector("#jc-tab-issue");
+  if (issBtn) issBtn.onclick = () => jcPrintOne(seq);
+  const mInp = pane.querySelector("#jc-tab-marpo");
+  if (mInp) mInp.onchange = () => { jcSetOv(seq, "marpo", mInp.value); rerenderJc(); };
+  const mDef = pane.querySelector("#jc-tab-marpo-def");
+  if (mDef) mDef.onclick = () => {
+    const cur = sr(seq), a0 = jcData(cur), val = (mInp && mInp.value || a0.v.marpo || "").trim();
+    if (!val || !a0.v.munKey) return;
+    jcSetMarpo(a0.v.munKey, val);
+    jcSetOv(seq, "marpo", "");
+    toast(`Default MARPO saved for ${jcTitleCase(a0.v.munKey)}`);
+    rerenderJc();
+  };
+  const gInp = pane.querySelector("#jc-tab-ge");
+  if (gInp) gInp.onchange = () => {
+    const v = gInp.value.trim();
+    planFieldSet(seq, "ge", v);
+    jcSetOv(seq, "ge", "");
+    rerenderJc();
+  };
+  const pInp = pane.querySelector("#jc-tab-parpo");
+  if (pInp) pInp.onchange = () => { jcCfg.parpo = pInp.value.trim(); jcSave(); rerenderJc(); };
+  pane.querySelectorAll("[data-jc-det]").forEach(b => b.onclick = () => {
+    const cur = jcMetaGet(sr(seq)).detStatus || "", nv = cur === b.dataset.jcDet ? "" : b.dataset.jcDet;
+    jcMetaSet(seq, "detStatus", nv);
+    rerenderJc();
+    if (nv === "findings") { const inp = pane.querySelector("#jc-tab-det-note"); if (inp) inp.focus(); }
+  });
+  const detNoteEl = pane.querySelector("#jc-tab-det-note");
+  if (detNoteEl) detNoteEl.onchange = () => jcMetaSet(seq, "detNote", detNoteEl.value);
+  pane.querySelectorAll("[data-jc-date]").forEach(b => b.onclick = () => {
+    const cur = jcMetaGet(sr(seq)).dateStatus || "", nv = cur === b.dataset.jcDate ? "" : b.dataset.jcDate;
+    jcMetaSet(seq, "dateStatus", nv);
+    rerenderJc();
+    if (nv === "findings") { const inp = pane.querySelector("#jc-tab-date-note"); if (inp) inp.focus(); }
+  });
+  const dateNoteEl = pane.querySelector("#jc-tab-date-note");
+  if (dateNoteEl) dateNoteEl.onchange = () => jcMetaSet(seq, "dateNote", dateNoteEl.value);
+  pane.querySelectorAll("[data-jc-sig]").forEach(b => b.onclick = () => {
+    const cur = jcMetaGet(sr(seq)).sigStatus || "", nv = cur === b.dataset.jcSig ? "" : b.dataset.jcSig;
+    jcMetaSet(seq, "sigStatus", nv);
+    if (nv !== "lacking") { jcMetaSet(seq, "sigMissMarpo", ""); jcMetaSet(seq, "sigMissGe", ""); jcMetaSet(seq, "sigMissParpo", ""); }
+    rerenderJc();
+  });
+  pane.querySelectorAll("[data-jc-sigm]").forEach(cb => cb.onchange = () => {
+    jcMetaSet(seq, cb.dataset.jcSigm, cb.checked ? "1" : "");
+    rerenderJc();
+  });
+  const sigNoteEl = pane.querySelector("#jc-tab-sig-note");
+  if (sigNoteEl) sigNoteEl.onchange = () => jcMetaSet(seq, "sigNote", sigNoteEl.value);
+  // Plan-style leader arrows from each right-rail check card to its section in the Joint Cert preview iframe
+  const grid = pane.querySelector("#jc-tab-grid");
+  const rail = pane.querySelector("#jc-tab-rail");
+  const frame = pane.querySelector("#jc-tab-frame");
+  const svg = pane.querySelector("#jc-arrows-svg");
+  if (grid && rail && frame && svg) {
+    let activeIdx = -1;
+    const cards = Array.from(rail.querySelectorAll("[data-jc-target]"));
+    const cols = { ok: "#16a34a", bad: "#dc2626", empty: "#d97706" };
+    const findTarget = (doc, kind) => {
+      if (!doc) return null;
+      if (kind === "details") return doc.querySelector("table.lh");
+      if (kind === "date") return Array.from(doc.querySelectorAll("p")).find(p => /Issued this/i.test(p.textContent || "")) || null;
+      if (kind === "sigs") return doc.querySelector("table.sg");
+      return null;
+    };
+    const drawJcArrows = () => {
+      if (!document.body.contains(grid) || window.innerWidth <= 980) { svg.innerHTML = ""; return; }
+      let fdoc = null;
+      try { fdoc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document); } catch (_) {}
+      const gR = grid.getBoundingClientRect();
+      const fR = frame.getBoundingClientRect();
+      if (!gR.width || !fR.width || !fdoc) return;
+      const bgParts = [], fgParts = [];
+      const clipTop = Math.max(0, fR.top - gR.top) + 4;
+      const clipBot = Math.max(clipTop + 4, fR.bottom - gR.top) - 4;
+      const frameLeft = fR.left - gR.left;
+      const frameRight = fR.right - gR.left;
+      cards.forEach((c, idx) => {
+        const tgtEl = findTarget(fdoc, c.dataset.jcTarget);
+        if (!tgtEl) return;
+        const cR = c.getBoundingClientRect();
+        const tR = tgtEl.getBoundingClientRect();
+        const isAct = idx === activeIdx;
+        const col = isAct ? "#f59e0b" : (cols[c.dataset.jcCol] || "#64748b");
+        const op = activeIdx >= 0 ? (isAct ? "1" : "0.18") : "0.85";
+        const sw = isAct ? "3.2" : "1.8";
+        const x1 = cR.left - gR.left;
+        const y1 = cR.top - gR.top + cR.height / 2;
+        const rawTop = fR.top - gR.top + tR.top;
+        const rawBot = fR.top - gR.top + tR.bottom;
+        const bandTop = Math.max(clipTop, rawTop - 4);
+        const bandBot = Math.min(clipBot, rawBot + 4);
+        if (bandBot <= bandTop) return;
+        const y2 = Math.max(clipTop + 6, Math.min(clipBot - 6, (rawTop + rawBot) / 2));
+        const x2 = Math.min(frameRight - 6, frameLeft + Math.max(60, tR.right + 10));
+        const midX = frameRight + 12 + (idx % 3) * 9;
+        const out = isAct ? fgParts : bgParts;
+        if (isAct) {
+          const bx = Math.max(frameLeft + 4, frameLeft + tR.left - 8);
+          const bw = Math.max(24, x2 - bx);
+          out.push(`<rect x="${bx.toFixed(1)}" y="${bandTop.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(18, bandBot - bandTop).toFixed(1)}" rx="4" fill="#f59e0b" fill-opacity="0.18" stroke="#f59e0b" stroke-width="2.2"/>`);
+        }
+        out.push(`<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${midX.toFixed(1)} ${y1.toFixed(1)} L ${midX.toFixed(1)} ${y2.toFixed(1)} L ${(x2 + (isAct ? 9 : 6)).toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`);
+        if (isAct) {
+          out.push(`<polygon points="${(x2 - 1).toFixed(1)},${y2.toFixed(1)} ${(x2 + 12).toFixed(1)},${(y2 - 6).toFixed(1)} ${(x2 + 12).toFixed(1)},${(y2 + 6).toFixed(1)}" fill="${col}"/>`);
+          out.push(`<circle cx="${(x2 - 3).toFixed(1)}" cy="${y2.toFixed(1)}" r="5" fill="${col}" stroke="#fff" stroke-width="2"/>`);
+        } else {
+          out.push(`<polygon points="${x2.toFixed(1)},${y2.toFixed(1)} ${(x2 + 9).toFixed(1)},${(y2 - 4).toFixed(1)} ${(x2 + 9).toFixed(1)},${(y2 + 4).toFixed(1)}" fill="${col}" opacity="${op}"/>`);
+          out.push(`<circle cx="${(x2 - 3).toFixed(1)}" cy="${y2.toFixed(1)}" r="3.2" fill="${col}" opacity="${op}"/>`);
+        }
+      });
+      svg.setAttribute("viewBox", `0 0 ${gR.width.toFixed(1)} ${gR.height.toFixed(1)}`);
+      svg.innerHTML = bgParts.join("") + fgParts.join("");
+    };
+    const setActive = idx => {
+      activeIdx = idx;
+      cards.forEach((c, i) => c.classList.toggle("is-active", i === idx));
+      drawJcArrows();
+    };
+    cards.forEach((c, idx) => {
+      c.addEventListener("click", e => {
+        if (e.target.closest("input, textarea, select, button, label, a")) return;
+        setActive(activeIdx === idx ? -1 : idx);
+      });
+    });
+    const bindFrame = () => {
+      requestAnimationFrame(drawJcArrows);
+      try {
+        if (frame.contentWindow) frame.contentWindow.addEventListener("scroll", () => requestAnimationFrame(drawJcArrows), { passive: true });
+      } catch (_) {}
+    };
+    frame.addEventListener("load", bindFrame);
+    if (frame.contentDocument && frame.contentDocument.readyState === "complete") bindFrame();
+    const onResize = () => { if (!document.body.contains(grid)) { window.removeEventListener("resize", onResize); return; } drawJcArrows(); };
+    window.addEventListener("resize", onResize);
+  }
+}
+/* ---------- CARP Survey Profile Tab (2026-12-19): landscape document copy modeled on dm/profile.jpg + details & signatories check cards ---------- */
+function profMetaGet(s) {
+  return Object.assign({}, (((s && s.vals) || {})._profile || {}).meta || {});
+}
+function profMetaSet(seq, key, val) {
+  const clean = String(val || "").replace(/\s+/g, " ").trim();
+  edit(seq, d => {
+    d.vals = d.vals || {};
+    d.vals._profile = d.vals._profile || {};
+    d.vals._profile.meta = d.vals._profile.meta || {};
+    if (clean) d.vals._profile.meta[key] = clean;
+    else delete d.vals._profile.meta[key];
+    valsStore[seq] = JSON.parse(JSON.stringify(d.vals));
+  });
+  saveVals();
+}
+function profData(s) {
+  const tm = titleMetaGet(s), pm = planMetaGet(s), pfm = profMetaGet(s);
+  const a = jcData(s), jcP = jcSnap(s, a);
+  const brgy = String(tm.brgy || pm.brgy || "").trim();
+  const mun = String(tm.mun || pm.mun || s.mun || "").trim();
+  const prov = String(tm.prov || pm.prov || "MASBATE").trim();
+  const loc = [brgy, mun, prov].filter(Boolean).map(x => x.toUpperCase()).join(", ");
+  const tSq = parseFloat(String(tm.areaSqm || "").replace(/[^0-9.]/g, ""));
+  const pSq = parseFloat(String(pm.areaSqm || "").replace(/[^0-9.]/g, ""));
+  const areaSqm = (!isNaN(pSq) && pSq > 0) ? pSq : (!isNaN(tSq) && tSq > 0) ? tSq : (parseFloat(s.area) > 0 ? parseFloat(s.area) * 10000 : 0);
+  const sublots = (typeof planSublotsGet === "function" ? planSublotsGet(s) : []) || [];
+  let rowDefs = [];
+  if (pfm.rowsJson) {
+    try { const parsed = JSON.parse(pfm.rowsJson); if (Array.isArray(parsed)) rowDefs = parsed; } catch (_) {}
+  }
+  const rows = sublots.length
+    ? sublots.map((sl, i) => {
+        const ov = rowDefs[i] || {};
+        const slArea = parseFloat(String(sl.area || "").replace(/[^0-9.]/g, ""));
+        const tc = (typeof vtTdCalc === "function" && sl.td) ? vtTdCalc(sl.td) : null;
+        const comp = (!isNaN(slArea) && slArea > 0) ? slArea : (tc && tc.valid && tc.area > 0 ? tc.area : 0);
+        const aVal = String(ov.area !== undefined ? ov.area : (comp > 0 ? comp.toFixed(2) : "")).trim();
+        return {
+          lot: String(sl.lot || ov.lot || `LOT ${i + 1}`).trim(),
+          area: aVal,
+          use: String(ov.use || "").trim(),
+          status: String(ov.status || "").trim(),
+          claimant: String(ov.claimant || "").trim(),
+          claimantMode: String(ov.claimantMode || "").trim(),
+        };
+      })
+    : rowDefs.map(ov => ({
+        lot: String((ov && ov.lot) || "").trim(),
+        area: String((ov && ov.area) || "").trim(),
+        use: String((ov && ov.use) || "").trim(),
+        status: String((ov && ov.status) || "").trim(),
+        claimant: String((ov && ov.claimant) || "").trim(),
+        claimantMode: String((ov && ov.claimantMode) || "").trim(),
+      }));
+  const sumArea = rows.reduce((acc, r) => {
+    const n = parseFloat(String(r.area || "").replace(/[^0-9.]/g, ""));
+    return acc + (isNaN(n) ? 0 : n);
+  }, 0);
+  const isContract = /contract/i.test(String(jcP.survey || s.kind || ""));
+  const notes = [];
+  if (!jcP.owner) notes.push("Landowner is blank: fill on the Title tab.");
+  if (!jcP.title) notes.push("Title No. is blank: fill on the Title tab.");
+  if (!pm.lotNo && !tm.lotNo) notes.push("Lot No. is blank: fill on Title Page A.");
+  if (!jcP.ge) notes.push("GE is blank: fill GE Name on the Plan tab (or in Signatories below).");
+  if (!jcP.marpo) notes.push("MARPO is blank: set in Signatories below (or Joint Cert tab).");
+  if (!s.mode && !pfm.progClass) notes.push("Program Class / Land Type is blank: set Mode of acquisition in Details (or type below).");
+  if (!pm.surveyed) notes.push("Date of Survey is blank: fill Date Surveyed on the Plan tab.");
+  if (rows.length && sumArea > 0 && areaSqm > 0 && Math.abs(sumArea - areaSqm) >= 1) {
+    notes.push(`Sublots area sum (${sumArea.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} sq. m.) differs from Title/Plan area (${areaSqm.toLocaleString("en-US", { maximumFractionDigits: 2 })} sq. m.).`);
+  }
+  const missingFbIds = rows.filter(r => r.claimantMode === "FBID" && !r.claimant).map(r => r.lot || "Row");
+  if (missingFbIds.length) {
+    notes.push(`FOR FB ID selected without a new claimant name on: ${missingFbIds.join(", ")}.`);
+  }
+  const regOwners = (typeof titleAllOwners === "function" ? titleAllOwners(s) : []).filter(Boolean);
+  return {
+    owner: jcP.owner || "",
+    address: String(pfm.address || "").trim(),
+    loc,
+    progClass: String(s.mode || pfm.progClass || "").trim(),
+    landSize: String(pfm.landSize || (areaSqm > 0 ? `${(areaSqm / 10000).toFixed(4)} HAS.` : "")).trim(),
+    title: jcP.title || "",
+    lotNo: String(pm.lotNo || tm.lotNo || "").trim(),
+    projNo: String(pm.survNo || tm.survNo || "").trim(),
+    areaSqmText: areaSqm > 0 ? areaSqm.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "",
+    areaSqm,
+    seqNo: String(s.seq || ""),
+    surveyType: String(pfm.surveyType || "SUBDIVISION SURVEY").trim(),
+    isAdmin: !isContract,
+    isContract,
+    moduleNo: String(pfm.moduleNo || "").trim(),
+    dateSurvey: String(pm.surveyed || "").trim(),
+    rows,
+    sumArea,
+    ge: jcP.ge || "",
+    sarpt1: String(pfm.sarpt1 || "").trim(),
+    sarpt2: String(pfm.sarpt2 || "").trim(),
+    marpo: jcP.marpo || "",
+    parpo: String((jcP.cfg && jcP.cfg.parpo) || "").trim(),
+    regOwners,
+    notes,
+  };
+}
+const PROF_CSS = `@page { size: 11in 8.5in; margin: 0.4in 0.35in; }
+body { margin: 0; font: 8.5pt Arial, Helvetica, sans-serif; color: #000; background: #fff; }
+.pf { max-width: 10.3in; margin: 0 auto; box-sizing: border-box; }
+h1 { text-align: center; font: 700 13pt Arial, Helvetica, sans-serif; letter-spacing: 0.04em; margin: 0 0 12px; }
+.pf-hdr { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 7.2pt; }
+.pf-hdr td { padding: 2px 2px 3px 0; vertical-align: bottom; white-space: nowrap; }
+.pf-hdr td.lbl { font-weight: 700; width: 1%; }
+.pf-hdr td.col { width: 6px; text-align: center; }
+.pf-hdr td.val { border-bottom: 1px solid #000; font-weight: 700; white-space: nowrap; padding-left: 3px; padding-right: 4px; text-transform: uppercase; }
+.pf-hdr td.gap { width: 8px; border: 0; }
+.pf-tbl { width: 100%; border-collapse: collapse; margin-bottom: 16px; table-layout: fixed; font-size: 8pt; }
+.pf-tbl th { border: 1.5px solid #000; padding: 5px 3px; text-align: center; font-weight: 700; font-size: 7.4pt; line-height: 1.25; white-space: nowrap; }
+.pf-tbl td { border: 1px solid #000; height: 22px; padding: 2px 4px; vertical-align: middle; word-break: break-word; }
+.pf-tbl td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pf-tbl tr.tot td { border-top: 1.5px solid #000; border-bottom: 1.5px solid #000; font-weight: 700; height: 24px; }
+.pf-sigs { width: 100%; border-collapse: collapse; margin: 6px 0 14px; font-size: 8pt; page-break-inside: avoid; }
+.pf-sigs td { width: 20%; vertical-align: top; padding: 0 10px 0 0; }
+.pf-sigs td:last-child { padding-right: 0; }
+.pf-sigs .slbl { height: 28px; white-space: nowrap; }
+.pf-sigs .sname { text-align: center; font-weight: 700; border-bottom: 1px solid #000; min-height: 15px; padding-bottom: 2px; font-size: 7.3pt; white-space: nowrap; }
+.pf-sigs .srole { text-align: center; padding-top: 3px; font-size: 7.5pt; white-space: nowrap; }
+.pf-dist { font-size: 7.5pt; line-height: 1.35; }
+.pf-dist i { display: block; margin-bottom: 2px; }
+.pf-dist table { border-collapse: collapse; margin-left: 10px; }
+.pf-dist td { padding: 0 6px 0 0; }
+.pf-claim-sel { width: 100%; box-sizing: border-box; font: 600 7.5pt Arial, Helvetica, sans-serif; color: #000; background: #fff; border: 1px solid #94a3b8; border-radius: 2px; padding: 2px 3px; text-transform: uppercase; }
+.pf-claim-fb { width: 100%; box-sizing: border-box; margin-top: 2px; font: 700 7.5pt Arial, Helvetica, sans-serif; color: #000; background: #fff; border: 1px solid #94a3b8; border-radius: 2px; padding: 2px 4px; text-transform: uppercase; }
+.pf-claim-fb.is-req { border: 1.5px solid #dc2626; background: #fef2f2; }`;
+function profDoc(P, prev, canEd) {
+  const minRows = Math.max(10, P.rows.length);
+  const dis = prev && canEd === false ? "disabled" : "";
+  const regOwners = Array.isArray(P.regOwners) ? P.regOwners : [];
+  const bodyRows = Array.from({ length: minRows }, (_, i) => {
+    const r = P.rows[i] || {};
+    let claimCell = esc(r.claimant || "");
+    if (prev && i < P.rows.length) {
+      const isFb = r.claimantMode === "FBID";
+      const curVal = isFb ? "FOR_FB_ID" : (r.claimant || "");
+      const inList = !curVal || curVal === "FOR_FB_ID" || regOwners.includes(curVal.toUpperCase());
+      const needsName = isFb && !r.claimant;
+      claimCell = `<select class="pf-claim-sel" data-pf-claim-sel="${i}" ${dis}>
+          <option value="">— Select claimant —</option>
+          ${regOwners.map(nm => `<option value="${esc(nm)}" ${!isFb && curVal.toUpperCase() === nm ? "selected" : ""}>${esc(nm)}</option>`).join("")}
+          ${!inList ? `<option value="${esc(curVal)}" selected>${esc(curVal)} (saved)</option>` : ""}
+          <option value="FOR_FB_ID" ${isFb ? "selected" : ""}>FOR FB ID</option>
+        </select>${isFb ? `<input class="pf-claim-fb${needsName ? " is-req" : ""}" data-pf-claim-fb="${i}" type="text" value="${esc(r.claimant || "")}" required ${dis} placeholder="${needsName ? "REQUIRED: type claimant name…" : "New claimant name…"}">` : ""}`;
+    }
+    return `<tr>
+      <td style="text-align:center">${esc(r.lot || "")}</td>
+      <td class="num">${esc(r.area || "")}</td>
+      <td style="text-align:center">${esc(r.use || "")}</td>
+      <td style="text-align:center">${esc(r.status || "")}</td>
+      <td style="vertical-align:middle">${claimCell}</td>
+      <td></td>
+    </tr>`;
+  }).join("");
+  const sumTxt = P.sumArea > 0 ? P.sumArea.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "";
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>CARP Survey Profile — SR ${esc(P.seqNo)}</title><style>${PROF_CSS}${prev ? " body { background:#e9ece8; padding:10px; } .pf { background:#fff; padding:0.3in 0.3in; box-shadow:0 1px 4px rgba(0,0,0,.25); }" : ""}</style></head><body>
+  <section class="pf">
+    <h1>CARP SURVEY PROFILE</h1>
+    <table class="pf-hdr"><tbody>
+      <tr>
+        <td class="lbl">LANDOWNER</td><td class="col">:</td><td class="val" style="width:34%;white-space:nowrap">${esc(P.owner)}</td><td class="gap"></td>
+        <td class="lbl">TITLE NO.</td><td class="col">:</td><td class="val" style="width:14%">${esc(P.title)}</td><td class="gap"></td>
+        <td class="lbl">SURVEY TYPE</td><td class="col">:</td><td class="val" colspan="2" style="width:17%">${esc(P.surveyType)}</td>
+      </tr>
+      <tr>
+        <td class="lbl">ADDRESS</td><td class="col">:</td><td class="val">${esc(P.address)}</td><td class="gap"></td>
+        <td class="lbl">LOT NO.</td><td class="col">:</td><td class="val">${esc(P.lotNo)}</td><td class="gap"></td>
+        <td class="lbl">UNDERTAKEN BY</td><td class="col">:</td><td colspan="2"></td>
+      </tr>
+      <tr>
+        <td class="lbl">LOCATION OF PROPERTY</td><td class="col">:</td><td class="val" style="white-space:nowrap">${esc(P.loc)}</td><td class="gap"></td>
+        <td class="lbl">PROJECT NO.</td><td class="col">:</td><td class="val">${esc(P.projNo)}</td><td class="gap"></td>
+        <td class="lbl">(${P.isAdmin ? "X" : "&nbsp;&nbsp;"}) ADMIN</td><td class="col"></td><td class="val" colspan="2"></td>
+      </tr>
+      <tr>
+        <td class="lbl">PROGRAM CLASS / LAND TYPE</td><td class="col">:</td><td class="val">${esc(P.progClass)}</td><td class="gap"></td>
+        <td class="lbl">AREA (SQ. M.)</td><td class="col">:</td><td class="val">${esc(P.areaSqmText)}</td><td class="gap"></td>
+        <td class="lbl">(${P.isContract ? "X" : "&nbsp;&nbsp;"}) CONTRACT</td><td class="col"></td><td style="font-size:7.5pt;color:#333;padding-left:4px;width:62px">Module No.</td><td class="val">${esc(P.moduleNo)}</td>
+      </tr>
+      <tr>
+        <td class="lbl">LAND SIZE</td><td class="col">:</td><td class="val">${esc(P.landSize)}</td><td class="gap"></td>
+        <td class="lbl">SEQUENCE NO.</td><td class="col">:</td><td class="val">${esc(P.seqNo)}</td><td class="gap"></td>
+        <td class="lbl">DATE OF SURVEY</td><td class="col">:</td><td class="val" colspan="2">${esc(P.dateSurvey)}</td>
+      </tr>
+    </tbody></table>
+    <table class="pf-tbl">
+      <colgroup><col style="width:14.5%"><col style="width:12.5%"><col style="width:14%"><col style="width:11%"><col style="width:26%"><col style="width:22%"></colgroup>
+      <thead><tr>
+        <th>NEW LOT NUMBER<br>(1)</th><th>AREA (SQ. M.)<br>(2)</th><th>LAND USE<br>(3)</th><th>STATUS<br>(4)</th><th>CLAIMANTS<br>(5)</th><th>SIGNATURE<br>(6)</th>
+      </tr></thead>
+      <tbody>${bodyRows}
+        <tr class="tot"><td style="text-align:center">TOTAL</td><td class="num">${esc(sumTxt)}</td><td></td><td></td><td></td><td></td></tr>
+      </tbody>
+    </table>
+    <table class="pf-sigs"><tbody>
+      <tr>
+        <td><div class="slbl">Surveyed by:</div><div class="sname">${esc(P.ge)}</div><div class="srole">Geodetic Engineer</div></td>
+        <td><div class="slbl">Validated by:</div><div class="sname">${esc(P.sarpt1)}</div><div class="srole">SARPT</div></td>
+        <td><div class="slbl">&nbsp;</div><div class="sname">${esc(P.sarpt2)}</div><div class="srole">SARPT</div></td>
+        <td><div class="slbl">Concurred by:</div><div class="sname">${esc(P.marpo)}</div><div class="srole">MARPO</div></td>
+        <td><div class="slbl">Noted by:</div><div class="sname">${esc(P.parpo)}</div><div class="srole">OIC-PARPO II</div></td>
+      </tr>
+    </tbody></table>
+    <div class="pf-dist"><i>Distribution of Copies:</i>
+      <table><tbody>
+        <tr><td>DARRO</td><td>-</td><td>Original</td></tr>
+        <tr><td>DENR</td><td>-</td><td>Duplicate</td></tr>
+        <tr><td>DARPO</td><td>-</td><td>Triplicate</td></tr>
+        <tr><td>MARPO</td><td>-</td><td>Quadruplicate</td></tr>
+        <tr><td>GE</td><td>-</td><td>Quintuplicate</td></tr>
+      </tbody></table>
+    </div>
+  </section></body></html>`;
+}
+function profPaneHtml(s, canEd) {
+  const dis = canEd ? "" : "disabled";
+  const P = profData(s), pfm = profMetaGet(s);
+  const detSt = pfm.detStatus || "", detNote = String(pfm.detNote || "");
+  const csigSt = pfm.csigStatus || "", csigNote = String(pfm.csigNote || "");
+  const csigMissSet = new Set(String(pfm.csigMiss || "").split(",").map(x => x.trim()).filter(x => x !== ""));
+  const csigMissNames = P.rows.map((r, i) => csigMissSet.has(String(i)) ? (r.lot || `Row ${i + 1}`) : "").filter(Boolean);
+  const sigSt = pfm.sigStatus || "", sigNote = String(pfm.sigNote || "");
+  const sG = pfm.sigMissGe === "1", sS1 = pfm.sigMissSarpt1 === "1", sS2 = pfm.sigMissSarpt2 === "1", sM = pfm.sigMissMarpo === "1", sP = pfm.sigMissParpo === "1";
+  const sigMissList = [sG && "GE", sS1 && "SARPT 1", sS2 && "SARPT 2", sM && "MARPO", sP && "PARPO"].filter(Boolean);
+  const doneN = (detSt ? 1 : 0) + (csigSt ? 1 : 0) + (sigSt ? 1 : 0);
+  const badN = (detSt === "findings" ? 1 : 0) + (csigSt === "lacking" ? 1 : 0) + (sigSt === "lacking" ? 1 : 0);
+  const previewHtml = profDoc(P, true, canEd);
+  return `
+    <div class="vt-sticky">
+      <div class="vt-top">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <b style="font-size:14px">CARP Survey Profile (Document Copy)</b>
+          <span class="vt-dot ${badN ? "" : doneN === 3 ? "ok" : ""}" style="${badN ? "background:var(--fail-bg,#fef2f2);color:#dc2626;" : ""}">${badN ? `${badN} finding${badN === 1 ? "" : "s"}` : `${doneN}/3 checked`}</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn small" id="pf-tab-refresh">Refresh preview</button>
+          <button type="button" class="btn primary small" id="pf-tab-print">Print Profile</button>
+        </div>
+      </div>
+      <div class="vt-guide">Modeled on the office CARP Survey Profile form. Pick each lot's Claimant directly inside Column (5), or choose FOR FB ID to type a new name.</div>
+    </div>
+    <div class="jc-tab-grid has-arrows pf-tab-grid" id="pf-tab-grid">
+      <div class="jc-tab-side" id="pf-tab-rail">
+        <div class="vp-call is-blue" data-pf-target="landuse" data-pf-col="blue" style="padding:11px 12px;gap:7px">
+          <div class="vc-lbl" style="font-size:11.5px;letter-spacing:.04em"><span>Land Use Guide</span><span>COL. (3)</span></div>
+          <div style="display:flex;flex-direction:column;gap:7px;font:600 13.5px/1.45 system-ui,sans-serif;color:#0f172a">
+            <div style="padding:7px 9px;border-radius:5px;background:#f0fdf4;border:1px solid #86efac">
+              <div style="font-size:11.5px;font-weight:800;letter-spacing:.04em;color:#15803d;margin-bottom:2px">FOR CARPABLE:</div>
+              <div>${esc(s.route === "LRA" ? CL.LRA.carpable : CL.DENR.carpable)}${s.route === "LRA" || !s.route ? ` <span style="font-size:12px;color:#475569;font-style:italic">(Home lot: DENR only)</span>` : ""}</div>
+            </div>
+            <div style="padding:7px 9px;border-radius:5px;background:#fef2f2;border:1px solid #fca5a5">
+              <div style="font-size:11.5px;font-weight:800;letter-spacing:.04em;color:#dc2626;margin-bottom:2px">FOR NON-CARPABLE:</div>
+              <div>${esc(NONCARPABLE)}</div>
+            </div>
+          </div>
+        </div>
+        <div class="vp-call is-ok" data-pf-target="status" data-pf-col="ok" style="padding:11px 12px;gap:7px">
+          <div class="vc-lbl" style="font-size:11.5px;letter-spacing:.04em"><span>Status Guide</span><span>COL. (4)</span></div>
+          <div style="display:flex;flex-direction:column;gap:7px;font:600 13.5px/1.45 system-ui,sans-serif;color:#0f172a">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 9px;border-radius:5px;background:#ffffff;border:1px solid #bbf7d0">
+              <span style="display:inline-block;padding:2px 8px;border-radius:4px;background:#16a34a;color:#fff;font-size:12px;font-weight:800;letter-spacing:.03em">CARPABLE</span>
+              <span>Match from Carpable list</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 9px;border-radius:5px;background:#ffffff;border:1px solid #fecaca">
+              <span style="display:inline-block;padding:2px 8px;border-radius:4px;background:#dc2626;color:#fff;font-size:12px;font-weight:800;letter-spacing:.03em">NON-CARPABLE</span>
+              <span>Match from Non-carpable list</span>
+            </div>
+            <div style="border-top:1px solid rgba(22,163,74,.25);padding-top:6px;font-size:12.5px;line-height:1.45;color:#1e293b">
+              <div><b>Road / Irrigation / Timberland:</b> Lead Name ARB on title (Et. Al.)</div>
+              <div><b>Unannotated ARBs (CCLOA):</b> For ARB Identification</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <iframe class="jc-tab-frame" id="pf-tab-frame" title="CARP Survey Profile document preview" srcdoc="${esc(previewHtml)}"></iframe>
+      </div>
+      <div class="jc-tab-side" id="pf-tab-rail-right">
+        <div class="vp-call ${detSt === "pass" ? "is-ok" : detSt === "findings" ? "is-bad" : ""}" style="cursor:default;padding:8px 10px;gap:5px">
+          <div class="vc-lbl"><span>Printed Profile vs. Generated</span><span>${detSt === "pass" ? "✓ Match" : detSt === "findings" ? "✗ Findings" : "Pending"}</span></div>
+          <div class="vc-sub">Check header details, new lot nos., areas, land use, status, claimants, and TOTAL area sum.</div>
+          ${P.notes.length ? `<ul class="jc-tab-notes">${P.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
+          <div class="vp-tb-btns" role="group" aria-label="Profile details match check">
+            <button type="button" data-pf-det="pass" data-v="pass" aria-pressed="${detSt === "pass"}" ${dis}>✓ Pass (Same)</button>
+            <button type="button" data-pf-det="findings" data-v="findings" aria-pressed="${detSt === "findings"}" ${dis}>✗ Findings</button>
+          </div>
+          ${detSt === "findings" ? `<input type="text" id="pf-tab-det-note" value="${esc(detNote)}" ${dis} placeholder="Note which detail differs on the printed Profile…" style="font:600 11px system-ui,sans-serif;text-transform:none;margin-top:2px">` : ""}
+        </div>
+        <div class="vp-call ${csigSt === "pass" ? "is-ok" : csigSt === "lacking" ? "is-bad" : ""}" data-pf-target="claimsig" data-pf-side="right" data-pf-col="${csigSt === "pass" ? "ok" : csigSt === "lacking" ? "bad" : "empty"}" style="padding:8px 10px;gap:5px">
+          <div class="vc-lbl"><span>Claimants' Signatures · COL. (6)</span><span>${csigSt === "pass" ? "✓ All Signed" : csigSt === "lacking" ? (csigMissNames.length ? `✗ ${csigMissNames.length} missing` : "✗ Lacking") : "Pending"}</span></div>
+          <div class="vc-sub">Check every claimant row signed in Column (6) <b>SIGNATURE</b>.</div>
+          <div class="vp-tb-btns" role="group" aria-label="Claimants signatures check">
+            <button type="button" data-pf-csig="pass" data-v="pass" aria-pressed="${csigSt === "pass"}" ${dis}>✓ Pass (All Signed)</button>
+            <button type="button" data-pf-csig="lacking" data-v="findings" aria-pressed="${csigSt === "lacking"}" ${dis}>✗ Lacking</button>
+          </div>
+          ${csigSt === "lacking" ? `<div class="vp-ge-chk">
+            ${P.rows.length ? P.rows.map((r, i) => `<label><input type="checkbox" data-pf-csigm="${i}" ${csigMissSet.has(String(i)) ? "checked" : ""} ${dis}> ${esc(r.lot || `Row ${i + 1}`)}${r.claimant ? ` — ${esc(r.claimant)}` : " (no claimant)"}</label>`).join("") : `<div class="vc-sub">No sublot rows yet. Add sublots in Plan → Boundary &amp; Sublots TD.</div>`}
+            <input type="text" id="pf-tab-csig-note" value="${esc(csigNote)}" ${dis} placeholder="Other signature remarks (optional)…" style="font:600 11px system-ui,sans-serif;text-transform:none;margin-top:2px">
+          </div>` : ""}
+        </div>
+        <div class="vp-call ${sigSt === "pass" ? "is-ok" : sigSt === "lacking" ? "is-bad" : ""}" style="cursor:default;padding:8px 10px;gap:5px">
+          <div class="vc-lbl"><span>Signatories (All Signed?)</span><span>${sigSt === "pass" ? "✓ All Signed" : sigSt === "lacking" ? (sigMissList.length ? `✗ Missing: ${sigMissList.join(", ")}` : "✗ Lacking") : "Pending"}</span></div>
+          <div class="jc-tab-sigs">
+            <label style="display:flex;flex-direction:column;gap:2px"><span><b>GE (from Plan)</b></span><input type="text" id="pf-tab-ge" value="${esc(P.ge)}" ${dis} placeholder="Linked from Plan GE Name…" style="font:600 11px system-ui,sans-serif;text-transform:none;padding:3px 6px"></label>
+            <label style="display:flex;flex-direction:column;gap:2px"><span><b>SARPT 1 (Validated by)</b></span><input type="text" data-pf-k="sarpt1" value="${esc(P.sarpt1)}" ${dis} placeholder="SARPT name…" style="font:600 11px system-ui,sans-serif;text-transform:none;padding:3px 6px"></label>
+            <label style="display:flex;flex-direction:column;gap:2px"><span><b>SARPT 2</b></span><input type="text" data-pf-k="sarpt2" value="${esc(P.sarpt2)}" ${dis} placeholder="Second SARPT name…" style="font:600 11px system-ui,sans-serif;text-transform:none;padding:3px 6px"></label>
+            <label style="display:flex;flex-direction:column;gap:2px"><span><b>MARPO (from Joint Cert)</b></span><input type="text" id="pf-tab-marpo" value="${esc(P.marpo)}" ${dis} placeholder="MARPO name…" style="font:600 11px system-ui,sans-serif;text-transform:none;padding:3px 6px"></label>
+            <label style="display:flex;flex-direction:column;gap:2px"><span><b>OIC-PARPO II (from Joint Cert)</b></span><input type="text" id="pf-tab-parpo" value="${esc(P.parpo)}" ${dis} placeholder="PARPO name…" style="font:600 11px system-ui,sans-serif;text-transform:none;padding:3px 6px"></label>
+          </div>
+          <div class="vp-tb-btns" role="group" aria-label="Profile signatories check">
+            <button type="button" data-pf-sig="pass" data-v="pass" aria-pressed="${sigSt === "pass"}" ${dis}>✓ Pass (All Signed)</button>
+            <button type="button" data-pf-sig="lacking" data-v="findings" aria-pressed="${sigSt === "lacking"}" ${dis}>✗ Lacking</button>
+          </div>
+          ${sigSt === "lacking" ? `<div class="vp-ge-chk">
+            <label><input type="checkbox" data-pf-sigm="sigMissGe" ${sG ? "checked" : ""} ${dis}> No GE signature</label>
+            <label><input type="checkbox" data-pf-sigm="sigMissSarpt1" ${sS1 ? "checked" : ""} ${dis}> No SARPT 1 signature</label>
+            <label><input type="checkbox" data-pf-sigm="sigMissSarpt2" ${sS2 ? "checked" : ""} ${dis}> No SARPT 2 signature</label>
+            <label><input type="checkbox" data-pf-sigm="sigMissMarpo" ${sM ? "checked" : ""} ${dis}> No MARPO signature</label>
+            <label><input type="checkbox" data-pf-sigm="sigMissParpo" ${sP ? "checked" : ""} ${dis}> No PARPO signature</label>
+            <input type="text" id="pf-tab-sig-note" value="${esc(sigNote)}" ${dis} placeholder="Other signatory remarks (optional)…" style="font:600 11px system-ui,sans-serif;text-transform:none;margin-top:2px">
+          </div>` : ""}
+        </div>
+        <div class="vp-call" style="cursor:default;padding:8px 10px;gap:4px">
+          <div class="vc-lbl"><span>Profile Header Fields</span><span>Optional</span></div>
+          <label style="display:flex;flex-direction:column;gap:1px"><span class="vc-sub">Address</span><input type="text" data-pf-k="address" value="${esc(pfm.address || "")}" ${dis} placeholder="Landowner address…" style="font:600 11px system-ui,sans-serif;text-transform:none;padding:3px 6px"></label>
+          <label style="display:flex;flex-direction:column;gap:1px"><span class="vc-sub">Program Class / Land Type ${s.mode ? "<b>(from Details)</b>" : ""}</span><input type="text" ${s.mode ? `class="vp-linked" disabled title="Connected from Details → Mode of acquisition"` : `data-pf-k="progClass" ${dis}`} value="${esc(P.progClass || "")}" placeholder="${s.mode ? "" : "Set Mode of acquisition in Details or type…"}" style="font:600 11px system-ui,sans-serif;text-transform:none;padding:3px 6px"></label>
+          <label style="display:flex;flex-direction:column;gap:1px"><span class="vc-sub">Date of Survey <b>(from Plan)</b></span><input type="text" class="vp-linked" disabled title="Connected from Plan → Date Surveyed" value="${esc(P.dateSurvey || "")}" placeholder="Fill Date Surveyed on Plan tab" style="font:600 11px system-ui,sans-serif;text-transform:none;padding:3px 6px"></label>
+          <div class="vc-row2">
+            <label style="display:flex;flex-direction:column;gap:1px"><span class="vc-sub">Survey Type</span><input type="text" data-pf-k="surveyType" value="${esc(pfm.surveyType || "")}" ${dis} placeholder="SUBDIVISION SURVEY" style="font:600 11px system-ui,sans-serif;text-transform:none;padding:3px 6px"></label>
+            <label style="display:flex;flex-direction:column;gap:1px"><span class="vc-sub">Module No.</span><input type="text" data-pf-k="moduleNo" value="${esc(pfm.moduleNo || "")}" ${dis} placeholder="For contract…" style="font:600 11px system-ui,sans-serif;text-transform:none;padding:3px 6px"></label>
+          </div>
+        </div>
+        <p class="tt-foot" style="margin:0">Saves to this SR and syncs with Google Sheets. Sublot rows pull automatically from Plan → Boundary &amp; Sublots TD.</p>
+      </div>
+      <svg class="vp-arrows" id="pf-arrows-svg" aria-hidden="true"></svg>
+    </div>`;
+}
+function profPaneBind(root, seq) {
+  const pane = root.querySelector('.pane[data-pane="profile"]'); if (!pane) return;
+  const rerenderPf = () => {
+    const cur = sr(seq); if (!cur) return;
+    pane.innerHTML = profPaneHtml(cur, canEdit(cur));
+    profPaneBind(root, seq);
+    refresh(seq);
+  };
+  const refBtn = pane.querySelector("#pf-tab-refresh");
+  if (refBtn) refBtn.onclick = rerenderPf;
+  const prBtn = pane.querySelector("#pf-tab-print");
+  if (prBtn) prBtn.onclick = () => {
+    const cur = sr(seq); if (!cur) return;
+    const html = profDoc(profData(cur), false);
+    const w = window.open("", "_blank");
+    if (w) { w.document.write(html); w.document.close(); setTimeout(() => { try { w.print(); } catch (_) {} }, 250); }
+    else { toast("Allow pop-ups to print the CARP Survey Profile."); }
+  };
+  pane.querySelectorAll("[data-pf-k]").forEach(inp => {
+    inp.onchange = () => { profMetaSet(seq, inp.dataset.pfK, inp.value); rerenderPf(); };
+  });
+  const savePfRowDef = (idx, patch) => {
+    const cur = sr(seq); if (!cur) return;
+    const pfm0 = profMetaGet(cur);
+    let defs = [];
+    if (pfm0.rowsJson) { try { const parsed = JSON.parse(pfm0.rowsJson); if (Array.isArray(parsed)) defs = parsed; } catch (_) {} }
+    while (defs.length <= idx) defs.push({});
+    defs[idx] = Object.assign({}, defs[idx] || {}, patch);
+    profMetaSet(seq, "rowsJson", JSON.stringify(defs));
+  };
+  const gInp = pane.querySelector("#pf-tab-ge");
+  if (gInp) gInp.onchange = () => { planFieldSet(seq, "ge", gInp.value.trim()); jcSetOv(seq, "ge", ""); rerenderPf(); };
+  const mInp = pane.querySelector("#pf-tab-marpo");
+  if (mInp) mInp.onchange = () => { jcSetOv(seq, "marpo", mInp.value); rerenderPf(); };
+  const pInp = pane.querySelector("#pf-tab-parpo");
+  if (pInp) pInp.onchange = () => { jcCfg.parpo = pInp.value.trim(); jcSave(); rerenderPf(); };
+  pane.querySelectorAll("[data-pf-det]").forEach(b => b.onclick = () => {
+    const cur = profMetaGet(sr(seq)).detStatus || "", nv = cur === b.dataset.pfDet ? "" : b.dataset.pfDet;
+    profMetaSet(seq, "detStatus", nv);
+    rerenderPf();
+    if (nv === "findings") { const inp = pane.querySelector("#pf-tab-det-note"); if (inp) inp.focus(); }
+  });
+  const detNoteEl = pane.querySelector("#pf-tab-det-note");
+  if (detNoteEl) detNoteEl.onchange = () => profMetaSet(seq, "detNote", detNoteEl.value);
+  pane.querySelectorAll("[data-pf-sig]").forEach(b => b.onclick = () => {
+    const cur = profMetaGet(sr(seq)).sigStatus || "", nv = cur === b.dataset.pfSig ? "" : b.dataset.pfSig;
+    profMetaSet(seq, "sigStatus", nv);
+    if (nv !== "lacking") ["sigMissGe", "sigMissSarpt1", "sigMissSarpt2", "sigMissMarpo", "sigMissParpo"].forEach(k => profMetaSet(seq, k, ""));
+    rerenderPf();
+  });
+  pane.querySelectorAll("[data-pf-sigm]").forEach(cb => cb.onchange = () => {
+    profMetaSet(seq, cb.dataset.pfSigm, cb.checked ? "1" : "");
+    rerenderPf();
+  });
+  const sigNoteEl = pane.querySelector("#pf-tab-sig-note");
+  if (sigNoteEl) sigNoteEl.onchange = () => profMetaSet(seq, "sigNote", sigNoteEl.value);
+  pane.querySelectorAll("[data-pf-csig]").forEach(b => b.onclick = () => {
+    const cur = profMetaGet(sr(seq)).csigStatus || "", nv = cur === b.dataset.pfCsig ? "" : b.dataset.pfCsig;
+    profMetaSet(seq, "csigStatus", nv);
+    if (nv !== "lacking") profMetaSet(seq, "csigMiss", "");
+    rerenderPf();
+  });
+  pane.querySelectorAll("[data-pf-csigm]").forEach(cb => cb.onchange = () => {
+    const set = new Set(String(profMetaGet(sr(seq)).csigMiss || "").split(",").map(x => x.trim()).filter(x => x !== ""));
+    if (cb.checked) set.add(cb.dataset.pfCsigm); else set.delete(cb.dataset.pfCsigm);
+    profMetaSet(seq, "csigMiss", Array.from(set).sort((a, b) => Number(a) - Number(b)).join(","));
+    rerenderPf();
+  });
+  const csigNoteEl = pane.querySelector("#pf-tab-csig-note");
+  if (csigNoteEl) csigNoteEl.onchange = () => profMetaSet(seq, "csigNote", csigNoteEl.value);
+  // Plan-style leader arrows from Left cards (Col. 3, Col. 4) and Right card (Col. 6 Claimants' Signatures)
+  const grid = pane.querySelector("#pf-tab-grid");
+  const rail = pane.querySelector("#pf-tab-rail");
+  const frame = pane.querySelector("#pf-tab-frame");
+  const svg = pane.querySelector("#pf-arrows-svg");
+  if (grid && frame && svg) {
+    let activeIdx = -1;
+    const cards = Array.from(grid.querySelectorAll("[data-pf-target]"));
+    const cols = { ok: "#16a34a", bad: "#dc2626", blue: "#0284c7", empty: "#d97706" };
+    const findColRect = (doc, kind) => {
+      if (!doc) return null;
+      const tbl = doc.querySelector("table.pf-tbl");
+      if (!tbl) return null;
+      const ci = kind === "landuse" ? 3 : kind === "status" ? 4 : kind === "claimsig" ? 6 : 0;
+      if (!ci) return null;
+      const th = tbl.querySelector(`thead tr th:nth-child(${ci})`) || tbl.querySelector(`tr th:nth-child(${ci})`);
+      const trs = tbl.querySelectorAll("tbody tr");
+      const lastCell = trs.length ? trs[trs.length - 1].querySelector(`td:nth-child(${ci})`) : null;
+      if (!th) return null;
+      const r1 = th.getBoundingClientRect();
+      const r2 = lastCell ? lastCell.getBoundingClientRect() : r1;
+      return { left: r1.left, right: r1.right, top: r1.top, bottom: Math.max(r1.bottom, r2.bottom), hdrMidY: (r1.top + r1.bottom) / 2 };
+    };
+    const drawPfArrows = () => {
+      if (!document.body.contains(grid) || window.innerWidth <= 1120) { svg.innerHTML = ""; return; }
+      let fdoc = null;
+      try { fdoc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document); } catch (_) {}
+      const gR = grid.getBoundingClientRect();
+      const fR = frame.getBoundingClientRect();
+      if (!gR.width || !fR.width || !fdoc) return;
+      const bgParts = [], fgParts = [];
+      const clipTop = Math.max(0, fR.top - gR.top) + 4;
+      const clipBot = Math.max(clipTop + 4, fR.bottom - gR.top) - 4;
+      const frameLeft = fR.left - gR.left;
+      const frameRight = fR.right - gR.left;
+      cards.forEach((c, idx) => {
+        const tR = findColRect(fdoc, c.dataset.pfTarget);
+        if (!tR) return;
+        const cR = c.getBoundingClientRect();
+        const isRight = c.dataset.pfSide === "right";
+        const isAct = idx === activeIdx;
+        const col = isAct ? "#f59e0b" : (cols[c.dataset.pfCol] || "#0284c7");
+        const op = activeIdx >= 0 ? (isAct ? "1" : "0.18") : "0.9";
+        const sw = isAct ? "3.2" : "2.0";
+        const rawTop = fR.top - gR.top + tR.top;
+        const rawBot = fR.top - gR.top + tR.bottom;
+        const bandTop = Math.max(clipTop, rawTop - 2);
+        const bandBot = Math.min(clipBot, rawBot + 2);
+        if (bandBot <= bandTop) return;
+        const y1 = cR.top - gR.top + cR.height / 2;
+        const yRaw = fR.top - gR.top + (c.dataset.pfTarget === "landuse" ? tR.hdrMidY + 18 : c.dataset.pfTarget === "status" ? tR.hdrMidY + 56 : tR.hdrMidY + 34);
+        const y2 = Math.max(clipTop + 10, Math.min(clipBot - 10, yRaw));
+        const out = isAct ? fgParts : bgParts;
+        const bx = Math.max(frameLeft + 4, frameLeft + tR.left);
+        const bw = Math.max(16, Math.min(frameRight - 4, frameLeft + tR.right) - bx);
+        if (isAct) {
+          out.push(`<rect x="${bx.toFixed(1)}" y="${bandTop.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(18, bandBot - bandTop).toFixed(1)}" rx="3" fill="#f59e0b" fill-opacity="0.18" stroke="#f59e0b" stroke-width="2.2"/>`);
+        } else {
+          out.push(`<rect x="${bx.toFixed(1)}" y="${bandTop.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(18, bandBot - bandTop).toFixed(1)}" rx="2" fill="${col}" fill-opacity="0.06" stroke="${col}" stroke-width="1" stroke-dasharray="4 3" opacity="${op}"/>`);
+        }
+        if (isRight) {
+          const x1 = cR.left - gR.left;
+          const x2 = Math.max(frameLeft + 10, Math.min(frameRight - 6, frameLeft + tR.right + 2));
+          const midX = frameRight + 10;
+          out.push(`<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${midX.toFixed(1)} ${y1.toFixed(1)} L ${midX.toFixed(1)} ${y2.toFixed(1)} L ${(x2 + (isAct ? 9 : 6)).toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`);
+          if (isAct) {
+            out.push(`<polygon points="${(x2 - 1).toFixed(1)},${y2.toFixed(1)} ${(x2 + 12).toFixed(1)},${(y2 - 6).toFixed(1)} ${(x2 + 12).toFixed(1)},${(y2 + 6).toFixed(1)}" fill="${col}"/>`);
+            out.push(`<circle cx="${(x2 - 3).toFixed(1)}" cy="${y2.toFixed(1)}" r="5" fill="${col}" stroke="#fff" stroke-width="2"/>`);
+          } else {
+            out.push(`<polygon points="${x2.toFixed(1)},${y2.toFixed(1)} ${(x2 + 10).toFixed(1)},${(y2 - 5).toFixed(1)} ${(x2 + 10).toFixed(1)},${(y2 + 5).toFixed(1)}" fill="${col}" opacity="${op}"/>`);
+            out.push(`<circle cx="${(x2 - 3).toFixed(1)}" cy="${y2.toFixed(1)}" r="3.4" fill="${col}" opacity="${op}"/>`);
+          }
+        } else {
+          const x1 = cR.right - gR.left;
+          const x2 = Math.max(frameLeft + 6, Math.min(frameRight - 10, frameLeft + tR.left - 2));
+          const midX = frameLeft - 10 - (idx % 2) * 14;
+          out.push(`<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${midX.toFixed(1)} ${y1.toFixed(1)} L ${midX.toFixed(1)} ${y2.toFixed(1)} L ${(x2 - (isAct ? 9 : 6)).toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`);
+          if (isAct) {
+            out.push(`<polygon points="${(x2 + 1).toFixed(1)},${y2.toFixed(1)} ${(x2 - 12).toFixed(1)},${(y2 - 6).toFixed(1)} ${(x2 - 12).toFixed(1)},${(y2 + 6).toFixed(1)}" fill="${col}"/>`);
+            out.push(`<circle cx="${(x2 + 3).toFixed(1)}" cy="${y2.toFixed(1)}" r="5" fill="${col}" stroke="#fff" stroke-width="2"/>`);
+          } else {
+            out.push(`<polygon points="${x2.toFixed(1)},${y2.toFixed(1)} ${(x2 - 10).toFixed(1)},${(y2 - 5).toFixed(1)} ${(x2 - 10).toFixed(1)},${(y2 + 5).toFixed(1)}" fill="${col}" opacity="${op}"/>`);
+            out.push(`<circle cx="${(x2 + 3).toFixed(1)}" cy="${y2.toFixed(1)}" r="3.4" fill="${col}" opacity="${op}"/>`);
+          }
+        }
+      });
+      svg.setAttribute("viewBox", `0 0 ${gR.width.toFixed(1)} ${gR.height.toFixed(1)}`);
+      svg.innerHTML = bgParts.join("") + fgParts.join("");
+    };
+    const setActive = idx => {
+      activeIdx = idx;
+      cards.forEach((c, i) => c.classList.toggle("is-active", i === idx));
+      drawPfArrows();
+    };
+    cards.forEach((c, idx) => {
+      c.addEventListener("click", e => {
+        if (e.target.closest("input, textarea, select, button, label, a")) return;
+        setActive(activeIdx === idx ? -1 : idx);
+      });
+    });
+    const bindFrame = () => {
+      requestAnimationFrame(drawPfArrows);
+      try {
+        if (frame.contentWindow) frame.contentWindow.addEventListener("scroll", () => requestAnimationFrame(drawPfArrows), { passive: true });
+        const fdoc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
+        if (fdoc) {
+          fdoc.querySelectorAll("[data-pf-claim-sel]").forEach(sel => {
+            sel.onchange = () => {
+              const idx = parseInt(sel.dataset.pfClaimSel, 10);
+              if (isNaN(idx)) return;
+              const v = sel.value;
+              if (v === "FOR_FB_ID") {
+                savePfRowDef(idx, { claimant: "", claimantMode: "FBID" });
+                rerenderPf();
+                setTimeout(() => {
+                  const nf = pane.querySelector("#pf-tab-frame");
+                  try {
+                    const nd = nf && (nf.contentDocument || (nf.contentWindow && nf.contentWindow.document));
+                    const inp = nd && nd.querySelector(`[data-pf-claim-fb="${idx}"]`);
+                    if (inp) inp.focus();
+                  } catch (_) {}
+                }, 60);
+              } else {
+                savePfRowDef(idx, { claimant: v, claimantMode: "" });
+                rerenderPf();
+              }
+            };
+          });
+          fdoc.querySelectorAll("[data-pf-claim-fb]").forEach(inp => {
+            inp.onchange = () => {
+              const idx = parseInt(inp.dataset.pfClaimFb, 10);
+              if (isNaN(idx)) return;
+              savePfRowDef(idx, { claimant: inp.value.trim().toUpperCase(), claimantMode: "FBID" });
+              rerenderPf();
+            };
+          });
+        }
+      } catch (_) {}
+    };
+    frame.addEventListener("load", bindFrame);
+    if (frame.contentDocument && frame.contentDocument.readyState === "complete") bindFrame();
+    const onResize = () => { if (!document.body.contains(grid)) { window.removeEventListener("resize", onResize); return; } drawPfArrows(); };
+    window.addEventListener("resize", onResize);
+  }
+}
 function renderJoint() {
   const q = (ui.jcQ || "").trim().toUpperCase(), all = jcCands();
   const show = all.filter(x => jcPick[x.s.seq] || !q || [x.s.seq, x.s.title, x.s.claimant, x.s.mun, x.s.darmo, x.s.kind].some(v => String(v || "").toUpperCase().includes(q)));
@@ -5374,7 +6219,8 @@ function titleMetaGet(s) {
 // Non-TD Title fields that automatically connect to the Plan (TDs and Tie Line stay independent)
 const TITLE_TO_PLAN_MAP = {
   titleNo: "titleNo", leadOwner: "leadOwner", brgy: "brgy", mun: "mun", prov: "prov", island: "island",
-  areaSqm: "areaSqm", lotNo: "lotNo", survNo: "survNo", cadPls: "cadPls", tiePt: "tiePt", survDate: "origSurvey"
+  areaSqm: "areaSqm", lotNo: "lotNo", survNo: "survNo", cadPls: "cadPls", tiePt: "tiePt", survDate: "origSurvey",
+  bearings: "bearings"
 };
 const PLAN_LINKED_KS = new Set([...Object.values(TITLE_TO_PLAN_MAP), "urban"]);
 function titleFieldSet(seq, key, val) {
@@ -5518,9 +6364,10 @@ const VT_FIELDS = {
     { k: "tie", lbl: "Tie Line (E2C input)", ph: "E2C: 9 650 139896", box: [6.4, 10.6, 36.0, 3.6], e2c: "tie", hint: "Tie Line in E2C format: dir DDMM dist×100 (9 NE · 7 NW · 3 SE · 1 SW · 8 N · 2 S · 6 E · 4 W). Click outside to view standard format." },
     { k: "tiePt", lbl: "Tie Point", ph: "e.g. BLLM No. 1, Pls-835-D", box: [43.6, 10.6, 41.8, 3.6], hint: "Look after 'from' on the tie line: type the monument & cadastre (e.g. BLLM No. 1, Pls-835-D)." },
     { k: "td", lbl: "Technical Description (TD · E2C input)", ph: "E2C (one line per course):\n3 625 4640\n1 746 3175\n9 8032 83308", box: [6.4, 15.6, 79.0, 21.5], multi: true, e2c: "td", hint: "TD in E2C format, one line per course (dir DDMM dist×100). Click outside to view formatted bearings & distances." },
-    { k: "survDate", lbl: "Date of Survey", ph: "e.g. March 14, 1988", box: [6.4, 48.8, 24.0, 3.4], hint: "Check below the Technical Description on Page A: type the Date of Survey (needed to verify the Plan)." },
-    { k: "geName", lbl: "Geodetic Engineer", ph: "e.g. Engr. Juan Dela Cruz", box: [31.4, 48.8, 30.0, 3.4], hint: "Check below the Technical Description on Page A: type the Geodetic Engineer's name (needed to verify the Plan)." },
-    { k: "fpaNo", lbl: "F.P.A. on Title?", yn: true, box: [62.4, 48.8, 23.0, 3.4], hint: "Is there an F.P.A. (Free Patent Application) on the Title? Yes = Plan REC. No. must be (FREE PATENT) CLOA; No = CLOA." },
+    { k: "survDate", lbl: "Date of Survey", ph: "e.g. March 14, 1988", box: [6.4, 48.8, 20.0, 3.4], hint: "Check below the Technical Description on Page A: type the Date of Survey (needed to verify the Plan)." },
+    { k: "geName", lbl: "Geodetic Engineer", ph: "e.g. Engr. Juan Dela Cruz", box: [27.4, 48.8, 25.0, 3.4], hint: "Check below the Technical Description on Page A: type the Geodetic Engineer's name (needed to verify the Plan)." },
+    { k: "bearings", lbl: "Bearing", ph: "TRUE / GRID", box: [53.4, 48.8, 12.5, 3.4], hint: "Bearing basis printed under the Technical Description on Page A (e.g. TRUE, GRID, or TRUE / GRID). Connected automatically to the Plan tab." },
+    { k: "fpaNo", lbl: "F.P.A. on Title?", yn: true, box: [66.9, 48.8, 18.5, 3.4], hint: "Is there an F.P.A. (Free Patent Application) on the Title? Yes = Plan REC. No. must be (FREE PATENT) CLOA; No = CLOA." },
   ],
 };
 function titlePaneHtml(s, canEd) {
@@ -5537,7 +6384,7 @@ function titlePaneHtml(s, canEd) {
   const defaultHint = page === 1
     ? "Click any highlighted box on the Title Front to type what is written on the actual title."
     : page === 2
-    ? "Click any highlighted box on Page A to type Lot No., Survey No., Tie Line (E2C), Tie Point, TD (E2C), Survey Date, Geodetic Engineer, F.P.A., and check the Annotation."
+    ? "Click any highlighted box on Page A to type Lot No., Survey No., Tie Line (E2C), Tie Point, TD (E2C), Bearing, Survey Date, Geodetic Engineer, F.P.A., and check the Annotation."
     : "Add all Co-owners listed on Page B right inside the box below (press Enter after each name, or click Paste list).";
   const spotsHtml = page === 3
     ? `<div class="vt-co-box ${list.length ? "filled" : ""}" style="left:7.2%;top:19.8%;width:54%;height:44%">
@@ -5814,8 +6661,9 @@ function planMetaGet(s) {
 }
 function planFieldSet(seq, key, val) {
   const noCaps = new Set(["td", "tie", "sublots", "tbStatus", "tbFinding", "geStatus", "geMissSig", "geMissSeal", "geMissPtr", "geNote", "hasRoad",
-    "lraSig1", "lraSig1Note", "lraSig2", "lraSig2Note", "lraAuth", "lraAuthNote", "lraSig3", "lraSig3Note", "lraAddDoc", "lraAddDocNote",
-    "diagAdj", "diagAdjNote", "diagSum", "diagSumNote", "diagCor", "diagCorNote", "diagThk", "diagThkNote"]);
+    "lraSig1", "lraSig1Note", "lraSig2", "lraSig2Note", "lraAuth", "lraAuthNote", "lraSig3", "lraSig3Note", "lraEnc", "lraEncNote", "lraAddDoc", "lraAddDocNote",
+    "diagAdj", "diagAdjNote", "diagSum", "diagSumNote", "diagCor", "diagCorNote", "diagThk", "diagThkNote",
+    "noteMon", "noteMonNote", "noteAr", "noteArNote", "noteSplit", "noteSplitNote"]);
   let clean = key === "td" ? String(val || "").replace(/\r\n/g, "\n").trim() : String(val || "").replace(/\s+/g, " ").trim();
   if (clean && !noCaps.has(key)) clean = clean.toUpperCase();
   edit(seq, d => {
@@ -5845,6 +6693,8 @@ const VP_FIELDS = [
   { k: "prov", titleK: "prov", kind: "text", lbl: "Province", ph: "MASBATE", box: [78.4, 25.4, 10.8, 1.3], hint: "Province on the Plan (connected from Title Front)." },
   { k: "island", titleK: "island", kind: "text", lbl: "Island", ph: "MASBATE / TICAO / BURIAS", box: [78.4, 26.6, 10.8, 1.3], hint: "Island on the Plan (connected from Title Front)." },
   { k: "areaSqm", titleK: "areaSqm", kind: "area", lbl: "Area (sq. m.)", ph: "e.g. 48,920", box: [82.0, 27.3, 5.8, 1.7], hint: "Total area in sq. m. on the Plan (cross-checked against Title Front)." },
+  { k: "bearings", titleK: "bearings", kind: "text", lbl: "Bearings", ph: "TRUE / GRID", box: [77.0, 29.0, 10.0, 1.3], hint: "Bearing basis printed on the Plan above the scale bar (connected from Title Page A)." },
+  { k: "scale", kind: "code", lbl: "Scale (1 :)", ph: "e.g. 3000", box: [77.0, 30.1, 10.0, 1.3], hint: "Scale denominator printed under BEARINGS on the Plan (e.g. 3000 for 1 : 3000)." },
   { k: "surveyed", kind: "text", lbl: "Date Surveyed", ph: "e.g. MAY 25, 2026", box: [71.8, 46.9, 6.4, 1.8], hint: "Date surveyed printed under the GE certification." },
   { k: "ge", kind: "name", lbl: "Geodetic Engineer", ph: "GE Full Name", box: [78.5, 47.4, 10.8, 1.8], hint: "Geodetic Engineer name on the Plan." },
   { k: "origSurvey", titleK: "survDate", kind: "text", lbl: "Original Survey", ph: "Original survey date", box: [71.8, 53.6, 10.0, 1.7], hint: "Original survey date printed under 'ORIGINAL SURVEY:' (connected to Title Page A Date of Survey)." },
@@ -5897,6 +6747,7 @@ const VP_LRA_CHECKS = [
   { k: "lraSig2", lbl: "LRA Signatory 2", title: "MA. MARILYN E. BALACUIT", sub: "DIRECTOR, LAND REGISTRATION OPERATIONS SERVICE", target: 70.9, band: 2.6, ph: "Note finding on Signatory 2…" },
   { k: "lraAuth", lbl: "By Authority Line", title: "BY AUTHORITY PURSUANT TO A.O NO. 2026-166 DATED JUNE 17, 2026", sub: "Verify exact A.O. No. & date", target: 74.6, band: 2.2, ph: "Note finding on By Authority line…" },
   { k: "lraSig3", lbl: "LRA Signatory 3", title: "JAIME JUANITO P. PORTUGAL", sub: "DEPUTY ADMINISTRATOR FOR OPERATIONS", target: 77.8, band: 2.6, ph: "Note finding on Signatory 3…" },
+  { k: "lraEnc", lbl: "Encumbrances Note", title: "SUBJECT TO WHATEVER SUBSISTING ENCUMBRANCES…", sub: 'Check spelling: "subsisting" (often "subsiting") & "imposed" (often "inposed")', target: 87.2, band: 2.6, ph: 'e.g. Misspelled "subsiting" or "inposed"…' },
   { k: "lraAddDoc", lbl: "Additional Documents", title: "ADDITIONAL DOCUMENTS: DAR MEMORANDUM", sub: "Must read ADDITIONAL DOCUMENTS (not SUBMITTED DOCUMENT)", target: 88.9, band: 2.2, ph: "Note finding on Additional Documents…" },
 ];
 const VP_DIAG_CHECKS = [
@@ -5904,6 +6755,11 @@ const VP_DIAG_CHECKS = [
   { k: "diagSum", lbl: "Boundary Distance Sum", sub: "Sum of sublot distances = boundary line", ph: "Note boundary line distance mismatch…" },
   { k: "diagCor", lbl: "Boundary Corner Labels", sub: "Corner nos. & monument labels complete", ph: "Note missing/wrong corner label…" },
   { k: "diagThk", lbl: "Boundary Line Weight", sub: "Outer boundary thicker than sublot lines", ph: "Note line weight finding…" },
+];
+const VP_NOTES_CHECKS = [
+  { k: "noteMon", lbl: "Boundary Monuments", sub: "As per title or new monuments as of today's survey", ph: "Note monument discrepancy…" },
+  { k: "noteAr", lbl: "Sublot Monuments (Default)", sub: "Default: A.R. cyl. conc. mons. 15x40 cms.", ph: "Note missing/wrong A.R. 15x40 note…" },
+  { k: "noteSplit", lbl: "DAR Project SPLIT Line", sub: 'Must read: "This plan is facilitated by the Government under DAR Project SPLIT." (check "the")', ph: 'e.g. Missing "the" or wrong wording…' },
 ];
 const VP_SYMBOL_SAMPLES = [
   {
@@ -5961,6 +6817,7 @@ function planStats(s) {
   if (pm.geStatus === "lacking") diff++;
   VP_LRA_CHECKS.forEach(c => { if (pm[c.k] === "findings") diff++; });
   VP_DIAG_CHECKS.forEach(c => { if (pm[c.k] === "findings") diff++; });
+  VP_NOTES_CHECKS.forEach(c => { if (pm[c.k] === "findings") diff++; });
   return { filled, total: VP_FIELDS.length, ok, diff, pm, tm };
 }
 function planSublotsGet(s) {
@@ -6439,6 +7296,23 @@ function planPaneHtml(s, canEd) {
     }).join("")}
   </div>`;
 
+  const notesDone = VP_NOTES_CHECKS.filter(c => pm[c.k] === "pass" || pm[c.k] === "findings").length;
+  const notesBox = `<div class="vp-notes-grid" style="left:27.0%;top:74.5%;width:32.6%">
+    <div class="vp-diag-hdr"><span>Notes Checks</span><span>${notesDone}/${VP_NOTES_CHECKS.length}</span></div>
+    ${VP_NOTES_CHECKS.map(c => {
+      const st = pm[c.k] || "", note = String(pm[c.k + "Note"] || "");
+      return `<div class="vp-call ${st === "pass" ? "is-ok" : st === "findings" ? "is-bad" : ""}" style="cursor:default">
+        <div class="vc-lbl"><span>${esc(c.lbl)}</span><span>${st === "pass" ? "✓" : st === "findings" ? "✗" : ""}</span></div>
+        <div class="vc-sub">${esc(c.sub)}</div>
+        <div class="vp-tb-btns" role="group" aria-label="${esc(c.lbl)} check">
+          <button type="button" data-vp-lra="${c.k}|pass" data-v="pass" aria-pressed="${st === "pass"}" ${dis}>✓ Pass</button>
+          <button type="button" data-vp-lra="${c.k}|findings" data-v="findings" aria-pressed="${st === "findings"}" ${dis}>✗ Findings</button>
+        </div>
+        ${st === "findings" ? `<input type="text" data-vp-lranote="${c.k}Note" value="${esc(note)}" ${dis} placeholder="${esc(c.ph)}" style="font:600 10.5px system-ui,sans-serif;text-transform:none;margin-top:2px">` : ""}
+      </div>`;
+    }).join("")}
+  </div>`;
+
   const planOwners = titleAllOwners(s);
   const tabOwnersBox = planOwners.length >= 4
     ? `<div class="vp-own-box" style="left:24.8%;top:4.8%;width:30.2%;max-height:22%">
@@ -6503,6 +7377,7 @@ function planPaneHtml(s, canEd) {
   const geTag = geSt === "pass" ? "✓ Signed & Sealed" : geSt === "lacking" ? (geMissList.length ? `✗ ${geMissList.join(" · ")}` : "✗ Lacking") : "Pending";
   const geCall = `<div class="vp-call ${geSt === "pass" ? "is-ok" : geSt === "lacking" ? "is-bad" : ""}" tabindex="0" data-vp-target="50.4" data-vp-band="4.0" data-vp-col="${geCol}">
     <div class="vc-lbl"><span>Geodetic Engineer</span><span>${esc(geTag)}</span></div>
+    <input type="text" data-vp-k="ge" data-vp-hint="GE who surveyed today (connected automatically to Joint Cert GE)." value="${esc(pm.ge || "")}" ${dis} placeholder="GE Name (surveyed today) → Joint Cert" aria-label="Geodetic Engineer name" autocomplete="off" style="margin:2px 0">
     <div class="vp-ge-ptr">Check: PTR No. &amp; Date must be <b>"EXEMPTED"</b></div>
     <div class="vp-tb-btns" role="group" aria-label="Plan Geodetic Engineer check">
       <button type="button" data-vp-ge="pass" data-v="pass" aria-pressed="${geSt === "pass"}" ${dis}>✓ Pass (Signed &amp; Sealed)</button>
@@ -6553,6 +7428,7 @@ function planPaneHtml(s, canEd) {
             ${tabOwnersBox}
             ${tdNoticeBox}
             ${diagBox}
+            ${notesBox}
             ${lotsCornersBox}
           </div>
           <div class="vp-rail" id="vp-rail">
@@ -6563,6 +7439,7 @@ function planPaneHtml(s, canEd) {
             ${issuedCall}
             ${callGroup(["urban", "brgy", "mun"], 23.3, 3.6)}
             ${callGroup(["prov", "island", "areaSqm"], 26.9, 3.6)}
+            ${callGroup(["bearings", "scale"], 30.0, 2.4)}
             ${callGroup(["surveyed", "origSurvey"], 49.5, 8.0)}
             ${geCall}
             ${roadCall}
@@ -6572,7 +7449,7 @@ function planPaneHtml(s, canEd) {
         </div>
       </div>
     </div>
-    <p class="tt-foot">Saved to this SR and synced with Google Sheets. Click any right-side callout box to highlight its arrow and exact target line on the Plan.</p>`;
+    <p class="tt-foot">Saved to this SR and synced with Google Sheets. Click any right-side callout box to highlight its arrow and target line on the Plan; click it again or click empty space to clear.</p>`;
 }
 function planPaneBind(root, seq) {
   const s = sr(seq); if (!s) return;
@@ -6673,7 +7550,21 @@ function planPaneBind(root, seq) {
       drawPlanArrows();
     };
     cards.forEach((c, idx) => {
-      c.addEventListener("click", e => { e.stopPropagation(); setActive(idx); });
+      let wasActiveOnDown = false;
+      c.addEventListener("pointerdown", e => {
+        wasActiveOnDown = (activeCallIdx === idx) && !e.target.closest("input, textarea, select, button, label, a");
+      });
+      c.addEventListener("click", e => {
+        e.stopPropagation();
+        if (wasActiveOnDown && !e.target.closest("input, textarea, select, button, label, a")) {
+          wasActiveOnDown = false;
+          setActive(-1);
+          if (document.activeElement === c) c.blur();
+          return;
+        }
+        wasActiveOnDown = false;
+        setActive(idx);
+      });
       c.addEventListener("focusin", () => setActive(idx));
     });
     if (vp) vp.addEventListener("click", e => { if (!e.target.closest(".vp-call")) setActive(-1); });
@@ -6711,7 +7602,7 @@ function planPaneBind(root, seq) {
     }, { passive: false });
     let drag = null;
     vp.addEventListener("pointerdown", e => {
-      if (e.button !== 0 || e.target.closest("input, textarea, button, select, label")) return;
+      if (e.button !== 0 || e.target.closest("input, textarea, button, select, label, .vp-call")) return;
       drag = { sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y, id: e.pointerId };
       vp.classList.add("panning");
       try { vp.setPointerCapture(e.pointerId); } catch (_) {}
@@ -7777,10 +8668,16 @@ function showStep(step) {
     planSyncFromTitle(ui.open, true);
     const root = document.getElementById("drawer-root"), pane = root && root.querySelector('.pane[data-pane="plan"]'), cur = sr(ui.open);
     if (pane && cur) { pane.innerHTML = planPaneHtml(cur, canEdit(cur)); planPaneBind(root, ui.open); }
+  } else if (step === "joint" && ui.open) {
+    const root = document.getElementById("drawer-root"), pane = root && root.querySelector('.pane[data-pane="joint"]'), cur = sr(ui.open);
+    if (pane && cur) { pane.innerHTML = jcPaneHtml(cur, canEdit(cur)); jcPaneBind(root, ui.open); }
+  } else if (step === "profile" && ui.open) {
+    const root = document.getElementById("drawer-root"), pane = root && root.querySelector('.pane[data-pane="profile"]'), cur = sr(ui.open);
+    if (pane && cur) { pane.innerHTML = profPaneHtml(cur, canEdit(cur)); profPaneBind(root, ui.open); }
   }
   document.querySelectorAll(".pane").forEach(p => p.hidden = p.dataset.pane !== step);
   document.querySelectorAll(".step").forEach(b => b.setAttribute("aria-selected", String(b.dataset.step === step)));
-  const dw = document.querySelector(".drawer"); if (dw) dw.classList.toggle("wide", ["title", "plan", "refldc", "analysis"].includes(step));
+  const dw = document.querySelector(".drawer"); if (dw) dw.classList.toggle("wide", ["title", "plan", "refldc", "analysis", "joint", "profile"].includes(step));
   const b = dwScroller(); if (b) b.scrollTop = 0;
   stepIntoView();
 }
@@ -7819,12 +8716,12 @@ function openSR(seq) {
       ["Date transmitted", fmtDate(s.transmitted)], ["Verifier (tracker)", s.trackerVerifier], ["Survey matrix", s.surveyMatrix], ["ALI case status", s.ali], ["Commitment for registration", commitQ(s) === undefined ? "" : commitQ(s) === "0" ? `Yes (${COMMIT_SRC})` : `Yes · CY 2026 Q${commitQ(s)} target (${COMMIT_SRC})`], ["In-house", s.inHouse], ["Source (own list)", s.ownSource], ["Notes (own list)", s.ownNote]].filter(([, v]) => v !== "" && v !== undefined && v !== null));
   const dlRows = list => list.map(([k, v, f]) => `<div><dt>${esc(k)}</dt><dd ${/No\.|Area/.test(k) ? 'class="mono"' : ""}>${esc(v) || '<span class="sub">—</span>'}${f ? ed(f) : ""}</dd></div>`).join("");
   const hid = p => ui.step === p ? "" : "hidden";
-  const stepDefs = [["details", "Details"], ["title", "Title"], ["plan", "Plan"], ["refldc", "Ref LDC (DENR)"], ["analysis", "Analysis"], ["notice", "Notice"]]; // Check and TD archived 2026-12-18; Visual Title, Plan, Ref LDC & Analysis tabs added
+  const stepDefs = [["details", "Details"], ["title", "Title"], ["plan", "Plan"], ["refldc", "Ref LDC (DENR)"], ["analysis", "Analysis"], ["joint", "Joint Cert"], ["profile", "Profile"], ["notice", "Notice"]]; // Check and TD archived 2026-12-18; Visual Title, Plan, Ref LDC, Analysis, Joint Cert & Profile tabs added
   const verOpts = state.me && state.me.role === "admin" ? state.verifiers : [s.verifier, state.me && state.me.name].filter((v, i, x) => v && x.indexOf(v) === i);
   const holder = s.verifier && state.me && s.verifier !== state.me.name && state.me.role !== "admin";
   document.getElementById("drawer-root").innerHTML = `
     <div class="scrim" id="scrim"></div>
-    <aside class="drawer ${["title", "plan", "refldc", "analysis"].includes(ui.step) ? "wide" : ""}${ui.dwMax ? " is-max" : ""}" role="dialog" aria-modal="true" aria-labelledby="dw-title">
+    <aside class="drawer ${["title", "plan", "refldc", "analysis", "joint", "profile"].includes(ui.step) ? "wide" : ""}${ui.dwMax ? " is-max" : ""}" role="dialog" aria-modal="true" aria-labelledby="dw-title">
       <header class="dw-head"><div style="min-width:0">
           <div class="meta"><span class="mono">SeqNo ${esc(s.seq)}</span>${s.lotTotal > 1 ? `<span class="pill">Lot ${s.lotIndex}/${s.lotTotal}</span>` : ""}${s.route ? `<span class="route">${s.route}</span>` : ""}<span class="pill st-survey ${s.survey ? "" : "st-unset"}" id="dw-survey-pill">${esc(s.survey || NOT_SET)}</span><span class="pill ${STATUS_CLASS[s.status] || ""}" id="dw-status" ${s.status ? "" : "hidden"}>${esc(STATUS_LABEL[s.status] || "")}</span>
             <span class="sub" id="dw-meta">${isOpen(s) ? (s.received ? `At DARPO since ${fmtDate(s.received)} · ${age(s)} days` : "At DARPO, date received not set") : ""}${s.round > 1 ? ` · Round ${s.round}` : ""}</span></div>
@@ -7886,7 +8783,6 @@ function openSR(seq) {
           <div style="display:flex;flex-wrap:wrap;gap:8px">
             <button type="button" class="btn small" id="dw-issue-nof">Notice of Findings (NOF)</button>
             <button type="button" class="btn small" id="dw-issue-al">Award Limit Cert (AL)</button>
-            <button type="button" class="btn small" id="dw-issue-jc">Joint Cert (JC)</button>
             <button type="button" class="btn small" id="dw-issue-tr">Transmittal (TR)</button>
           </div>
         </div>
@@ -7908,6 +8804,8 @@ function openSR(seq) {
         <div class="pane" data-pane="plan" ${hid("plan")}>${planPaneHtml(s, canEdit(s))}</div>
         <div class="pane" data-pane="refldc" ${hid("refldc")}>${refLdcPaneHtml(s, canEdit(s))}</div>
         <div class="pane" data-pane="analysis" ${hid("analysis")}>${analysisPaneHtml(s)}</div>
+        <div class="pane" data-pane="joint" ${hid("joint")}>${jcPaneHtml(s, canEdit(s))}</div>
+        <div class="pane" data-pane="profile" ${hid("profile")}>${profPaneHtml(s, canEdit(s))}</div>
         <div class="pane" data-pane="notice" ${hid("notice")}>
         ${!c ? `<div class="banner"><div>The notice of findings is written from the checklist. Choose <b>For approval by</b> in Details first.</div></div>` : `
         <section class="sect"><h3>Notice of findings <button class="btn small" id="dw-copy">Copy</button> <button class="btn small" id="dw-nofprint" title="Numbered by the Sheet, with check code and QR code">Print</button></h3>
@@ -8037,7 +8935,6 @@ function openSR(seq) {
   if (np) np.onclick = () => { const r = nofPrint(seq); if (r && r.then) r.then(() => { if (ui.open === seq) rerender(seq); }); };
   const inof = root.querySelector("#dw-issue-nof"); if (inof) inof.onclick = () => { if (!CL[sr(seq).route]) { toast("Choose Route (DENR or LRA) first"); return; } const r = nofPrint(seq); if (r && r.then) r.then(() => { if (ui.open === seq) rerender(seq); }); };
   const ial = root.querySelector("#dw-issue-al"); if (ial) ial.onclick = () => alPrintOne(seq);
-  const ijc = root.querySelector("#dw-issue-jc"); if (ijc) ijc.onclick = () => jcPrintOne(seq);
   const itr = root.querySelector("#dw-issue-tr"); if (itr) itr.onclick = () => { closeDrawer(); setView("transmittal"); };
   outBind(root, "NOF", () => { if (ui.open === seq) rerender(seq); });
   const cc = root.querySelector("#cf-copy");
@@ -8051,6 +8948,8 @@ function openSR(seq) {
   planPaneBind(root, seq);
   refLdcPaneBind(root, seq);
   analysisPaneBind(root, seq);
+  jcPaneBind(root, seq);
+  profPaneBind(root, seq);
   loadHistory(seq);
   refresh(seq);
   stepIntoView();
@@ -8172,6 +9071,10 @@ function refresh(seq) {
   stn("refldc", rlTdN || rlNeN ? `${rlTdN || rlNeN}` : "", rlTdN && rlNeN ? "ok" : "");
   const an = analysisCompute(s);
   stn("analysis", !an.hasAny ? "" : an.issues ? `${an.issues}!` : "✓", an.issues ? "bad" : "ok");
+  const jcm = jcMetaGet(s), jcBad = (jcm.detStatus === "findings" ? 1 : 0) + (jcm.dateStatus === "findings" ? 1 : 0) + (jcm.sigStatus === "lacking" ? 1 : 0), jcDone = (jcm.detStatus ? 1 : 0) + (jcm.dateStatus ? 1 : 0) + (jcm.sigStatus ? 1 : 0);
+  stn("joint", jcBad ? `${jcBad}!` : jcDone === 3 ? "✓" : jcDone ? `${jcDone}/3` : "", jcBad ? "bad" : jcDone === 3 ? "ok" : "");
+  const pfm = profMetaGet(s), pfBad = (pfm.detStatus === "findings" ? 1 : 0) + (pfm.csigStatus === "lacking" ? 1 : 0) + (pfm.sigStatus === "lacking" ? 1 : 0), pfDone = (pfm.detStatus ? 1 : 0) + (pfm.csigStatus ? 1 : 0) + (pfm.sigStatus ? 1 : 0);
+  stn("profile", pfBad ? `${pfBad}!` : pfDone === 3 ? "✓" : pfDone ? `${pfDone}/3` : "", pfBad ? "bad" : pfDone === 3 ? "ok" : "");
   const docs = c ? keys.filter(k => k.kind === "doc") : [];
   const docPass = docs.filter(k => a[k.key] === "present").length, docNa = docs.filter(k => a[k.key] === "na").length;
   const docMiss = docs.filter(k => a[k.key] === "missing").length, docLeft = docs.length - docPass - docNa - docMiss;
