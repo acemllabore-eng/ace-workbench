@@ -106,6 +106,9 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0}
 .grpbal b{color:var(--ink);font-family:var(--mono)}
 .grpbal .row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .pill.info{background:var(--accent-soft);color:var(--accent)}
+.revwrap{display:flex;flex-direction:column;gap:14px}
+.revsub{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:6px 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.revmeta{font-size:12.5px;color:var(--muted)}
 .listbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 0;font-size:12.5px;color:var(--muted)}
 .listbar label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
 .hist .tbl td{white-space:nowrap}
@@ -205,6 +208,7 @@ details.sign .fgrid{margin-top:10px}
   <div class="hrow">
     <h1>Claim Monitor</h1>
     <div class="sync"><span class="dot" id="sDot"></span><span id="sText">Not connected</span>
+      <button class="btn sm" id="revJumpBtn" type="button">Review</button>
       <button class="btn sm" id="syncBtn">Refresh</button></div>
   </div>
 </header>
@@ -268,6 +272,11 @@ details.sign .fgrid{margin-top:10px}
       <div class="listbar"><label><input type="checkbox" id="showTaken"> Show LHs already claimed</label><span id="listNote"></span></div>
       <h2 class="sec">Combined claim groups<span class="grow"></span><span class="muted" id="grpNoteSec" style="text-transform:none;letter-spacing:0;font-weight:400"></span></h2>
       <div class="hist" id="groups"></div>
+      <h2 class="sec" id="reviewSec">Claim review<span class="grow"></span>
+        <button class="btn sm" id="revCsvBtn" type="button" hidden>Export CSV</button>
+        <button class="btn sm" id="revToggleBtn" type="button">Show review</button>
+      </h2>
+      <div class="hist" id="review" hidden></div>
       <h2 class="sec">Claims logged<span class="grow"></span><span class="muted" id="histNote" style="text-transform:none;letter-spacing:0;font-weight:400"></span></h2>
       <div class="hist" id="hist"></div>
     </section>
@@ -529,7 +538,7 @@ function render() {
   const pr = $("problems");
   pr.hidden = !state.problems.length;
   pr.innerHTML = state.problems.length ? `<b>${state.problems.length} claim change(s) not saved</b>${state.problems.map(p => `<div>${esc(p.what)}: ${esc(p.error)}</div>`).join("")}<button class="btn sm" id="dismiss" style="margin-top:8px">Dismiss</button>` : "";
-  renderForm(); renderSummary(); renderList(); renderGroups(); renderHist();
+  renderForm(); renderSummary(); renderList(); renderGroups(); renderReview(); renderHist();
 }
 function renderForm() {
   const f = F(), d = data();
@@ -686,6 +695,93 @@ function leftClaimed(c, rows, list) {
   list.forEach(o => { if (o.claim_id !== c.claim_id && o.status !== "Voided" && o.type === c.type) (o.lhs || []).forEach(w => held.add(w.title)); });
   const byTitle = new Map(rows.map(x => [x.title, x]));
   return (c.lhs || []).filter(w => { const x = byTitle.get(w.title); return x && !held.has(w.title) && taken(x, c.type); }).map(w => w.title);
+}
+let showReview = false;
+function buildReviewData() {
+  const all = (state.allClaims && state.allClaims.length) ? state.allClaims : Object.values(state.data).flatMap(x => x.claims || []);
+  const live = all.filter(c => c.status !== "Voided");
+  // Part 1: ungrouped live claims sharing exact same (claimant, type, amount) across 2+ legs
+  const byCta = new Map();
+  live.forEach(c => {
+    if (c.group_id) return;
+    const amt = Math.round((+c.amount || 0) * 100) / 100;
+    if (!(amt > 0)) return;
+    const key = [String(c.claimant || "").trim().toUpperCase(), String(c.type || "").trim().toUpperCase(), amt.toFixed(2)].join("|");
+    if (!byCta.has(key)) byCta.set(key, { claimant: String(c.claimant || "").trim().toUpperCase(), type: String(c.type || "").trim().toUpperCase(), amount: amt, claims: [] });
+    byCta.get(key).claims.push(c);
+  });
+  const groupCandidates = [...byCta.values()].filter(g => g.claims.length >= 2).map(g => {
+    const rate = RATES[g.type] || 450, req = r4(g.amount / rate);
+    const totalHa = r4(g.claims.reduce((s, c) => s + (+c.claim_ha || 0), 0));
+    const diff = r4(totalHa - req);
+    const darmos = [...new Set(g.claims.map(c => c.darmo).filter(Boolean))].sort();
+    const sug = Math.abs(diff) <= 0.65 ? "matches" : diff < -0.65 ? "short" : "over";
+    return Object.assign(g, { rate, req, totalHa, diff, darmos, sug });
+  }).sort((a, b) => a.type.localeCompare(b.type) || a.claimant.localeCompare(b.claimant) || a.amount - b.amount);
+  // Part 2: oversized live claims (LH area - needed ha > 2.0 ha)
+  const overs = [];
+  live.forEach(c => {
+    const amt = +c.amount || 0;
+    if (!(amt > 0)) return;
+    const rate = +c.rate || RATES[c.type] || 450, req = r4(amt / rate), lh = r4(+c.claim_ha || 0), diff = r4(lh - req);
+    if (diff > 2.0) {
+      const lhs = (c.lhs || []).slice().sort((a, b) => (+b.area || 0) - (+a.area || 0));
+      overs.push({ c, amt, rate, req, lh, diff, big: lhs[0] || null, single: String(c.lh_count) === "1" });
+    }
+  });
+  overs.sort((a, b) => b.diff - a.diff);
+  const totalExcess = r4(overs.reduce((s, x) => s + x.diff, 0));
+  const noAmount = live.filter(c => !(+c.amount > 0));
+  return { liveCount: live.length, groupCandidates, overs, totalExcess, noAmount };
+}
+function renderReview() {
+  const box = $("review"), btn = $("revToggleBtn"), csvBtn = $("revCsvBtn");
+  if (!box || !btn || !csvBtn) return;
+  box.hidden = !showReview;
+  csvBtn.hidden = !showReview;
+  btn.textContent = showReview ? "Hide review" : "Show review";
+  if (!showReview) return;
+  const rv = buildReviewData();
+  if (!rv.liveCount) {
+    box.innerHTML = `<div class="empty"><b>No saved claims loaded yet</b>Refresh once while online to build the live claim review.</div>`;
+    return;
+  }
+  const p1 = rv.groupCandidates.length ? `<div class="tblwrap" style="max-height:360px"><table class="tbl"><thead><tr><th>#</th><th>DARMO(s)</th><th>Name</th><th>Type</th><th class="r">Amount (₱)</th><th class="r">Needed (ha)</th><th>Legs</th><th class="r">Used (ha)</th><th class="r">Diff (ha)</th><th>Status</th></tr></thead><tbody>` +
+    rv.groupCandidates.map((g, i) => {
+      const legs = g.claims.map(c => `${esc(srcName(c.source))} (${esc(c.darmo)}, ${esc(c.claim_date)}): ${ha(c.claim_ha)}`).join("<br>");
+      const tone = g.sug === "matches" ? "ok" : g.sug === "short" ? "warn" : "bad";
+      const st = g.sug === "matches" ? "matches" : g.sug === "short" ? "short " + ha(Math.abs(g.diff)) : "over " + ha(Math.abs(g.diff));
+      return `<tr><td class="num">${i + 1}</td><td>${esc(g.darmos.join(", "))}</td><td>${esc(g.claimant)}</td><td>${esc(g.type)}</td><td class="r num">${peso(g.amount).slice(1)}</td><td class="r num">${ha(g.req)}</td><td style="white-space:normal;min-width:200px">${legs}</td><td class="r num">${ha(g.totalHa)}</td><td class="r num">${(g.diff >= 0 ? "+" : "−") + ha(Math.abs(g.diff))}</td><td><span class="pill ${tone}">${st}</span></td></tr>`;
+    }).join("") + `</tbody></table></div>` : `<div class="empty"><b>No ungrouped multi-leg matches found</b>All same-person, same-amount multi-claim pairs are already grouped or none exist.</div>`;
+  const p2 = rv.overs.length ? `<div class="tblwrap" style="max-height:320px"><table class="tbl"><thead><tr><th>#</th><th>DARMO</th><th>Name</th><th>Survey</th><th>Type</th><th class="r">Amount (₱)</th><th class="r">Needed (ha)</th><th class="r">Used (ha)</th><th class="r">Excess (ha)</th><th>Largest LH</th></tr></thead><tbody>` +
+    rv.overs.map((o, i) => {
+      const c = o.c, big = o.big ? `${esc(o.big.title)} (${ha(o.big.area)} ha)${o.single ? ' <span class="pill warn">1 LH</span>' : ""}` : "—";
+      return `<tr><td class="num">${i + 1}</td><td>${esc(c.darmo)}</td><td>${esc(c.claimant)}</td><td>${esc(srcName(c.source))}</td><td>${esc(c.type)}</td><td class="r num">${peso(o.amt).slice(1)}</td><td class="r num">${ha(o.req)}</td><td class="r num">${ha(o.lh)}</td><td class="r num">+${ha(o.diff)}</td><td>${big}</td></tr>`;
+    }).join("") + `</tbody></table></div>` : `<div class="empty"><b>No oversized claims over 2.0 ha excess</b></div>`;
+  box.innerHTML = `<div class="revwrap">
+    <div><div class="revsub"><span>Part 1 — Possible Combined Claim Groups</span><span class="pill info">${rv.groupCandidates.length}</span><span class="revmeta">ungrouped, same person · type · exact ₱ amount</span></div>${p1}</div>
+    <div><div class="revsub"><span>Part 2 — Oversized Claims / Wasted Parameter (&gt; 2.0 ha excess)</span><span class="pill warn">${rv.overs.length}</span><span class="revmeta">${ha(rv.totalExcess)} ha total excess</span></div>${p2}</div>
+    <div class="revmeta">Part 3 — <b>${rv.noAmount.length}</b> live claim${rv.noAmount.length === 1 ? "" : "s"} without a peso amount recorded (excluded from excess/shortage checks). Total live claims reviewed: <b>${rv.liveCount}</b>.</div>
+  </div>`;
+}
+function exportReviewCsv() {
+  const rv = buildReviewData();
+  const q = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+  const lines = [["Section", "DARMO", "Claimant", "Type", "Survey", "Claim Amount", "Needed ha", "Used ha", "Diff ha", "Note / Largest LH"].map(q).join(",")];
+  rv.groupCandidates.forEach(g => {
+    const legs = g.claims.map(c => `${srcName(c.source)} ${c.darmo} ${c.claim_date}: ${ha(c.claim_ha)} ha`).join(" | ");
+    lines.push(["Combined Group Candidate", g.darmos.join(", "), g.claimant, g.type, [...new Set(g.claims.map(c => srcName(c.source)))].join(" + "), g.amount.toFixed(2), g.req.toFixed(4), g.totalHa.toFixed(4), g.diff.toFixed(4), `${g.sug} — ${legs}`].map(q).join(","));
+  });
+  rv.overs.forEach(o => {
+    const c = o.c, big = o.big ? `${o.big.title} (${ha(o.big.area)} ha)${o.single ? " [1 LH]" : ""}` : "";
+    lines.push(["Oversized Claim (>2 ha)", c.darmo, c.claimant, c.type, srcName(c.source), o.amt.toFixed(2), o.req.toFixed(4), o.lh.toFixed(4), "+" + o.diff.toFixed(4), big].map(q).join(","));
+  });
+  const blob = new Blob([lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "claim-monitor-review-" + today() + ".csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
 function renderHist() {
   const d = data();
@@ -962,6 +1058,9 @@ $("findBtn").addEventListener("click", find);
 $("printBtn").addEventListener("click", printCurrent);
 $("logBtn").addEventListener("click", logClaim);
 $("clearBtn").addEventListener("click", () => { state.picks = []; state.pickAreas = {}; changed(false); });
+$("revToggleBtn").addEventListener("click", () => { showReview = !showReview; renderReview(); });
+$("revCsvBtn").addEventListener("click", exportReviewCsv);
+$("revJumpBtn").addEventListener("click", () => { showReview = true; renderReview(); $("reviewSec").scrollIntoView({ behavior: "smooth", block: "start" }); });
 $("syncBtn").addEventListener("click", () => sync(false));
 window.addEventListener("message", e => { if (e.data && e.data.type === "aw-theme") { if (e.data.theme) document.documentElement.dataset.theme = e.data.theme; else delete document.documentElement.dataset.theme; } });
 window.addEventListener("online", () => { online = true; sync(true); });
