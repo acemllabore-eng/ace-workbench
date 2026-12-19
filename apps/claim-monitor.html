@@ -972,16 +972,23 @@ function printForm(p) {
   const remaining = r4(p.target - p.claimed - p.claim), progress = p.target ? p.claimed / p.target : 0, s = state.sign;
   const row = (l, v, cls) => `<tr><td class="l${cls ? " " + cls : ""}">${esc(l)}</td><td class="v">${v}</td></tr>`;
   const gap = `<tr><td class="blank" colspan="2"></td></tr>`;
+  const partials = p.lhs.filter(x => x.partial || (x.lh_area && x.lh_area > x.area + 0.00005));
+  const wholeCount = p.lhs.length - partials.length;
+  const hasPartial = partials.length > 0;
+  const breakdownRow = hasPartial
+    ? row("CLAIM BREAKDOWN:", esc((wholeCount ? wholeCount + " whole, " : "") + partials.length + " partial (" + partials.map(x => x.title + ": " + ha(x.area).replace(/,/g, "") + " of " + ha(x.lh_area || x.area).replace(/,/g, "") + " ha").join("; ") + ")"))
+    : "";
+  const grpRow = p.group_id ? row("CLAIM GROUP:", esc(p.group_id + (p.group_note ? " · " + p.group_note : ""))) : "";
   const form = `<div class="pg"><table class="form"><colgroup><col style="width:27%"><col style="width:73%"></colgroup>
     <tr><td class="ttl" colspan="2">DARMO CLAIM MONITORING TEMPLATE</td></tr>
     <tr><td class="l">TYPE OF CLAIMANT:</td><td class="v ${p.kind === "TSS" ? "amber" : "green"}">${esc(p.kind)}</td></tr>
     <tr><td class="l">DARMO:</td><td class="v green">${esc(p.darmo)}</td></tr>
-    ${row("Activity:", esc(p.activity))}${row("Cost Parameter:", esc(p.cost))}
+    ${row("Activity:", esc(p.activity))}${row("Cost Parameter:", esc(p.cost))}${grpRow}
     ${row("TARGET (has.):", ha(p.target).replace(/,/g, ""))}${row("CLAIMED (has.):", ha(p.claimed).replace(/,/g, ""))}
     ${row("REMAINING (has.):", ha(remaining).replace(/,/g, ""))}${row("PROGRESS:", pct(progress))}
     <tr><td class="l">PROGRESS BAR:</td><td class="barcell"><div class="pbar${p.kind === "TSS" ? " tss" : ""}" style="width:${Math.max(0, Math.min(100, progress * 100)).toFixed(1)}%"></div></td></tr>
     <tr><td class="qh" colspan="2">QUICK CLAIM ENTRY</td></tr>
-    ${row("CLAIM DATE:", esc(longDate(p.cdate)), "peach")}${row("CLAIM (has.):", ha(p.claim).replace(/,/g, ""), "peach")}${row("Claimant/Position:", esc(p.claimant), "peach")}
+    ${row("CLAIM DATE:", esc(longDate(p.cdate)), "peach")}${row("CLAIM (has.):", ha(p.claim).replace(/,/g, ""), "peach")}${breakdownRow}${row("Claimant/Position:", esc(p.claimant), "peach")}
     ${gap}<tr><td class="lft" colspan="2" style="border-top:0">PREPARED BY:</td></tr>
     <tr><td class="v" colspan="2">${esc(s.prepN)}</td></tr><tr><td class="v thin" colspan="2">${esc(s.prepP)}</td></tr>
     ${gap}<tr><td class="lft" colspan="2" style="border-top:0">APPROVED BY:</td></tr>
@@ -993,13 +1000,25 @@ function printForm(p) {
   const sba = p.src === "SBA4";
   const covered = sba ? "the survey by administration batch 4 under Project SPLIT" : "the survey by contract " + (p.src === "B2025" ? "2025-B" : "2025-A") + " under Project SPLIT";
   const activity = sba ? "survey by admin activity" : "survey by contract activity";
+  const isPart = x => !!(x.partial || (x.lh_area && x.lh_area > x.area + 0.00005));
+  const ctHead = hasPartial
+    ? `<thead><tr><th style="width:24mm">Municipality</th><th style="width:36mm">Barangay</th><th style="width:22mm">CLOA Title</th><th style="width:20mm">CLAIMED<br>(has.)</th><th style="width:38mm">WHOLE / PARTIAL</th></tr></thead>`
+    : `<thead><tr><th style="width:27mm">Municipality</th><th style="width:43mm">Barangay</th><th style="width:25mm">CLOA Title</th><th style="width:20mm">CLOA AREA<br>(has.)</th></tr></thead>`;
+  const ctRows = rows.map(x => {
+    const partCol = hasPartial ? `<td>${isPart(x) ? "PARTIAL (" + ha(x.area).replace(/,/g, "") + " of " + ha(x.lh_area || x.area).replace(/,/g, "") + " ha)" : "WHOLE"}</td>` : "";
+    return `<tr><td>${esc(muni(x).toUpperCase())}</td><td>${esc(String(x.brgy || "").toUpperCase())}</td><td>${esc(x.title)}</td><td>${ha(x.area).replace(/,/g, "")}</td>${partCol}</tr>`;
+  }).join("");
+  const ctTotal = hasPartial
+    ? `<tr><td></td><td></td><td class="t">TOTAL:</td><td class="t">${ha(total).replace(/,/g, "")}</td><td></td></tr>`
+    : `<tr><td></td><td></td><td class="t">TOTAL:</td><td class="t">${ha(total).replace(/,/g, "")}</td></tr>`;
+  const partNote = hasPartial ? `<p style="font-size:9.5pt;margin-top:-3mm"><i>Note: Partial landholding(s) show the claimed area for this claim against the whole CLOA area. Remaining hectares remain unclaimed for subsequent claims.</i></p>` : "";
   const list = `<div class="pg cert">
     <div class="lh"><img class="dar" src="${LOGO.dar}" alt=""><div class="tx"><div class="a">REPUBLIC OF THE PHILIPPINES</div><div class="b">DEPARTMENT OF AGRARIAN REFORM</div><div class="c">Tunay na Pagbabago sa Repormang Agraryo</div></div><img class="bp" src="${LOGO.bp}" alt=""><img class="iso" src="${LOGO.iso}" alt=""></div>
     <h2>CERTIFICATION</h2>
     <p class="in">This is to certify that we have already received and reviewed the required attachments for approval of the survey returns of the landholdings covered by ${covered} for the Province of Masbate; herein particularly described as follows:</p>
-    <table class="ct"><thead><tr><th style="width:27mm">Municipality</th><th style="width:43mm">Barangay</th><th style="width:25mm">CLOA Title</th><th style="width:20mm">CLOA AREA<br>(has.)</th></tr></thead><tbody>
-    ${rows.map(x => `<tr><td>${esc(muni(x).toUpperCase())}</td><td>${esc(String(x.brgy || "").toUpperCase())}</td><td>${esc(x.title)}</td><td>${ha(x.area).replace(/,/g, "")}</td></tr>`).join("")}
-    <tr><td></td><td></td><td class="t">TOTAL:</td><td class="t">${ha(total).replace(/,/g, "")}</td></tr></tbody></table>
+    <table class="ct">${ctHead}<tbody>
+    ${ctRows}
+    ${ctTotal}</tbody></table>${partNote}
     <p>Issued for the purpose of processing claims in accomplishing the ${activity}, with a cost parameter of ${RATES[p.kind]}/has.</p>
     <p>Issued this ${esc(dayWords(p.cdate))} at the DAR Provincial Office, Aranghita Road, Barangay Nursery, Masbate City.</p>
     <div class="sgs"><div class="sg">Received and reviewed by:<b>${esc(s.prepN)}</b>${esc(CERT_POS.prep)}</div>
@@ -1029,15 +1048,18 @@ function printCurrent() {
   if (!f.darmo) return toast("Choose the DARMO first");
   if (!f.claimant.trim()) toast("Claimant/Position is empty on the form");
   const dLabel = isAllDarmos() ? "MIXED" : f.darmo;
-  const lhs = candidates().filter(x => sel.has(x.r)).map(x => Object.assign({}, x, { area: pickAreaFor(x) })).sort((a, b) => b.area - a.area);
+  const lhs = candidates().filter(x => sel.has(x.r)).map(x => {
+    const ca = pickAreaFor(x), prev = claimedArea(x, f.kind), isP = ca < remArea(x, f.kind) - 0.00005 || prev > 0.00005;
+    return Object.assign({}, x, { area: ca, lh_area: x.area, partial: isP, prev_claimed: prev });
+  }).sort((a, b) => b.area - a.area);
   printForm({ src: f.src, kind: f.kind, darmo: dLabel, srcName: src().name, activity: src().activity, cost: costText(), target: t.target, claimed: t.claimed, claim: t.claim,
-    cdate: f.cdate, claimant: f.claimant.trim(), amount: f.byHa ? 0 : numIn(f.amount), lhs });
+    cdate: f.cdate, claimant: f.claimant.trim(), amount: f.byHa ? 0 : numIn(f.amount), lhs, group_id: f.groupId && f.groupId !== "NEW" && !f.groupId.startsWith("LINK:") ? f.groupId : "", group_note: f.groupNote || "" });
 }
 function reprint(id) {
   const c = (data() || { claims: [] }).claims.find(x => x.claim_id === id); if (!c) return;
   const s = state.sources.find(x => x.key === c.source) || src();
   printForm({ src: c.source, kind: c.type, darmo: c.darmo, srcName: s.name, activity: s.activity, cost: c.cost_text || (c.rate + " pesos/has as per " + s.memo + "."), target: +c.target_ha, claimed: +c.claimed_before_ha,
-    claim: +c.claim_ha, cdate: c.claim_date, claimant: c.claimant, amount: +c.amount || 0, lhs: c.lhs, id: c.claim_id });
+    claim: +c.claim_ha, cdate: c.claim_date, claimant: c.claimant, amount: +c.amount || 0, lhs: c.lhs, id: c.claim_id, group_id: c.group_id || "", group_note: c.group_note || "" });
 }
 
 /* ---------- Actions ---------- */
