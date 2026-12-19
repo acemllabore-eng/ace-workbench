@@ -100,6 +100,12 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0}
 .tbl td.nm{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tbl td.st{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tbl input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);margin:0}
+.tbl input.pclaim{width:92px;padding:3px 6px;border:1px solid var(--accent);border-radius:6px;background:var(--field);font-family:var(--mono);font-size:12.5px;text-align:right}
+.grpbox{border-top:1px solid var(--line);padding-top:12px;margin-top:4px;display:flex;flex-direction:column;gap:8px}
+.grpbal{font-size:12px;color:var(--muted);padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.grpbal b{color:var(--ink);font-family:var(--mono)}
+.grpbal .row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pill.info{background:var(--accent-soft);color:var(--accent)}
 .listbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 0;font-size:12.5px;color:var(--muted)}
 .listbar label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
 .hist .tbl td{white-space:nowrap}
@@ -220,9 +226,21 @@ details.sign .fgrid{margin-top:10px}
             <div class="conv" id="conv"></div>
           </div>
           <div class="f full"><label class="f"><span>Pick LHs whose total is</span></label>
-            <div class="seg" id="mode" role="group" aria-label="Match"><button type="button" data-m="near">Closest to the claim</button><button type="button" data-m="under">Closest, not over</button></div></div>
+            <div class="seg" id="mode" role="group" aria-label="Match"><button type="button" data-m="near">Closest to the claim</button><button type="button" data-m="under">Closest, not over</button></div>
+            <label class="listbar" style="margin:6px 0 0"><input type="checkbox" id="allowPartial"> Allow partial claim on one LH to match exactly</label>
+          </div>
           <label class="f"><span>Claim date</span><input type="date" id="cdate"></label>
           <label class="f"><span>Claimant/Position</span><input id="claimant" list="claimants" maxlength="200" placeholder="NAME/POSITION"></label>
+          <div class="full grpbox">
+            <label class="f"><span>Claim Group (optional — combine survey kinds / DARMOs)</span><select id="groupSel"></select></label>
+            <div id="groupFields" hidden>
+              <div class="fgrid">
+                <label class="f"><span>Total group claim (₱)</span><input id="groupAmount" inputmode="decimal" autocomplete="off" placeholder="e.g. 50000.00"></label>
+                <label class="f"><span>Reference / note</span><input id="groupNote" maxlength="200" placeholder="e.g. DV no. or transfer"></label>
+              </div>
+              <div class="grpbal" id="groupBal" style="margin-top:8px"></div>
+            </div>
+          </div>
           <div class="full conv" id="costLine"></div>
         </div>
         <datalist id="claimants"></datalist>
@@ -248,6 +266,8 @@ details.sign .fgrid{margin-top:10px}
       <div id="match"></div>
       <div class="tblwrap"><table class="tbl" id="lhTbl"></table></div>
       <div class="listbar"><label><input type="checkbox" id="showTaken"> Show LHs already claimed</label><span id="listNote"></span></div>
+      <h2 class="sec">Combined claim groups<span class="grow"></span><span class="muted" id="grpNoteSec" style="text-transform:none;letter-spacing:0;font-weight:400"></span></h2>
+      <div class="hist" id="groups"></div>
       <h2 class="sec">Claims logged<span class="grow"></span><span class="muted" id="histNote" style="text-transform:none;letter-spacing:0;font-weight:400"></span></h2>
       <div class="hist" id="hist"></div>
     </section>
@@ -291,9 +311,9 @@ function awSignin(url, key) {
   } catch (e) { return null; }
 }
 function blank() {
-  return { cfg: { url: "", key: "", device: "" }, me: null, sources: SOURCES0, data: {}, outbox: [], problems: [], seq: 0,
-    form: { src: "SBA4", kind: "ORGANIC", darmo: "", amount: "", byHa: false, mode: "near", cdate: "", claimant: "", cost: {} },
-    picks: [], sign: Object.assign({}, SIGN0), lastSync: "" };
+  return { cfg: { url: "", key: "", device: "" }, me: null, sources: SOURCES0, data: {}, allClaims: [], outbox: [], problems: [], seq: 0,
+    form: { src: "SBA4", kind: "ORGANIC", darmo: "", amount: "", byHa: false, mode: "near", allowPartial: false, cdate: "", claimant: "", groupId: "", groupAmount: "", groupNote: "", cost: {} },
+    picks: [], pickAreas: {}, sign: Object.assign({}, SIGN0), lastSync: "" };
 }
 function load() {
   let s = null;
@@ -301,6 +321,8 @@ function load() {
   const b = blank();
   s = Object.assign(b, s || {});
   s.form = Object.assign(blank().form, s.form || {}); s.sign = Object.assign(Object.assign({}, SIGN0), s.sign || {});
+  if (!s.pickAreas || typeof s.pickAreas !== "object") s.pickAreas = {};
+  if (!Array.isArray(s.allClaims)) s.allClaims = [];
   if (!s.cfg.device) s.cfg.device = (/Mobi|Android/i.test(navigator.userAgent) ? "PHONE-" : "PC-") + Math.random().toString(36).slice(2, 7).toUpperCase();
   const si = awSignin();
   if (si) { if (si.url) s.cfg.url = si.url; s.cfg.key = si.key || ""; }
@@ -357,6 +379,7 @@ async function sync(quiet) {
     state.me = p.me; if (p.sources && p.sources.length) state.sources = p.sources;
     if (p.sign) Object.keys(SIGN0).forEach(k => { if (!state.sign[k] && p.sign[k]) state.sign[k] = String(p.sign[k]); });
     state.data[want] = { rows: p.rows, claims: p.claims || [], at: p.server_time };
+    if (Array.isArray(p.all_claims)) state.allClaims = p.all_claims;
     state.lastSync = p.server_time; lastError = ""; online = true;
     keepPicksValid(); save();
   } catch (e) {
@@ -377,18 +400,75 @@ function pendingRows() {
   state.outbox.forEach(o => { if (o.change.type === "claim" && o.change.src === F().src && o.change.kind === F().kind) o.change.lhs.forEach(x => s.add(x.r)); });
   return s;
 }
-function taken(x, kind) { return kind === "TSS" ? (x.tc || x.ta > 0) : (x.oc || x.oa > 0); }
-function darmoRows() { const d = data(); return d ? d.rows.filter(x => x.darmo === F().darmo) : []; }
+const ALL_DARMOS = "__ALL__";
+const isAllDarmos = () => F().darmo === ALL_DARMOS;
+function claimedArea(x, kind) { return r4(kind === "TSS" ? x.ta : x.oa); }
+function remArea(x, kind) {
+  const on = kind === "TSS" ? x.tc : x.oc;
+  if (on) return 0;
+  return r4(Math.max(0, x.area - claimedArea(x, kind)));
+}
+function taken(x, kind) { return remArea(x, kind) <= 0.00005; }
+function isPartialRow(x, kind) { return !taken(x, kind) && claimedArea(x, kind) > 0.00005; }
+function pickAreaFor(x) {
+  const rem = remArea(x, F().kind), raw = state.pickAreas[x.r];
+  if (raw === undefined || raw === null || raw === "") return rem;
+  const v = r4(raw);
+  return v > 0 ? Math.min(v, rem) : rem;
+}
+function darmoRows() { const d = data(); if (!d) return []; return isAllDarmos() ? d.rows.slice() : d.rows.filter(x => x.darmo === F().darmo); }
 function candidates() { const p = pendingRows(); return darmoRows().filter(x => !taken(x, F().kind) && !p.has(x.r) && x.area > 0); }
 function totals() {
   const rows = darmoRows(), kind = F().kind;
-  const target = r4(rows.reduce((s, x) => s + x.area, 0)), claimed = r4(rows.reduce((s, x) => s + (kind === "TSS" ? x.ta : x.oa), 0));
-  const picked = pickedRows(), claim = r4(picked.reduce((s, x) => s + x.area, 0));
-  return { target, claimed, claim, remaining: r4(target - claimed - claim), progress: target ? claimed / target : 0, unclaimed: r4(candidates().reduce((s, x) => s + x.area, 0)) };
+  const target = r4(rows.reduce((s, x) => s + x.area, 0)), claimed = r4(rows.reduce((s, x) => s + claimedArea(x, kind), 0));
+  const picked = pickedRows(), claim = r4(picked.reduce((s, x) => s + pickAreaFor(x), 0));
+  return { target, claimed, claim, remaining: r4(target - claimed - claim), progress: target ? claimed / target : 0, unclaimed: r4(candidates().reduce((s, x) => s + remArea(x, kind), 0)) };
 }
 function requestedHa() { const v = numIn(F().amount); return F().byHa ? v : v / RATES[F().kind]; }
 function pickedRows() { const set = new Set(state.picks); return candidates().filter(x => set.has(x.r)); }
-function keepPicksValid() { const ok = new Set(candidates().map(x => x.r)); state.picks = state.picks.filter(r => ok.has(r)); }
+function keepPicksValid() {
+  const ok = new Set(candidates().map(x => x.r));
+  state.picks = state.picks.filter(r => ok.has(r));
+  Object.keys(state.pickAreas).forEach(k => { if (!ok.has(+k) || !state.picks.includes(+k)) delete state.pickAreas[k]; });
+}
+function groupMap() {
+  const map = new Map();
+  const list = (state.allClaims && state.allClaims.length) ? state.allClaims : Object.values(state.data).flatMap(x => x.claims || []);
+  list.forEach(c => {
+    if (!c.group_id) return;
+    if (!map.has(c.group_id)) map.set(c.group_id, { id: c.group_id, targetAmount: 0, note: "", claims: [], sources: new Set(), darmos: new Set(), types: new Set(), claimedPeso: 0, claimedHa: 0 });
+    const g = map.get(c.group_id);
+    if (!g.targetAmount && +c.group_amount > 0) g.targetAmount = +c.group_amount;
+    if (!g.note && c.group_note) g.note = c.group_note;
+    g.claims.push(c);
+    if (c.status !== "Voided") {
+      const rate = +c.rate || RATES[c.type] || 0;
+      const haVal = +c.claim_ha || 0;
+      g.claimedHa = r4(g.claimedHa + haVal);
+      g.claimedPeso += haVal * rate;
+      if (c.source) g.sources.add(c.source);
+      if (c.type) g.types.add(c.type);
+      if (c.darmo) g.darmos.add(c.darmo);
+      (c.lhs || []).forEach(w => { if (w.darmo) g.darmos.add(w.darmo); });
+    }
+  });
+  // Include waiting outbox items assigned to a group
+  state.outbox.forEach(o => {
+    const c = o.change;
+    if (c.type !== "claim" || !c.group_id || c.group_id === "NEW") return;
+    if (!map.has(c.group_id)) map.set(c.group_id, { id: c.group_id, targetAmount: 0, note: "", claims: [], sources: new Set(), darmos: new Set(), types: new Set(), claimedPeso: 0, claimedHa: 0 });
+    const g = map.get(c.group_id);
+    if (!g.targetAmount && +c.group_amount > 0) g.targetAmount = +c.group_amount;
+    if (!g.note && c.group_note) g.note = c.group_note;
+    const rate = RATES[c.kind] || 0;
+    const haVal = r4(c.lhs.reduce((s, x) => s + (+x.claim_area || +x.area || 0), 0));
+    g.claimedHa = r4(g.claimedHa + haVal);
+    g.claimedPeso += haVal * rate;
+    g.sources.add(c.src); g.types.add(c.kind);
+    if (c.darmo) g.darmos.add(c.darmo);
+  });
+  return map;
+}
 // Fixed, as on the trackers' templates: the rate of the type and the batch's memorandum.
 function costText() { return RATES[F().kind] + " pesos/has as per " + src().memo + "."; }
 
@@ -449,19 +529,23 @@ function render() {
   const pr = $("problems");
   pr.hidden = !state.problems.length;
   pr.innerHTML = state.problems.length ? `<b>${state.problems.length} claim change(s) not saved</b>${state.problems.map(p => `<div>${esc(p.what)}: ${esc(p.error)}</div>`).join("")}<button class="btn sm" id="dismiss" style="margin-top:8px">Dismiss</button>` : "";
-  renderForm(); renderSummary(); renderList(); renderHist();
+  renderForm(); renderSummary(); renderList(); renderGroups(); renderHist();
 }
 function renderForm() {
   const f = F(), d = data();
   $("src").innerHTML = state.sources.map(s => `<option value="${esc(s.key)}"${s.key === f.src ? " selected" : ""}>${esc(s.name)}</option>`).join("");
   document.querySelectorAll("#kind button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === f.kind));
   document.querySelectorAll("#mode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === f.mode));
+  $("allowPartial").checked = !!f.allowPartial;
   const names = d ? [...new Set(d.rows.map(x => x.darmo).filter(Boolean))].sort() : [];
-  if (names.length && !names.includes(f.darmo)) f.darmo = "";
-  $("darmo").innerHTML = `<option value="">${d ? "Choose the DARMO" : online ? "Reading the tracker…" : "Open once while online"}</option>` + names.map(n => {
-    const rows = d.rows.filter(x => x.darmo === n), open = rows.filter(x => !taken(x, f.kind) && x.area > 0);
-    return `<option value="${esc(n)}"${n === f.darmo ? " selected" : ""}>${esc(n)} — ${open.length} of ${rows.length} LHs unclaimed</option>`;
-  }).join("");
+  if (names.length && f.darmo !== ALL_DARMOS && !names.includes(f.darmo)) f.darmo = "";
+  const allOpen = d ? d.rows.filter(x => !taken(x, f.kind) && x.area > 0).length : 0;
+  $("darmo").innerHTML = `<option value="">${d ? "Choose the DARMO" : online ? "Reading the tracker…" : "Open once while online"}</option>` +
+    (d ? `<option value="${ALL_DARMOS}"${f.darmo === ALL_DARMOS ? " selected" : ""}>All DARMOs (combined / transferred) — ${allOpen} LHs open</option>` : "") +
+    names.map(n => {
+      const rows = d.rows.filter(x => x.darmo === n), open = rows.filter(x => !taken(x, f.kind) && x.area > 0);
+      return `<option value="${esc(n)}"${n === f.darmo ? " selected" : ""}>${esc(n)} — ${open.length} of ${rows.length} LHs unclaimed</option>`;
+    }).join("");
   const act = document.activeElement;
   if (act !== $("amount")) $("amount").value = f.amount;
   $("byHa").checked = f.byHa;
@@ -470,11 +554,40 @@ function renderForm() {
   if (!f.cdate) f.cdate = today();
   if (act !== $("cdate")) $("cdate").value = f.cdate;
   if (act !== $("claimant")) $("claimant").value = f.claimant;
+  // Claim Group dropdown and balance preview
+  const gmap = groupMap();
+  const gList = [...gmap.values()].sort((a, b) => b.id.localeCompare(a.id));
+  $("groupSel").innerHTML = `<option value="">Standalone claim (no group)</option>` +
+    `<option value="NEW"${f.groupId === "NEW" ? " selected" : ""}>+ New Claim Group (combine survey kinds / DARMOs)</option>` +
+    gList.map(g => {
+      const left = g.targetAmount - g.claimedPeso;
+      const lbl = g.targetAmount ? (Math.abs(left) < 1 ? "fully claimed" : left > 0 ? peso(left) + " left" : peso(-left) + " over") : g.claims.length + " claim(s)";
+      return `<option value="${esc(g.id)}"${f.groupId === g.id ? " selected" : ""}>${esc(g.id)}${g.note ? " · " + esc(g.note.slice(0, 20)) : ""} (${lbl})</option>`;
+    }).join("");
+  const inGroup = !!f.groupId;
+  $("groupFields").hidden = !inGroup;
+  if (inGroup) {
+    const existing = f.groupId !== "NEW" ? gmap.get(f.groupId) : null;
+    if (act !== $("groupAmount")) $("groupAmount").value = f.groupAmount || (existing && existing.targetAmount ? String(existing.targetAmount) : "");
+    if (act !== $("groupNote")) $("groupNote").value = f.groupNote || (existing ? existing.note : "");
+    const gAmt = numIn($("groupAmount").value) || (existing ? existing.targetAmount : 0);
+    const prevClaimed = existing ? existing.claimedPeso : 0;
+    const thisLegPeso = totals().claim * RATES[f.kind];
+    const remPeso = gAmt ? gAmt - prevClaimed - thisLegPeso : 0;
+    const remBefore = gAmt ? Math.max(0, gAmt - prevClaimed) : 0;
+    const tone = !gAmt ? "" : Math.abs(remPeso) < 1 ? "ok" : remPeso > 0 ? "warn" : "bad";
+    const statusTxt = !gAmt ? "Enter total group claim amount" : Math.abs(remPeso) < 1 ? "Fully claimed after this leg" : remPeso > 0 ? peso(remPeso) + " still remaining" : peso(-remPeso) + " over target";
+    $("groupBal").innerHTML = `<div class="row"><span>Target: <b>${gAmt ? peso(gAmt) : "—"}</b></span><span>Claimed so far: <b>${peso(prevClaimed)}</b></span></div>` +
+      `<div class="row"><span>This leg: <b>${peso(thisLegPeso)}</b></span><span class="pill ${tone}">${esc(statusTxt)}</span></div>` +
+      (remBefore > 0 ? `<div class="row"><span class="muted">Remaining before this leg: <b>${peso(remBefore)}</b> (${ha(remBefore / RATES[f.kind])} ha)</span><button type="button" class="btn sm" id="useGroupRem">Use left</button></div>` : "");
+  }
   $("costLine").innerHTML = "Cost parameter: <b>" + esc(costText()) + "</b>";
   ["prepN", "prepP", "apprN", "apprP"].forEach(k => { if (act !== $(k)) $(k).value = state.sign[k]; });
   const req = requestedHa(), rate = RATES[f.kind];
   $("conv").innerHTML = numIn(f.amount) ? (f.byHa ? `= <b>${peso(req * rate)}</b> at ₱${rate}/ha` : `= <b>${ha(req)} ha</b> at ₱${rate}/ha`) : `Rate for ${f.kind === "TSS" ? "TSS" : "organic"}: ₱${rate} per hectare`;
-  const cl = new Set(); Object.values(state.data).forEach(x => (x.claims || []).forEach(c => c.claimant && cl.add(c.claimant)));
+  const cl = new Set();
+  Object.values(state.data).forEach(x => (x.claims || []).forEach(c => c.claimant && cl.add(c.claimant)));
+  (state.allClaims || []).forEach(c => c.claimant && cl.add(c.claimant));
   $("claimants").innerHTML = [...cl].sort().map(c => `<option value="${esc(c)}">`).join("");
   $("logBtn").hidden = !boss();
   $("logBtn").disabled = !state.picks.length;
@@ -484,7 +597,8 @@ function renderForm() {
 function tile(k, v, s, tone, bar) { return `<div class="tile ${tone || ""}"><div class="k">${esc(k)}</div><div class="v">${v}</div>${s ? `<div class="s">${esc(s)}</div>` : ""}${bar != null ? `<div class="bar"><i style="width:${Math.max(0, Math.min(100, bar * 100)).toFixed(1)}%"></i></div>` : ""}</div>`; }
 function renderSummary() {
   const f = F(), d = data();
-  $("sumTitle").textContent = f.darmo ? f.darmo + " · " + (f.kind === "TSS" ? "TSS" : "Organic") + " · " + src().name : "Summary";
+  const dLabel = isAllDarmos() ? "All DARMOs" : f.darmo;
+  $("sumTitle").textContent = f.darmo ? dLabel + " · " + (f.kind === "TSS" ? "TSS" : "Organic") + " · " + src().name : "Summary";
   $("asof").textContent = d ? "tracker read " + fmtTime(d.at) + (online ? "" : " (offline copy)") : "";
   if (!f.darmo) { $("tiles").innerHTML = `<div class="empty" style="grid-column:1/-1"><b>Choose a database and a DARMO</b>Target, claimed and remaining show here, as on the tracker's template.</div>`; return; }
   const t = totals();
@@ -496,28 +610,64 @@ function renderSummary() {
 function renderList() {
   const f = F();
   if (!f.darmo) { $("match").innerHTML = ""; $("lhTbl").innerHTML = ""; $("listNote").textContent = ""; return; }
-  const set = new Set(state.picks), pend = pendingRows(), req = requestedHa(), t = totals();
+  const set = new Set(state.picks), pend = pendingRows(), req = requestedHa(), t = totals(), allD = isAllDarmos();
+  const partialCount = pickedRows().filter(x => pickAreaFor(x) < remArea(x, f.kind) - 0.00005).length;
   if (numIn(f.amount)) {
     const diff = r4(t.claim - req), tone = !state.picks.length ? "" : Math.abs(diff) < 0.0001 ? "ok" : Math.abs(diff) <= 1 ? "warn" : "bad";
     $("match").innerHTML = `<div class="match"><span>Claim <span class="big">${ha(req)} ha</span></span><span class="muted">·</span><span>Picked <span class="big">${ha(t.claim)} ha</span></span>
+      ${partialCount ? `<span class="pill info">${partialCount} partial LH${partialCount === 1 ? "" : "s"}</span>` : ""}
       <span class="grow"></span>${state.picks.length ? `<span class="pill ${tone}">${diff === 0 ? "exact" : (diff > 0 ? "+" : "−") + ha(Math.abs(diff)) + " ha · " + (diff > 0 ? "+" : "−") + peso(Math.abs(diff) * RATES[f.kind])}</span>` : `<span class="muted">Press Find best LHs</span>`}
       ${req > t.unclaimed + 1e-9 ? `<span class="pill bad">Claim is more than the ${ha(t.unclaimed)} ha left unclaimed</span>` : ""}</div>`;
-  } else $("match").innerHTML = "";
+  } else $("match").innerHTML = partialCount ? `<div class="match"><span class="pill info">${partialCount} partial LH${partialCount === 1 ? "" : "s"}</span><span class="grow"></span><span>Picked <span class="big">${ha(t.claim)} ha</span></span></div>` : "";
   let rows = darmoRows().slice();
   if (!$("showTaken").checked) rows = rows.filter(x => !taken(x, f.kind));
-  rows.sort((a, b) => (set.has(b.r) - set.has(a.r)) || (taken(a, f.kind) - taken(b, f.kind)) || b.area - a.area);
-  $("lhTbl").innerHTML = `<thead><tr><th style="width:34px"></th><th>Title No.</th><th class="hs">SeqNo</th><th class="hs">Lot</th><th>Name in title</th><th class="hs">Barangay</th><th>Survey status</th><th class="r">Area (ha)</th></tr></thead><tbody>` +
+  rows.sort((a, b) => (set.has(b.r) - set.has(a.r)) || (isPartialRow(b, f.kind) - isPartialRow(a, f.kind)) || (taken(a, f.kind) - taken(b, f.kind)) || remArea(b, f.kind) - remArea(a, f.kind));
+  const cols = allD ? 9 : 8;
+  $("lhTbl").innerHTML = `<thead><tr><th style="width:34px"></th>${allD ? `<th>DARMO</th>` : ""}<th>Title No.</th><th class="hs">SeqNo</th><th class="hs">Lot</th><th>Name in title</th><th class="hs">Barangay</th><th class="r">Left / Area (ha)</th><th class="r">Claim (ha)</th></tr></thead><tbody>` +
     (rows.length ? rows.map(x => {
-      const tk = taken(x, f.kind), pd = pend.has(x.r), can = !tk && !pd && x.area > 0, on = set.has(x.r);
+      const tk = taken(x, f.kind), pd = pend.has(x.r), part = isPartialRow(x, f.kind), can = !tk && !pd && x.area > 0, on = set.has(x.r);
+      const rem = remArea(x, f.kind), clm = claimedArea(x, f.kind), useHa = pickAreaFor(x);
+      const areaCell = part ? `<span class="pill warn" title="Already claimed ${ha(clm)} ha of ${ha(x.area)} ha">partial</span> ${ha(rem)}<div class="muted" style="font-size:11px">of ${ha(x.area)}</div>` : ha(x.area);
+      const claimCell = on ? `<input type="number" step="0.0001" min="0.0001" max="${rem}" class="pclaim" data-pa="${x.r}" value="${useHa.toFixed(4)}" aria-label="Claim hectares for ${esc(x.title)}" title="Edit to claim part of this LH (max ${ha(rem)} ha)">` : (can ? `<span class="muted">${ha(rem)}</span>` : `<span class="muted">—</span>`);
       return `<tr class="${on ? "sel " : ""}${can ? "pick" : "taken"}" data-r="${x.r}"><td>${can ? `<input type="checkbox" aria-label="Pick ${esc(x.title)}"${on ? " checked" : ""}>` : `<span class="pill ${pd ? "warn" : ""}">${pd ? "waiting" : "claimed"}</span>`}</td>
-        <td>${esc(x.title)}</td><td class="hs num">${esc(x.seq)}</td><td class="hs">${esc(x.lot)}</td><td class="nm" title="${esc(x.name)}">${esc(x.name)}</td><td class="hs">${esc(x.brgy)}</td><td class="st" title="${esc(x.status)}">${esc(x.status)}</td><td class="r num">${ha(x.area)}</td></tr>`;
-    }).join("") : `<tr><td colspan="8" class="muted" style="text-align:center;padding:18px">No unclaimed LH with an area under ${esc(f.darmo)} for ${f.kind === "TSS" ? "TSS" : "organic"}.</td></tr>`) + "</tbody>";
-  const c = candidates();
-  $("listNote").textContent = c.length + " unclaimed LHs, " + ha(t.unclaimed) + " ha · " + state.picks.length + " picked";
+        ${allD ? `<td>${esc(x.darmo)}</td>` : ""}<td>${esc(x.title)}</td><td class="hs num">${esc(x.seq)}</td><td class="hs">${esc(x.lot)}</td><td class="nm" title="${esc(x.name)}">${esc(x.name)}</td><td class="hs">${esc(x.brgy)}</td><td class="r num">${areaCell}</td><td class="r num">${claimCell}</td></tr>`;
+    }).join("") : `<tr><td colspan="${cols}" class="muted" style="text-align:center;padding:18px">No unclaimed LH with an area under ${esc(isAllDarmos() ? "any DARMO" : f.darmo)} for ${f.kind === "TSS" ? "TSS" : "organic"}.</td></tr>`) + "</tbody>";
+  const c = candidates(), pRows = c.filter(x => isPartialRow(x, f.kind)).length;
+  $("listNote").textContent = c.length + " available LHs (" + (pRows ? pRows + " partial, " : "") + ha(t.unclaimed) + " ha left) · " + state.picks.length + " picked";
 }
 // Claim log (web app only, never printed): the amount claimed beside the LHs logged for it, so the area can be checked
 // against the money. Amount ÷ rate = hectares claimed; the LHs' total area should be close to it.
-let openClaim = "";
+let openClaim = "", openGroup = "";
+function srcName(k) { return (state.sources.find(s => s.key === k) || {}).name || k; }
+function renderGroups() {
+  const gmap = groupMap(), list = [...gmap.values()].sort((a, b) => b.id.localeCompare(a.id));
+  $("grpNoteSec").textContent = "across all survey kinds & DARMOs";
+  if (!list.length) {
+    $("groups").innerHTML = `<div class="empty"><b>No combined claim group yet</b>Start a Claim Group under Claim entry to combine LHs from 2025-A, 2025-B, SBA Batch 4 or different DARMOs for one claim amount.</div>`;
+    return;
+  }
+  const head = `<thead><tr><th>Group</th><th>Note</th><th>Surveys</th><th>DARMOs</th><th class="r">Target (₱)</th><th class="r">Claimed (₱)</th><th class="r">Remaining (₱)</th><th>Status</th><th></th></tr></thead>`;
+  const rows = list.map(g => {
+    const left = g.targetAmount ? g.targetAmount - g.claimedPeso : 0;
+    const tone = !g.targetAmount ? "" : Math.abs(left) < 1 ? "ok" : left > 0 ? "warn" : "bad";
+    const stTxt = !g.targetAmount ? "no target" : Math.abs(left) < 1 ? "fully claimed" : left > 0 ? "incomplete" : "over-claimed";
+    const open = openGroup === g.id;
+    const sv = [...g.sources].map(k => `<span class="pill">${esc(srcName(k))}</span>`).join(" ");
+    const dm = [...g.darmos].join(", ") || "—";
+    const detail = open ? `<tr class="lhs"><td colspan="9"><div class="combo"><b>${esc(g.id)}</b>${g.note ? " · " + esc(g.note) : ""} · ${g.claims.filter(c => c.status !== "Voided").length} live leg(s), ${ha(g.claimedHa)} ha claimed
+      <table class="tbl"><thead><tr><th>Claim</th><th>Survey</th><th>DARMO</th><th>Type</th><th>Claimant</th><th class="r">LH area (ha)</th><th class="r">Value (₱)</th><th>Status</th></tr></thead><tbody>
+      ${g.claims.map(c => {
+        const f = claimFigures(c), v = c.status === "Voided";
+        return `<tr class="${v ? "taken" : ""}"><td class="num">${esc(c.claim_id)}</td><td>${esc(srcName(c.source))}</td><td>${esc(c.darmo)}</td><td>${esc(c.type)}</td><td>${esc(c.claimant)}</td><td class="r num">${ha(f.lhHa)}</td><td class="r num">${peso(f.lhValue).slice(1)}</td><td>${v ? `<span class="pill bad">voided</span>` : `<span class="pill ok">logged</span>`}</td></tr>`;
+      }).join("")}
+      </tbody></table></div></td></tr>` : "";
+    return `<tr class="pick${open ? " sel" : ""}" data-group="${esc(g.id)}" title="Show the claims in this group"><td class="num">${esc(g.id)}</td><td>${esc(g.note || "—")}</td><td>${sv || "—"}</td><td class="nm" title="${esc(dm)}">${esc(dm)}</td>
+      <td class="r num">${g.targetAmount ? peso(g.targetAmount).slice(1) : "—"}</td><td class="r num">${peso(g.claimedPeso).slice(1)}</td><td class="r num">${g.targetAmount ? (left >= 0 ? "" : "−") + peso(Math.abs(left)).slice(1) : "—"}</td>
+      <td><span class="pill ${tone}">${stTxt}</span></td>
+      <td style="text-align:right;white-space:nowrap">${g.targetAmount && left >= 1 ? `<button class="btn sm" data-cont-group="${esc(g.id)}">Continue</button>` : ""}</td></tr>${detail}`;
+  }).join("");
+  $("groups").innerHTML = `<div class="tblwrap" style="max-height:360px"><table class="tbl">${head}<tbody>${rows}</tbody></table></div>`;
+}
 function claimFigures(c) {
   const rate = +c.rate || RATES[c.type] || 0, lhHa = +c.claim_ha || 0;
   const amount = +c.amount || (+c.requested_ha ? +c.requested_ha * rate : 0), typedHa = !+c.amount && +c.requested_ha > 0;
@@ -539,9 +689,9 @@ function leftClaimed(c, rows, list) {
 }
 function renderHist() {
   const d = data();
-  const list = (d ? d.claims : []).filter(c => !F().darmo || c.darmo === F().darmo);
-  const waiting = state.outbox.filter(o => o.change.type === "claim" && o.change.src === F().src && (!F().darmo || o.change.darmo === F().darmo));
-  $("histNote").textContent = (F().darmo ? "for " + F().darmo : "all DARMOs") + " · amount vs LH area, not printed";
+  const list = (d ? d.claims : []).filter(c => !F().darmo || isAllDarmos() || c.darmo === F().darmo || c.darmo === "MIXED");
+  const waiting = state.outbox.filter(o => o.change.type === "claim" && o.change.src === F().src && (!F().darmo || isAllDarmos() || o.change.darmo === F().darmo));
+  $("histNote").textContent = (F().darmo && !isAllDarmos() ? "for " + F().darmo : "all DARMOs") + " · amount vs LH area, not printed";
   if (!list.length && !waiting.length) { $("hist").innerHTML = `<div class="empty"><b>No claim logged yet</b>Log a claim after printing its form; the tracker's claimed columns are filled at the same time.</div>`; return; }
   const live = list.filter(c => c.status !== "Voided").map(claimFigures);
   const sum = k => live.reduce((a, f) => a + f[k], 0);
@@ -556,14 +706,14 @@ function renderHist() {
   }).join("");
   const rows = list.map(c => {
     const f = claimFigures(c), open = openClaim === c.claim_id, voided = c.status === "Voided", left = voided ? leftClaimed(c, d.rows, d.claims) : [];
-    const detail = open ? `<tr class="lhs"><td colspan="11"><div class="combo"><b>LHs logged for ${esc(c.claim_id)}</b> · ${esc(c.claimant)} · rate ₱${f.rate}/ha${f.typedHa ? " · claim typed in hectares" : ""}
+    const detail = open ? `<tr class="lhs"><td colspan="11"><div class="combo"><b>LHs logged for ${esc(c.claim_id)}</b> · ${esc(c.claimant)} · rate ₱${f.rate}/ha${f.typedHa ? " · claim typed in hectares" : ""}${c.group_id ? ` · Group <b>${esc(c.group_id)}</b>` : ""}
       <table class="tbl"><thead><tr><th>Title No.</th><th class="hs">SeqNo</th><th>Barangay</th><th class="r">Area (ha)</th><th class="r">× ₱${f.rate}</th></tr></thead><tbody>
-      ${(c.lhs || []).map(x => `<tr><td>${esc(x.title)}</td><td class="hs num">${esc(x.seq)}</td><td>${esc(x.brgy)}</td><td class="r num">${ha(x.area)}</td><td class="r num">${peso(x.area * f.rate).slice(1)}</td></tr>`).join("")}
+      ${(c.lhs || []).map(x => `<tr><td>${esc(x.title)}${x.partial ? ` <span class="pill warn">partial</span>` : ""}</td><td class="hs num">${esc(x.seq)}</td><td>${esc(x.brgy)}${x.darmo && c.darmo === "MIXED" ? ` <span class="muted">(${esc(x.darmo)})</span>` : ""}</td><td class="r num">${ha(x.area)}${x.lh_area && x.lh_area > x.area + 0.00005 ? `<div class="muted" style="font-size:11px">of ${ha(x.lh_area)}</div>` : ""}</td><td class="r num">${peso(x.area * f.rate).slice(1)}</td></tr>`).join("")}
       <tr class="sum"><td colspan="3">Total of LHs</td><td class="r num">${ha(f.lhHa)}</td><td class="r num">${peso(f.lhValue).slice(1)}</td></tr>
       <tr class="sum"><td colspan="3">Amount claimed</td><td class="r num">${f.amount ? ha(f.askHa) : "—"}</td><td class="r num">${f.amount ? peso(f.amount).slice(1) : "—"}</td></tr>
       <tr class="sum"><td colspan="3">Difference (LHs − claim)</td><td class="r num">${f.amount ? (f.diff >= 0 ? "+" : "−") + ha(Math.abs(f.diff)) : "—"}</td><td class="r num">${f.amount ? (f.diffPeso >= 0 ? "+" : "−") + peso(Math.abs(f.diffPeso)).slice(1) : "—"}</td></tr>
       </tbody></table></div></td></tr>` : "";
-    return `<tr class="pick${voided ? " taken" : ""}${open ? " sel" : ""}" data-claim="${esc(c.claim_id)}" title="Show the LHs of this claim"><td class="num">${esc(c.claim_id)}${voided ? ` <span class="pill bad">voided</span>` : ""}${left.length ? ` <span class="pill warn" title="${esc(left.join(", "))}">${left.length} LH${left.length === 1 ? "" : "s"} still claimed</span>` : ""}</td><td>${esc(c.claim_date)}</td><td class="hs">${esc(c.darmo)}</td><td>${esc(c.type)}</td><td class="hs">${esc(c.claimant)}</td>
+    return `<tr class="pick${voided ? " taken" : ""}${open ? " sel" : ""}" data-claim="${esc(c.claim_id)}" title="Show the LHs of this claim"><td class="num">${esc(c.claim_id)}${c.group_id ? ` <span class="pill info">${esc(c.group_id)}</span>` : ""}${voided ? ` <span class="pill bad">voided</span>` : ""}${left.length ? ` <span class="pill warn" title="${esc(left.join(", "))}">${left.length} LH${left.length === 1 ? "" : "s"} still claimed</span>` : ""}</td><td>${esc(c.claim_date)}</td><td class="hs">${esc(c.darmo)}</td><td>${esc(c.type)}</td><td class="hs">${esc(c.claimant)}</td>
       <td class="r num">${f.amount ? peso(f.amount).slice(1) : "—"}</td><td class="r hs num">${f.amount ? ha(f.askHa) : "—"}</td><td class="r num">${ha(f.lhHa)}</td><td>${diffPill(f)}</td><td class="r hs num">${esc(c.lh_count)}</td>
       <td style="text-align:right;white-space:nowrap"><button class="btn sm" data-reprint="${esc(c.claim_id)}">Print</button>${boss() && !voided ? ` <button class="btn sm ghost" data-void="${esc(c.claim_id)}">Void</button>` : ""}${boss() && left.length ? ` <button class="btn sm ghost" data-redo="${esc(c.claim_id)}">Clear LHs</button>` : ""}</td></tr>${detail}`;
   }).join("");
@@ -639,8 +789,10 @@ function printCurrent() {
   const f = F(), t = totals(), sel = new Set(state.picks);
   if (!f.darmo) return toast("Choose the DARMO first");
   if (!f.claimant.trim()) toast("Claimant/Position is empty on the form");
-  printForm({ src: f.src, kind: f.kind, darmo: f.darmo, srcName: src().name, activity: src().activity, cost: costText(), target: t.target, claimed: t.claimed, claim: t.claim,
-    cdate: f.cdate, claimant: f.claimant.trim(), amount: f.byHa ? 0 : numIn(f.amount), lhs: candidates().filter(x => sel.has(x.r)).sort((a, b) => b.area - a.area) });
+  const dLabel = isAllDarmos() ? "MIXED" : f.darmo;
+  const lhs = candidates().filter(x => sel.has(x.r)).map(x => Object.assign({}, x, { area: pickAreaFor(x) })).sort((a, b) => b.area - a.area);
+  printForm({ src: f.src, kind: f.kind, darmo: dLabel, srcName: src().name, activity: src().activity, cost: costText(), target: t.target, claimed: t.claimed, claim: t.claim,
+    cdate: f.cdate, claimant: f.claimant.trim(), amount: f.byHa ? 0 : numIn(f.amount), lhs });
 }
 function reprint(id) {
   const c = (data() || { claims: [] }).claims.find(x => x.claim_id === id); if (!c) return;
@@ -653,7 +805,10 @@ function reprint(id) {
 let toastT = 0;
 function toast(m) { const t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 4000); }
 function setForm(k, v) { F()[k] = v; save(); }
-function changed(resetPicks) { if (resetPicks) state.picks = []; save(); renderForm(); renderSummary(); renderList(); renderHist(); }
+function changed(resetPicks) {
+  if (resetPicks) { state.picks = []; state.pickAreas = {}; }
+  save(); renderForm(); renderSummary(); renderList(); renderGroups(); renderHist();
+}
 function visibleCandidates(all) {
   if (window.__awTableTools && window.__awTableTools.scan) window.__awTableTools.scan();
   const rows = $("lhTbl").querySelectorAll("tbody tr[data-r]");
@@ -663,16 +818,35 @@ function visibleCandidates(all) {
   return all.filter(x => shown.has(x.r));
 }
 function find() {
-  const req = requestedHa();
-  if (!F().darmo) return toast("Choose the DARMO first");
+  const req = requestedHa(), f = F();
+  if (!f.darmo) return toast("Choose the DARMO first");
   if (!(req > 0)) return toast("Type the claim amount first");
   const t0 = performance.now();
   const all = candidates(), pool = visibleCandidates(all);
-  state.picks = bestSubset(pool, req, F().mode);
+  // Use each LH's remaining unclaimed area so partially claimed LHs can be reused without wasting parameter.
+  const effPool = pool.map(x => ({ r: x.r, area: remArea(x, f.kind) }));
+  state.pickAreas = {};
+  if (f.allowPartial) {
+    const picks = bestSubset(effPool, req, "under");
+    const sum = r4(picks.reduce((s, r) => s + (effPool.find(x => x.r === r) || { area: 0 }).area, 0));
+    const gap = r4(req - sum);
+    if (gap > 0.0001) {
+      const pickedSet = new Set(picks);
+      const rest = effPool.filter(x => !pickedSet.has(x.r) && x.area >= gap - 0.00005).sort((a, b) => a.area - b.area);
+      const donor = rest[0] || effPool.filter(x => !pickedSet.has(x.r)).sort((a, b) => b.area - a.area)[0];
+      if (donor) {
+        picks.push(donor.r);
+        if (donor.area > gap + 0.00005) state.pickAreas[donor.r] = gap;
+      }
+    }
+    state.picks = picks;
+  } else {
+    state.picks = bestSubset(effPool, req, f.mode);
+  }
   save(); changed(false);
   if (!state.picks.length) {
     if (!pool.length && all.length) toast("No shown LH matches the table filters");
-    else toast(F().mode === "under" ? "No LH fits under the claim; try Closest to the claim" : "No unclaimed LH to pick");
+    else toast(f.mode === "under" ? "No LH fits under the claim; try Closest to the claim or allow partial LH" : "No unclaimed LH to pick");
   } else if (performance.now() - t0 > 1500) toast("Picked in " + ((performance.now() - t0) / 1000).toFixed(1) + " s");
 }
 function logClaim() {
@@ -681,12 +855,25 @@ function logClaim() {
   if (!lhs.length) return toast("Pick the LHs first");
   if (!f.claimant.trim()) return toast("Type the Claimant/Position first");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f.cdate)) return toast("Set the claim date first");
-  const total = r4(lhs.reduce((s, x) => s + x.area, 0));
-  if (!confirm(`Log this claim in ${src().name}?\n\n${f.darmo} · ${f.kind} · ${lhs.length} LHs · ${ha(total)} ha\n${f.claimant}\n\nThis ticks "${f.kind === "TSS" ? "TSS CLAIMED" : "DARMO CLAIMED"}" and writes each LH's area in the tracker. A logged claim can be voided later.`)) return;
+  const allD = isAllDarmos();
+  const payloadLhs = lhs.map(x => {
+    const ca = pickAreaFor(x), rem = remArea(x, f.kind);
+    return { r: x.r, title: x.title, area: x.area, claim_area: ca < rem - 0.00005 ? ca : rem };
+  });
+  const total = r4(payloadLhs.reduce((s, x) => s + x.claim_area, 0));
+  const partials = payloadLhs.filter((w, i) => w.claim_area < remArea(lhs[i], f.kind) - 0.00005).length;
+  const grpLine = f.groupId ? `\nGroup: ${f.groupId === "NEW" ? "New Claim Group" : f.groupId}${numIn(f.groupAmount) ? " · Target " + peso(numIn(f.groupAmount)) : ""}` : "";
+  const pLine = partials ? `\n(${partials} partial LH${partials === 1 ? "" : "s"} — checkbox stays unchecked until 100% claimed)` : "";
+  if (!confirm(`Log this claim in ${src().name}?\n\n${allD ? "All DARMOs (mixed)" : f.darmo} · ${f.kind} · ${lhs.length} LHs · ${ha(total)} ha\n${f.claimant}${grpLine}${pLine}\n\nThis writes each LH's claimed area in the tracker (ticks the box only when 100% claimed). A logged claim can be voided later.`)) return;
   state.seq++;
-  state.outbox.push({ change: { type: "claim", tmp: state.cfg.device + "-" + Date.now() + "-" + state.seq, src: f.src, kind: f.kind, darmo: f.darmo, claim_date: f.cdate,
-    claimant: f.claimant.trim(), amount: f.byHa ? "" : numIn(f.amount), requested_ha: r4(requestedHa()), cost_text: costText(), lhs: lhs.map(x => ({ r: x.r, title: x.title, area: x.area })) } });
-  state.picks = []; save(); changed(false);
+  state.outbox.push({ change: {
+    type: "claim", tmp: state.cfg.device + "-" + Date.now() + "-" + state.seq, src: f.src, kind: f.kind,
+    darmo: allD ? "MIXED" : f.darmo, allow_mixed_darmo: allD, claim_date: f.cdate,
+    claimant: f.claimant.trim(), amount: f.byHa ? "" : numIn(f.amount), requested_ha: r4(requestedHa()), cost_text: costText(),
+    group_id: f.groupId || "", group_amount: f.groupId ? (numIn(f.groupAmount) || "") : "", group_note: f.groupId ? (f.groupNote || "").trim() : "",
+    lhs: payloadLhs
+  } });
+  state.picks = []; state.pickAreas = {}; save(); changed(false);
   toast(online ? "Logging the claim…" : "Kept on this device; it is logged when the connection is back");
   sync(true);
 }
@@ -708,24 +895,65 @@ document.addEventListener("click", e => {
     state.cfg.url = url; state.cfg.key = $("cKey").value.trim().toUpperCase(); lastError = ""; locked = false; save(); awSignin(state.cfg.url, state.cfg.key); sync(false); return;
   }
   if (t.id === "dismiss") { state.problems = []; save(); render(); return; }
+  if (t.id === "useGroupRem") {
+    const g = groupMap().get(F().groupId), gAmt = numIn($("groupAmount").value) || (g ? g.targetAmount : 0);
+    const rem = Math.max(0, gAmt - (g ? g.claimedPeso : 0));
+    if (rem > 0) { setForm("byHa", false); setForm("amount", (Math.round(rem * 100) / 100).toFixed(2)); changed(false); }
+    return;
+  }
   const kb = t.closest("#kind button"); if (kb) { setForm("kind", kb.dataset.k); changed(true); return; }
   const mb = t.closest("#mode button"); if (mb) { setForm("mode", mb.dataset.m); changed(false); return; }
+  if (t.closest("input.pclaim")) return;
   const tr = t.closest("#lhTbl tr.pick");
   if (tr) {
     const r = +tr.dataset.r, i = state.picks.indexOf(r);
-    if (i >= 0) state.picks.splice(i, 1); else state.picks.push(r);
+    if (i >= 0) { state.picks.splice(i, 1); delete state.pickAreas[r]; } else state.picks.push(r);
     changed(false); return;
   }
+  const cg = t.closest("[data-cont-group]");
+  if (cg) {
+    const g = groupMap().get(cg.dataset.contGroup);
+    if (g) {
+      setForm("groupId", g.id); setForm("groupAmount", g.targetAmount ? String(g.targetAmount) : ""); setForm("groupNote", g.note || "");
+      const rem = Math.max(0, g.targetAmount - g.claimedPeso);
+      if (rem > 0) { setForm("byHa", false); setForm("amount", (Math.round(rem * 100) / 100).toFixed(2)); }
+      changed(false); window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    return;
+  }
+  const gr = t.closest("tr[data-group]"); if (gr) { openGroup = openGroup === gr.dataset.group ? "" : gr.dataset.group; renderGroups(); return; }
   const rp = t.closest("[data-reprint]"); if (rp) return reprint(rp.dataset.reprint);
   const vd = t.closest("[data-void]"); if (vd) return voidClaim(vd.dataset.void);
   const rd = t.closest("[data-redo]"); if (rd) return redoVoid(rd.dataset.redo);
   const cr = t.closest("tr[data-claim]"); if (cr) { openClaim = openClaim === cr.dataset.claim ? "" : cr.dataset.claim; renderHist(); return; }
+});
+document.addEventListener("change", e => {
+  const inp = e.target.closest && e.target.closest("input.pclaim");
+  if (!inp) return;
+  const r = +inp.dataset.pa, row = candidates().find(x => x.r === r);
+  if (!row) return;
+  const rem = remArea(row, F().kind), v = r4(inp.value);
+  if (!(v > 0) || v > rem + 0.00005) { delete state.pickAreas[r]; toast("Enter a value between 0.0001 and " + ha(rem) + " ha"); }
+  else if (v >= rem - 0.00005) delete state.pickAreas[r];
+  else state.pickAreas[r] = v;
+  changed(false);
 });
 $("src").addEventListener("change", e => { setForm("src", e.target.value); setForm("darmo", ""); changed(true); sync(true); });
 $("darmo").addEventListener("change", e => { setForm("darmo", e.target.value); changed(true); });
 $("amount").addEventListener("input", e => { setForm("amount", e.target.value); renderForm(); renderList(); });
 $("amount").addEventListener("keydown", e => { if (e.key === "Enter") find(); });
 $("byHa").addEventListener("change", e => { setForm("byHa", e.target.checked); renderForm(); renderList(); });
+$("allowPartial").addEventListener("change", e => { setForm("allowPartial", e.target.checked); });
+$("groupSel").addEventListener("change", e => {
+  const val = e.target.value; setForm("groupId", val);
+  if (val && val !== "NEW") {
+    const g = groupMap().get(val);
+    if (g) { setForm("groupAmount", g.targetAmount ? String(g.targetAmount) : ""); setForm("groupNote", g.note || ""); }
+  } else { setForm("groupAmount", ""); setForm("groupNote", ""); }
+  renderForm();
+});
+$("groupAmount").addEventListener("input", e => { setForm("groupAmount", e.target.value); renderForm(); });
+$("groupNote").addEventListener("input", e => { setForm("groupNote", e.target.value); });
 $("cdate").addEventListener("change", e => setForm("cdate", e.target.value));
 $("claimant").addEventListener("input", e => setForm("claimant", e.target.value));
 ["prepN", "prepP", "apprN", "apprP"].forEach(k => $(k).addEventListener("input", e => { state.sign[k] = e.target.value; save(); }));
@@ -733,7 +961,7 @@ $("showTaken").addEventListener("change", renderList);
 $("findBtn").addEventListener("click", find);
 $("printBtn").addEventListener("click", printCurrent);
 $("logBtn").addEventListener("click", logClaim);
-$("clearBtn").addEventListener("click", () => { state.picks = []; changed(false); });
+$("clearBtn").addEventListener("click", () => { state.picks = []; state.pickAreas = {}; changed(false); });
 $("syncBtn").addEventListener("click", () => sync(false));
 window.addEventListener("message", e => { if (e.data && e.data.type === "aw-theme") { if (e.data.theme) document.documentElement.dataset.theme = e.data.theme; else delete document.documentElement.dataset.theme; } });
 window.addEventListener("online", () => { online = true; sync(true); });
