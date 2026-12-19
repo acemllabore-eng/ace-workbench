@@ -454,6 +454,14 @@ function keepPicksValid() {
   state.picks = state.picks.filter(r => ok.has(r));
   Object.keys(state.pickAreas).forEach(k => { if (!ok.has(+k) || !state.picks.includes(+k)) delete state.pickAreas[k]; });
 }
+function shortStandaloneClaims() {
+  const all = (state.allClaims && state.allClaims.length) ? state.allClaims : Object.values(state.data).flatMap(x => x.claims || []);
+  return all.filter(c => c.status !== "Voided" && !c.group_id).map(c => {
+    const f = claimFigures(c);
+    const shortPeso = f.amount ? f.amount - f.lhValue : 0;
+    return { c, f, shortPeso };
+  }).filter(x => x.shortPeso > 1).sort((a, b) => b.shortPeso - a.shortPeso);
+}
 function groupMap() {
   const map = new Map();
   const list = (state.allClaims && state.allClaims.length) ? state.allClaims : Object.values(state.data).flatMap(x => x.claims || []);
@@ -577,30 +585,41 @@ function renderForm() {
   if (!f.cdate) f.cdate = today();
   if (act !== $("cdate")) $("cdate").value = f.cdate;
   if (act !== $("claimant")) $("claimant").value = f.claimant;
-  // Claim Group dropdown and balance preview
+  // Claim Group dropdown and balance preview (supports existing groups + combining a standalone short claim)
   const gmap = groupMap();
   const gList = [...gmap.values()].sort((a, b) => b.id.localeCompare(a.id));
+  const shorts = shortStandaloneClaims();
+  const linkOpt = shorts.length ? `<optgroup label="Combine a standalone short claim">` + shorts.map(s => {
+    const val = "LINK:" + s.c.claim_id;
+    return `<option value="${esc(val)}"${f.groupId === val ? " selected" : ""}>${esc(s.c.darmo)} · ${esc(s.c.claimant.slice(0, 24))} · ${peso(s.shortPeso)} left (${esc(srcName(s.c.source))})</option>`;
+  }).join("") + `</optgroup>` : "";
   $("groupSel").innerHTML = `<option value="">Standalone claim (no group)</option>` +
     `<option value="NEW"${f.groupId === "NEW" ? " selected" : ""}>+ New Claim Group (combine survey kinds / DARMOs)</option>` +
-    gList.map(g => {
+    linkOpt +
+    (gList.length ? `<optgroup label="Continue an existing group">` + gList.map(g => {
       const left = g.targetAmount - g.claimedPeso;
       const lbl = g.targetAmount ? (Math.abs(left) < 1 ? "fully claimed" : left > 0 ? peso(left) + " left" : peso(-left) + " over") : g.claims.length + " claim(s)";
       return `<option value="${esc(g.id)}"${f.groupId === g.id ? " selected" : ""}>${esc(g.id)}${g.note ? " · " + esc(g.note.slice(0, 20)) : ""} (${lbl})</option>`;
-    }).join("");
+    }).join("") + `</optgroup>` : "");
   const inGroup = !!f.groupId;
   $("groupFields").hidden = !inGroup;
   if (inGroup) {
-    const existing = f.groupId !== "NEW" ? gmap.get(f.groupId) : null;
-    if (act !== $("groupAmount")) $("groupAmount").value = f.groupAmount || (existing && existing.targetAmount ? String(existing.targetAmount) : "");
-    if (act !== $("groupNote")) $("groupNote").value = f.groupNote || (existing ? existing.note : "");
-    const gAmt = numIn($("groupAmount").value) || (existing ? existing.targetAmount : 0);
-    const prevClaimed = existing ? existing.claimedPeso : 0;
+    const isLink = f.groupId.startsWith("LINK:");
+    const linkItem = isLink ? shorts.find(s => "LINK:" + s.c.claim_id === f.groupId) : null;
+    const existing = (!isLink && f.groupId !== "NEW") ? gmap.get(f.groupId) : null;
+    const defaultAmt = linkItem ? String(linkItem.f.amount) : (existing && existing.targetAmount ? String(existing.targetAmount) : "");
+    const defaultNote = linkItem ? `Combined ${linkItem.c.darmo} · ${linkItem.c.claimant}` : (existing ? existing.note : "");
+    if (act !== $("groupAmount")) $("groupAmount").value = f.groupAmount || defaultAmt;
+    if (act !== $("groupNote")) $("groupNote").value = f.groupNote || defaultNote;
+    const gAmt = numIn($("groupAmount").value) || (linkItem ? linkItem.f.amount : (existing ? existing.targetAmount : 0));
+    const prevClaimed = linkItem ? linkItem.f.lhValue : (existing ? existing.claimedPeso : 0);
     const thisLegPeso = totals().claim * RATES[f.kind];
     const remPeso = gAmt ? gAmt - prevClaimed - thisLegPeso : 0;
     const remBefore = gAmt ? Math.max(0, gAmt - prevClaimed) : 0;
     const tone = !gAmt ? "" : Math.abs(remPeso) < 1 ? "ok" : remPeso > 0 ? "warn" : "bad";
     const statusTxt = !gAmt ? "Enter total group claim amount" : Math.abs(remPeso) < 1 ? "Fully claimed after this leg" : remPeso > 0 ? peso(remPeso) + " still remaining" : peso(-remPeso) + " over target";
-    $("groupBal").innerHTML = `<div class="row"><span>Target: <b>${gAmt ? peso(gAmt) : "—"}</b></span><span>Claimed so far: <b>${peso(prevClaimed)}</b></span></div>` +
+    $("groupBal").innerHTML = (linkItem ? `<div class="row"><span class="pill info">Combining with ${esc(srcName(linkItem.c.source))} · ${esc(linkItem.c.darmo)}</span></div>` : "") +
+      `<div class="row"><span>Target: <b>${gAmt ? peso(gAmt) : "—"}</b></span><span>Claimed so far: <b>${peso(prevClaimed)}</b></span></div>` +
       `<div class="row"><span>This leg: <b>${peso(thisLegPeso)}</b></span><span class="pill ${tone}">${esc(statusTxt)}</span></div>` +
       (remBefore > 0 ? `<div class="row"><span class="muted">Remaining before this leg: <b>${peso(remBefore)}</b> (${ha(remBefore / RATES[f.kind])} ha)</span><button type="button" class="btn sm" id="useGroupRem">Use left</button></div>` : "");
   }
@@ -935,7 +954,7 @@ function renderHist() {
       </tbody></table></div></td></tr>` : "";
     return `<tr class="pick${voided ? " taken" : ""}${open ? " sel" : ""}" data-claim="${esc(c.claim_id)}" title="Show the LHs of this claim"><td class="num">${esc(c.claim_id)}${c.group_id ? ` <span class="pill info">${esc(c.group_id)}</span>` : ""}${voided ? ` <span class="pill bad">voided</span>` : ""}${left.length ? ` <span class="pill warn" title="${esc(left.join(", "))}">${left.length} LH${left.length === 1 ? "" : "s"} still claimed</span>` : ""}</td><td>${esc(c.claim_date)}</td><td class="hs">${esc(c.darmo)}</td><td>${esc(c.type)}</td><td class="hs">${esc(c.claimant)}</td>
       <td class="r num">${f.amount ? peso(f.amount).slice(1) : "—"}</td><td class="r hs num">${f.amount ? ha(f.askHa) : "—"}</td><td class="r num">${ha(f.lhHa)}</td><td>${diffPill(f)}</td><td class="r hs num">${esc(c.lh_count)}</td>
-      <td style="text-align:right;white-space:nowrap"><button class="btn sm" data-reprint="${esc(c.claim_id)}">Print</button>${boss() && !voided ? ` <button class="btn sm ghost" data-void="${esc(c.claim_id)}">Void</button>` : ""}${boss() && left.length ? ` <button class="btn sm ghost" data-redo="${esc(c.claim_id)}">Clear LHs</button>` : ""}</td></tr>${detail}`;
+      <td style="text-align:right;white-space:nowrap">${boss() && !voided && !c.group_id && f.amount && f.lhValue < f.amount - 1 ? `<button class="btn sm" data-combine="${esc(c.claim_id)}" title="Combine this short standalone claim with a new claim">Combine</button> ` : ""}<button class="btn sm" data-reprint="${esc(c.claim_id)}">Print</button>${boss() && !voided ? ` <button class="btn sm ghost" data-void="${esc(c.claim_id)}">Void</button>` : ""}${boss() && left.length ? ` <button class="btn sm ghost" data-redo="${esc(c.claim_id)}">Clear LHs</button>` : ""}</td></tr>${detail}`;
   }).join("");
   const foot = live.length ? `<tfoot><tr class="sum"><td colspan="5">Total, ${live.length} claim${live.length === 1 ? "" : "s"} not voided</td><td class="r num">${peso(tot.amount).slice(1)}</td><td class="r hs num">${ha(tot.askHa)}</td><td class="r num">${ha(tot.lhHa)}</td><td>${diffPill(tot.amount ? tot : { amount: 0 })}</td><td class="hs"></td><td></td></tr></tfoot>` : "";
   $("hist").innerHTML = `<div class="tblwrap" style="max-height:420px"><table class="tbl">${head}<tbody>${wait}${rows}</tbody>${foot}</table></div>`;
@@ -1082,7 +1101,10 @@ function logClaim() {
   });
   const total = r4(payloadLhs.reduce((s, x) => s + x.claim_area, 0));
   const partials = payloadLhs.filter((w, i) => w.claim_area < remArea(lhs[i], f.kind) - 0.00005).length;
-  const grpLine = f.groupId ? `\nGroup: ${f.groupId === "NEW" ? "New Claim Group" : f.groupId}${numIn(f.groupAmount) ? " · Target " + peso(numIn(f.groupAmount)) : ""}` : "";
+  const isLink = f.groupId && f.groupId.startsWith("LINK:");
+  const linkClaimId = isLink ? f.groupId.slice(5) : "";
+  const sendGroupId = isLink ? "NEW" : (f.groupId || "");
+  const grpLine = isLink ? `\nCombining with standalone claim: ${linkClaimId} (auto-grouped)` : (f.groupId ? `\nGroup: ${f.groupId === "NEW" ? "New Claim Group" : f.groupId}${numIn(f.groupAmount) ? " · Target " + peso(numIn(f.groupAmount)) : ""}` : "");
   const pLine = partials ? `\n(${partials} partial LH${partials === 1 ? "" : "s"} — checkbox stays unchecked until 100% claimed)` : "";
   if (!confirm(`Log this claim in ${src().name}?\n\n${allD ? "All DARMOs (mixed)" : f.darmo} · ${f.kind} · ${lhs.length} LHs · ${ha(total)} ha\n${f.claimant}${grpLine}${pLine}\n\nThis writes each LH's claimed area in the tracker (ticks the box only when 100% claimed). A logged claim can be voided later.`)) return;
   state.seq++;
@@ -1090,10 +1112,13 @@ function logClaim() {
     type: "claim", tmp: state.cfg.device + "-" + Date.now() + "-" + state.seq, src: f.src, kind: f.kind,
     darmo: allD ? "MIXED" : f.darmo, allow_mixed_darmo: allD, claim_date: f.cdate,
     claimant: f.claimant.trim(), amount: f.byHa ? "" : numIn(f.amount), requested_ha: r4(requestedHa()), cost_text: costText(),
-    group_id: f.groupId || "", group_amount: f.groupId ? (numIn(f.groupAmount) || "") : "", group_note: f.groupId ? (f.groupNote || "").trim() : "",
+    group_id: sendGroupId, link_claim_id: linkClaimId,
+    group_amount: f.groupId ? (numIn(f.groupAmount) || "") : "", group_note: f.groupId ? (f.groupNote || "").trim() : "",
     lhs: payloadLhs
   } });
-  state.picks = []; state.pickAreas = {}; save(); changed(false);
+  state.picks = []; state.pickAreas = {};
+  if (isLink) { setForm("groupId", ""); setForm("groupAmount", ""); setForm("groupNote", ""); }
+  save(); changed(false);
   toast(online ? "Logging the claim…" : "Kept on this device; it is logged when the connection is back");
   sync(true);
 }
@@ -1116,7 +1141,15 @@ document.addEventListener("click", e => {
   }
   if (t.id === "dismiss") { state.problems = []; save(); render(); return; }
   if (t.id === "useGroupRem") {
-    const g = groupMap().get(F().groupId), gAmt = numIn($("groupAmount").value) || (g ? g.targetAmount : 0);
+    const fId = F().groupId || "";
+    if (fId.startsWith("LINK:")) {
+      const s = shortStandaloneClaims().find(x => "LINK:" + x.c.claim_id === fId);
+      const gAmt = numIn($("groupAmount").value) || (s ? s.f.amount : 0);
+      const rem = Math.max(0, gAmt - (s ? s.f.lhValue : 0));
+      if (rem > 0) { setForm("byHa", false); setForm("amount", (Math.round(rem * 100) / 100).toFixed(2)); changed(false); }
+      return;
+    }
+    const g = groupMap().get(fId), gAmt = numIn($("groupAmount").value) || (g ? g.targetAmount : 0);
     const rem = Math.max(0, gAmt - (g ? g.claimedPeso : 0));
     if (rem > 0) { setForm("byHa", false); setForm("amount", (Math.round(rem * 100) / 100).toFixed(2)); changed(false); }
     return;
@@ -1129,6 +1162,23 @@ document.addEventListener("click", e => {
     const r = +tr.dataset.r, i = state.picks.indexOf(r);
     if (i >= 0) { state.picks.splice(i, 1); delete state.pickAreas[r]; } else state.picks.push(r);
     changed(false); return;
+  }
+  const cm = t.closest("[data-combine]");
+  if (cm) {
+    const s = shortStandaloneClaims().find(x => x.c.claim_id === cm.dataset.combine);
+    if (s) {
+      setForm("groupId", "LINK:" + s.c.claim_id);
+      setForm("groupAmount", String(Math.round(s.f.amount * 100) / 100));
+      setForm("groupNote", `Combined ${s.c.darmo} · ${s.c.claimant}`);
+      setForm("kind", s.c.type);
+      setForm("claimant", s.c.claimant);
+      setForm("byHa", false);
+      setForm("amount", (Math.round(s.shortPeso * 100) / 100).toFixed(2));
+      setForm("allowPartial", true);
+      changed(false); window.scrollTo({ top: 0, behavior: "smooth" });
+      toast("Ready to combine — pick the remaining LH(s) and log");
+    }
+    return;
   }
   const cg = t.closest("[data-cont-group]");
   if (cg) {
@@ -1184,11 +1234,22 @@ $("byHa").addEventListener("change", e => { setForm("byHa", e.target.checked); r
 $("allowPartial").addEventListener("change", e => { setForm("allowPartial", e.target.checked); });
 $("groupSel").addEventListener("change", e => {
   const val = e.target.value; setForm("groupId", val);
-  if (val && val !== "NEW") {
+  if (val && val.startsWith("LINK:")) {
+    const s = shortStandaloneClaims().find(x => "LINK:" + x.c.claim_id === val);
+    if (s) {
+      setForm("groupAmount", String(Math.round(s.f.amount * 100) / 100));
+      setForm("groupNote", `Combined ${s.c.darmo} · ${s.c.claimant}`);
+      setForm("kind", s.c.type);
+      setForm("claimant", s.c.claimant);
+      setForm("byHa", false);
+      setForm("amount", (Math.round(s.shortPeso * 100) / 100).toFixed(2));
+      setForm("allowPartial", true);
+    }
+  } else if (val && val !== "NEW") {
     const g = groupMap().get(val);
     if (g) { setForm("groupAmount", g.targetAmount ? String(g.targetAmount) : ""); setForm("groupNote", g.note || ""); }
   } else { setForm("groupAmount", ""); setForm("groupNote", ""); }
-  renderForm();
+  renderForm(); renderList();
 });
 $("groupAmount").addEventListener("input", e => { setForm("groupAmount", e.target.value); renderForm(); });
 $("groupNote").addEventListener("input", e => { setForm("groupNote", e.target.value); });
