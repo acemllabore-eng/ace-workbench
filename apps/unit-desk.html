@@ -171,21 +171,21 @@ label.f input:read-only{background:var(--hover)}
     <h1>Unit Desk</h1>
     <div class="sync"><span class="dot" id="sDot"></span><span id="sText">Not connected</span>
       <a class="btn sm" href="staff-guide.html" target="_blank" rel="noopener" style="text-decoration:none">Staff Guide</a>
-      <button class="btn sm" id="syncBtn">Sync now</button></div>
+      <button type="button" class="btn sm" id="syncBtn">Sync now</button></div>
   </div>
   <nav class="tabs" role="tablist" id="tabs">
-    <button class="tab" role="tab" data-v="mine">My work</button>
-    <button class="tab" role="tab" data-v="log">Incoming / Outgoing</button>
-    <button class="tab" role="tab" data-v="custody">SR custody</button>
-    <button class="tab" role="tab" data-v="team">Team</button>
-    <button class="tab" role="tab" data-v="settings">Settings</button>
+    <button type="button" class="tab" role="tab" data-v="mine">My work</button>
+    <button type="button" class="tab" role="tab" data-v="log">Incoming / Outgoing</button>
+    <button type="button" class="tab" role="tab" data-v="custody">SR custody</button>
+    <button type="button" class="tab" role="tab" data-v="team">Team</button>
+    <button type="button" class="tab" role="tab" data-v="settings">Settings</button>
   </nav>
 </header>
 <main id="main"></main>
 
 <div class="scrim" id="scrim" hidden></div>
 <aside class="drawer" id="drawer" hidden aria-labelledby="dTitle" role="dialog">
-  <div class="dhead"><h2 id="dTitle">New entry</h2><span id="dBadge"></span><span style="flex:1"></span><button class="btn ghost sm" id="dClose">Close</button></div>
+  <div class="dhead"><h2 id="dTitle">New entry</h2><span id="dBadge"></span><span style="flex:1"></span><button type="button" class="btn ghost sm" id="dClose">Close</button></div>
   <form class="dbody" id="form" novalidate>
     <fieldset><legend>Source</legend><div class="fgrid">
       <label class="f req"><span>Direction</span><select name="direction"></select></label>
@@ -216,11 +216,11 @@ label.f input:read-only{background:var(--hover)}
   </form>
   <div class="dfoot">
     <div class="ferr" id="fErr" role="alert"></div>
-    <button class="btn primary" id="fSave">Save</button>
-    <button class="btn" id="fCancel">Cancel</button>
+    <button type="button" class="btn primary" id="fSave">Save</button>
+    <button type="button" class="btn" id="fCancel">Cancel</button>
     <span style="flex:1"></span>
-    <button class="btn" id="fReply" hidden>Log a reply</button>
-    <button class="btn" id="fHist" hidden>History</button>
+    <button type="button" class="btn" id="fReply" hidden>Log a reply</button>
+    <button type="button" class="btn" id="fHist" hidden>History</button>
   </div>
 </aside>
 <datalist id="idList"></datalist>
@@ -389,7 +389,7 @@ function custodyHtml() {
   if (!state.cfg.key) return `<div class="empty"><b>Connect first</b>Sign in with <b>Sign in</b> in the top bar of the Survey Unit panel; the SRs each verifier holds then show here.</div>`;
   const head = `<div class="toolbar"><input type="search" id="cQ" aria-label="Search Seq No., title, LO, lot, DARMO" placeholder="Search Seq No., title, LO, lot, DARMO, remarks" value="${esc(cf.q)}">
       <select id="cWho" aria-label="Verifier"><option value="">Every verifier</option><option value="-"${cf.who === "-" ? " selected" : ""}>Unassigned</option>${[...new Set((state.custody ? state.custody.rows : []).map(r => r.verifier).filter(Boolean))].sort().map(n => `<option${cf.who === n ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>
-      <span class="grow"></span><button class="btn" id="cRefresh"${srBusy ? " disabled" : ""}>${srBusy ? "Reading…" : "Read SR Desk again"}</button></div>`;
+      <span class="grow"></span><button type="button" class="btn" id="cRefresh"${srBusy ? " disabled" : ""}>${srBusy ? "Reading…" : "Read SR Desk again"}</button></div>`;
   if (!state.custody) return head + custodyNote() + (srBusy || srError ? "" : `<div class="empty"><b>Not read yet</b>Press Read SR Desk again.</div>`);
   const q = cf.q.trim().toLowerCase();
   const rows = state.custody.rows.filter(r => (!cf.who || (cf.who === "-" ? !r.verifier : r.verifier === cf.who)) &&
@@ -544,9 +544,9 @@ function problemsHtml() {
   if (!state.problems.length) return "";
   return `<div class="banner bad" role="alert"><div style="flex:1"><b>${state.problems.length} ${state.problems.length === 1 ? "change was" : "changes were"} not saved to the Sheet</b>
     ${state.problems.map((p, i) => `<div class="prob"><div style="flex:1;min-width:220px"><span class="mono">${esc(p.what)}</span><br><span class="muted">${esc(p.kind === "conflict" ? (p.detail || "Someone else changed it first; the Sheet's copy is showing now.") : p.error)}</span></div>
-      ${p.kind === "conflict" ? `<button class="btn sm" data-act="mine" data-i="${i}">Use my version</button>` : ""}
-      ${p.mine && p.kind !== "conflict" ? `<button class="btn sm" data-act="fix" data-i="${i}">Fix and save</button>` : ""}
-      <button class="btn sm ghost" data-act="dismiss" data-i="${i}">Dismiss</button></div>`).join("")}</div></div>`;
+      ${p.kind === "conflict" ? `<button type="button" class="btn sm" data-act="mine" data-i="${i}">Use my version</button>` : ""}
+      ${p.mine && p.kind !== "conflict" ? `<button type="button" class="btn sm" data-act="fix" data-i="${i}">Fix and save</button>` : ""}
+      <button type="button" class="btn sm ghost" data-act="dismiss" data-i="${i}">Dismiss</button></div>`).join("")}</div></div>`;
 }
 
 function cardHtml(it) {
@@ -556,14 +556,14 @@ function cardHtml(it) {
     <div class="body"><div class="subj">${esc(it.subject)}</div>
       <div class="meta"><span class="mono">${esc(label(it))}</span> · ${it.direction === "Incoming" ? "from " : "to "}${esc(it.party || "—")} · ${esc(it.channel)}${pending(k) ? ' · <span class="pill pending">Not sent yet</span>' : ""}</div></div>
     <div class="side"><span class="pill ${esc(it.priority)}">${esc(it.priority)}</span><div class="due ${d.cls}">${esc(d.text)}</div></div>
-    <div class="acts">${it.status === "New" ? `<button class="btn sm" data-set="In progress" data-k="${esc(k)}">Start</button>` : `<span class="pill ${statusCls(it.status)}">${esc(it.status)}</span>`}
-      ${isOpen(it) ? `<button class="btn sm" data-set="Done" data-k="${esc(k)}">Mark done</button>` : ""}
-      ${it.status !== "Waiting" && isOpen(it) ? `<button class="btn sm ghost" data-set="Waiting" data-k="${esc(k)}">Waiting on others</button>` : ""}</div>
+    <div class="acts">${it.status === "New" ? `<button type="button" class="btn sm" data-set="In progress" data-k="${esc(k)}">Start</button>` : `<span class="pill ${statusCls(it.status)}">${esc(it.status)}</span>`}
+      ${isOpen(it) ? `<button type="button" class="btn sm" data-set="Done" data-k="${esc(k)}">Mark done</button>` : ""}
+      ${it.status !== "Waiting" && isOpen(it) ? `<button type="button" class="btn sm ghost" data-set="Waiting" data-k="${esc(k)}">Waiting on others</button>` : ""}</div>
   </article>`;
 }
 
 function mineHtml() {
-  if (!state.me) return `<div class="empty"><b>Connect first</b>${window.UD_HOSTED ? `Open Settings and enter your key; your assigned work then shows here.<br><br><button class="btn primary" data-go="settings">Open Settings</button>` : "Sign in with <b>Sign in</b> in the top bar of the Survey Unit panel; your assigned work then shows here."}</div>`;
+  if (!state.me) return `<div class="empty"><b>Connect first</b>${window.UD_HOSTED ? `Open Settings and enter your key; your assigned work then shows here.<br><br><button type="button" class="btn primary" data-go="settings">Open Settings</button>` : "Sign in with <b>Sign in</b> in the top bar of the Survey Unit panel; your assigned work then shows here."}</div>`;
   const mine = items().filter(it => it.assigned_to === state.me.name && isOpen(it)).sort(urgency);
   const act = mine.filter(it => it.status !== "Waiting");
   const buckets = [
@@ -573,7 +573,7 @@ function mineHtml() {
     ["wait", "Waiting on others", mine.filter(it => it.status === "Waiting")]
   ];
   if (boss()) buckets.push(["unassigned", "Not assigned to anyone", items().filter(it => !it.assigned_to && isOpen(it)).sort(urgency)]);
-  const head = `<div class="toolbar"><div class="muted grow">${mine.length ? mine.length + " open " + (mine.length === 1 ? "item" : "items") + " assigned to you, most urgent first" : ""}</div><button class="btn primary" data-new="1">New entry</button></div>`;
+  const head = `<div class="toolbar"><div class="muted grow">${mine.length ? mine.length + " open " + (mine.length === 1 ? "item" : "items") + " assigned to you, most urgent first" : ""}</div><button type="button" class="btn primary" data-new="1">New entry</button></div>`;
   const srs = heldBy(state.me.name).sort(srOrder), srH = srs.filter(r => SR_HELD.includes(r.status)).length;
   const cust = srs.length ? `<section class="bucket cust"><h2>SRs in your custody <span class="c">${srH}</span>${srs.length > srH ? ` <span class="c">· ${srs.length - srH} at DARMO for compliance</span>` : ""}<span class="grow"></span><a href="#" data-go="custody" style="text-transform:none;letter-spacing:0;font-weight:500">Everyone's SRs</a></h2>${srTable(srs, false)}</section>` : "";
   if (!buckets.some(b => b[2].length)) return head + `<div class="empty"><b>Nothing assigned to you is open</b>New work assigned to you shows here, most urgent first.</div>` + cust;
@@ -595,15 +595,15 @@ function logHtml() {
   const L = state.lists, rows = logRows();
   const opt = (v, t, sel) => `<option value="${esc(v)}"${v === sel ? " selected" : ""}>${esc(t)}</option>`;
   return `<div class="toolbar">
-      <div class="seg" role="group" aria-label="Direction">${["All", "Incoming", "Outgoing"].map(d => `<button data-dir="${d}" aria-pressed="${filt.dir === d}">${d}</button>`).join("")}</div>
+      <div class="seg" role="group" aria-label="Direction">${["All", "Incoming", "Outgoing"].map(d => `<button type="button" data-dir="${d}" aria-pressed="${filt.dir === d}">${d}</button>`).join("")}</div>
       <select id="fStatus" aria-label="Status">${opt("Open", "Open", filt.status)}${opt("All", "All statuses", filt.status)}${L.statuses.map(s => opt(s, s, filt.status)).join("")}</select>
       <select id="fChannel" aria-label="Received through">${opt("", "Any channel", filt.channel)}${L.channels.map(s => opt(s, s, filt.channel)).join("")}</select>
       <select id="fWho" aria-label="Assigned to">${opt("", "Anyone", filt.who)}${opt("-", "Not assigned", filt.who)}${state.people.map(p => opt(p.name, p.name, filt.who)).join("")}</select>
       <select id="fWhen" aria-label="Date">${[["", "Any date"], ["today", "Today"], ["week", "This week"], ["month", "This month"], ["last30", "Last 30 days"], ["lastmonth", "Last month"], ["year", "This year"], ["custom", "Date range…"]].map(([v, t]) => opt(v, t, filt.when)).join("")}</select>
       ${filt.when === "custom" ? `<span class="drange"><input type="date" id="fFrom" aria-label="From date" value="${esc(filt.from)}"><span class="muted">to</span><input type="date" id="fTo" aria-label="To date" value="${esc(filt.to)}"></span>` : ""}
       <input type="search" id="fQ" aria-label="Search no., subject, office, ref no." placeholder="Search no., subject, office, ref no." value="${esc(filt.q)}">
-      <button class="btn" id="csv">Export CSV</button>
-      <button class="btn primary" data-new="1">New entry</button>
+      <button type="button" class="btn" id="csv">Export CSV</button>
+      <button type="button" class="btn primary" data-new="1">New entry</button>
     </div>
     <p class="count">${rows.length} ${rows.length === 1 ? "entry" : "entries"}${(() => { const [a, b] = dateRange(); return a || b ? " · dated " + (a && b ? (a === b ? fmtDate(a) : fmtDate(a) + " – " + fmtDate(b)) : a ? "from " + fmtDate(a) : "up to " + fmtDate(b)) + ' · <a href="#" id="fWhenClear">Clear date</a>' : ""; })()}</p>
     ${rows.length ? `<table class="tbl"><thead><tr><th>No.</th><th>Date</th><th>Subject</th><th>From / to</th><th>Through</th><th>Assigned</th><th>Priority</th><th>Due</th><th>Status</th></tr></thead><tbody>
@@ -642,18 +642,18 @@ function settingsHtml() {
   return `<section class="panel"><h2>Sign-in</h2>${window.UD_HOSTED ? `<p>Your own key comes from the Admin. Everything you enter is kept on this device and sent when online.</p>
       <div class="row"><input id="cUrl" type="hidden" value="${esc(state.cfg.url)}">
       <label class="f" style="max-width:220px"><span>Your key</span><input id="cKey" value="${esc(state.cfg.key)}" placeholder="ABCDE-12345" autocomplete="off"></label>
-      <button class="btn primary" id="cSave">Save and connect</button></div>` : `<p>One sign-in for every app: <b>Sign in</b> in the top bar of the Survey Unit panel. Sign out there too. Everything you enter is kept on this device and sent when online.</p>`}
+      <button type="button" class="btn primary" id="cSave">Save and connect</button></div>` : `<p>One sign-in for every app: <b>Sign in</b> in the top bar of the Survey Unit panel. Sign out there too. Everything you enter is kept on this device and sent when online.</p>`}
       <p style="margin:12px 0 0">This device: <span class="mono">${esc(state.cfg.device)}</span>${state.me ? ` · Signed in as <b>${esc(state.me.name)}</b> (${esc(state.me.role)})` : ""}</p></section>
     ${admin ? `<section class="panel"><h2>Members</h2><p>Each member gets their own key. Hand it over in person; it shows here until you hide it.</p>
       <div class="row"><label class="f"><span>Full name</span><input id="mName" maxlength="80" placeholder="e.g. JUAN DELA CRUZ"></label>
       <label class="f" style="max-width:190px"><span>Role</span><select id="mRole"><option value="member">Member</option><option value="head">Head (assigns work)</option><option value="admin">Admin</option></select></label>
-      <button class="btn primary" id="mAdd">Add member</button></div>
-      ${state.newKeys.map((k, i) => `<div><span class="keybox">${esc(k.name)}: ${esc(k.key)}</span> <button class="btn sm ghost" data-hidekey="${i}">Hide</button></div>`).join("")}
+      <button type="button" class="btn primary" id="mAdd">Add member</button></div>
+      ${state.newKeys.map((k, i) => `<div><span class="keybox">${esc(k.name)}: ${esc(k.key)}</span> <button type="button" class="btn sm ghost" data-hidekey="${i}">Hide</button></div>`).join("")}
       <table class="tbl team" style="margin-top:16px"><thead><tr><th>Member</th><th>Role</th><th></th></tr></thead><tbody>
-      ${state.people.filter(p => p.name !== state.me.name).map(p => `<tr><td>${esc(p.name)}</td><td data-l="Role">${esc(p.role)}</td><td style="text-align:right"><button class="btn sm" data-newkey="${esc(p.name)}">New key</button> <button class="btn sm" data-off="${esc(p.name)}">Switch off</button></td></tr>`).join("")}
+      ${state.people.filter(p => p.name !== state.me.name).map(p => `<tr><td>${esc(p.name)}</td><td data-l="Role">${esc(p.role)}</td><td style="text-align:right"><button type="button" class="btn sm" data-newkey="${esc(p.name)}">New key</button> <button type="button" class="btn sm" data-off="${esc(p.name)}">Switch off</button></td></tr>`).join("")}
       </tbody></table></section>` : ""}
     <section class="panel"><h2>On this device</h2><p>${items().length} entries kept here · ${state.outbox.length} waiting to send${state.lastSync ? " · last synced " + esc(fmtTime(state.lastSync)) : ""}.</p>
-      <button class="btn" id="cForget">Remove this device's copy</button></section>`;
+      <button type="button" class="btn" id="cForget">Remove this device's copy</button></section>`;
 }
 
 /* ---------- Drawer ---------- */

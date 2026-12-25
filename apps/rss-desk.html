@@ -249,12 +249,12 @@ input:disabled,select:disabled,textarea:disabled{background:var(--hover);opacity
   <div class="hrow">
     <h1>RSS Verification Desk</h1>
     <div class="sync"><span class="dot" id="sDot"></span><span id="sText">Not connected</span>
-      <button class="btn sm" id="syncBtn">Sync now</button></div>
+      <button type="button" class="btn sm" id="syncBtn">Sync now</button></div>
   </div>
   <nav class="tabs" role="tablist" id="tabs">
-    <button class="tab" role="tab" data-v="reg">Register</button>
-    <button class="tab" role="tab" data-v="dash">Dashboard</button>
-    <button class="tab" role="tab" data-v="settings">Settings</button>
+    <button type="button" class="tab" role="tab" data-v="reg">Register</button>
+    <button type="button" class="tab" role="tab" data-v="dash">Dashboard</button>
+    <button type="button" class="tab" role="tab" data-v="settings">Settings</button>
   </nav>
 </header>
 <main id="main"></main>
@@ -268,18 +268,18 @@ input:disabled,select:disabled,textarea:disabled{background:var(--hover);opacity
 <div class="scrim" id="scrim" hidden></div>
 <aside class="drawer" id="drawer" hidden aria-labelledby="dTitle" role="dialog">
   <div class="dhead"><div style="flex:1;min-width:200px"><h2 id="dTitle">RSS</h2><div class="muted" id="dSub" style="font-size:12.5px"></div></div>
-    <div id="dBadges" style="display:flex;gap:6px;flex-wrap:wrap"></div><button class="btn ghost sm" id="dClose">Close</button></div>
+    <div id="dBadges" style="display:flex;gap:6px;flex-wrap:wrap"></div><button type="button" class="btn ghost sm" id="dClose">Close</button></div>
   <div class="dbody" id="dBody"></div>
   <div class="dfoot">
     <div class="ferr" id="fErr" role="alert"></div>
-    <button class="btn primary" id="fSave">Save</button>
-    <button class="btn danger" id="fReturn">Return for compliance</button>
-    <button class="btn" id="fRound">Compliance received</button>
-    <button class="btn okb" id="fDone">Mark complete</button>
-    <button class="btn" id="fReopen">Reopen</button>
+    <button type="button" class="btn primary" id="fSave">Save</button>
+    <button type="button" class="btn danger" id="fReturn">Return for compliance</button>
+    <button type="button" class="btn" id="fRound">Compliance received</button>
+    <button type="button" class="btn okb" id="fDone">Mark complete</button>
+    <button type="button" class="btn" id="fReopen">Reopen</button>
     <span style="flex:1"></span>
-    <button class="btn" id="fPrint">Print checklist</button>
-    <button class="btn" id="fHist">History</button>
+    <button type="button" class="btn" id="fPrint">Print checklist</button>
+    <button type="button" class="btn" id="fHist">History</button>
   </div>
 </aside>
 <div class="toast" id="toast" hidden role="status"></div>
@@ -554,10 +554,10 @@ function problemsHtml() {
   const boss = state.me && (state.me.role === "admin" || state.me.role === "head"), checks = state.problems.filter(p => p.kind === "recheck").length;
   return `<div class="banner bad" role="alert"><div style="flex:1"><b>${checks === state.problems.length ? `${checks} value${checks === 1 ? "" : "s"} to re-check against the Sheet` : `${state.problems.length} ${state.problems.length === 1 ? "change" : "changes"} need${state.problems.length === 1 ? "s" : ""} attention`}</b>
     ${state.problems.map((p, i) => `<div class="prob"><div style="flex:1;min-width:220px"><span class="mono">${esc(p.what)}</span><br><span class="muted">${esc(p.kind === "conflict" ? p.detail : p.error)}</span></div>
-      ${p.kind === "conflict" && !p.module ? `<button class="btn sm" data-act="mine" data-i="${i}">Use my version</button>` : ""}
-      ${p.kind === "recheck" && boss ? `<button class="btn sm" data-act="overwrite" data-i="${i}" title="Replace ${esc(p.was)} in ${esc(p.label || "MODULE NO.")} with the desk's value">Overwrite the Sheet</button>` : ""}
-      ${p.module ? "" : `<button class="btn sm" data-act="open" data-i="${i}">Open mine</button>`}
-      <button class="btn sm ghost" data-act="drop" data-i="${i}">Dismiss</button></div>`).join("")}</div></div>`;
+      ${p.kind === "conflict" && !p.module ? `<button type="button" class="btn sm" data-act="mine" data-i="${i}">Use my version</button>` : ""}
+      ${p.kind === "recheck" && boss ? `<button type="button" class="btn sm" data-act="overwrite" data-i="${i}" title="Replace ${esc(p.was)} in ${esc(p.label || "MODULE NO.")} with the desk's value">Overwrite the Sheet</button>` : ""}
+      ${p.module ? "" : `<button type="button" class="btn sm" data-act="open" data-i="${i}">Open mine</button>`}
+      <button type="button" class="btn sm ghost" data-act="drop" data-i="${i}">Dismiss</button></div>`).join("")}</div></div>`;
 }
 function sourceHtml() {
   const bits = [];
@@ -662,16 +662,16 @@ function regHtml() {
   const cnt = s => base.filter(r => statusOf(r.id) === s).length;
   return `<div class="chips" role="group" aria-label="Balance">
       ${[["in", "Inside balance", nIn], ["out", "Outside balance", regRows.length - nIn], ["all", "All LHs", regRows.length]].map(([k, l, n]) =>
-        `<button class="chip" data-bal="${k}" aria-pressed="${fBal === k}">${l}<b>${n.toLocaleString()}</b></button>`).join("")}
+        `<button type="button" class="chip" data-bal="${k}" aria-pressed="${fBal === k}">${l}<b>${n.toLocaleString()}</b></button>`).join("")}
     </div>
     <div class="filters">
       <input id="q" type="search" placeholder="Search LHID, landowner, title, barangay, lot, RSS no." value="${esc(fText)}" aria-label="Search">
       <select id="fStat" aria-label="Verification"><option value="">Every verification status</option>
         ${STATUSES.map(s => `<option value="${s}" ${fStat === s ? "selected" : ""}>${s} (${cnt(s).toLocaleString()})</option>`).join("")}</select>
       <select id="fTown" aria-label="Municipality"><option value="">Every municipality</option>${towns.map(t => `<option ${fTown === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
-      <button class="chip" id="fMine" aria-pressed="${fMine}">Held by me</button>
-      <button class="btn sm ghost" id="fClear">Clear filters</button>
-      <button class="btn sm" id="xpOpen" title="Excel list of the LHs of one or more modules, in the survey module layout">Export module</button>
+      <button type="button" class="chip" id="fMine" aria-pressed="${fMine}">Held by me</button>
+      <button type="button" class="btn sm ghost" id="fClear">Clear filters</button>
+      <button type="button" class="btn sm" id="xpOpen" title="Excel list of the LHs of one or more modules, in the survey module layout">Export module</button>
     </div>
     <p class="count">${rows.length.toLocaleString()} of ${regRows.length.toLocaleString()} LHs${nCol ? " · " + nCol + " column filter" + (nCol > 1 ? "s" : "") : ""}${reg && reg.stamp ? " · register read " + fmtTime(reg.stamp) : ""}${hasAsp() ? " · in ASP database: " + base.filter(aspFound).length.toLocaleString() : ""}</p>
     ${reg && reg.asp_error ? `<div class="banner warn"><div><b>ASP database not read</b>${esc(reg.asp_error)}. The ASP column is blank until the next register refresh reads it.</div></div>` : ""}
@@ -691,7 +691,7 @@ function regHtml() {
         <td class="hide-s">${esc(rec ? rec.holder : "")}</td></tr>`; }).join("")}
       </tbody></table></div>
       ${!rows.length ? `<div class="empty" style="margin-top:12px"><b>No LH matches the column filters</b>Change or clear them.</div>` : ""}
-      ${rows.length > shown ? `<div class="more"><button class="btn" id="more">Show ${Math.min(PAGE, rows.length - shown)} more</button></div>` : ""}`
+      ${rows.length > shown ? `<div class="more"><button type="button" class="btn" id="more">Show ${Math.min(PAGE, rows.length - shown)} more</button></div>` : ""}`
     : `<div class="empty"><b>No LH matches</b>Change the filters or the search.</div>`}`;
 }
 
@@ -715,8 +715,8 @@ function modulesHtml() {
   const groups = moduleGroups();
   if (!groups.length) return `<div class="empty" style="margin-bottom:20px"><b>No survey module yet</b>Set the Module of the LHs in the register (column Module); each module then shows here with its contractor, number of LHs, area and ABC.</div>`;
   return modYears().map(({ y, secs }) =>
-    `<section class="modyear"><h2 class="modtitle">${y ? y + " " : ""}SURVEY MODULES<span class="modprint"><button class="btn sm" data-modprint="${esc(y)}" title="Print this table">Print</button>` +
-    `<button class="btn sm" data-modprint="${esc(y)}" data-withlhs="1" title="Print this table with the LHs of each module under it">Print with LHs</button></span></h2>` +
+    `<section class="modyear"><h2 class="modtitle">${y ? y + " " : ""}SURVEY MODULES<span class="modprint"><button type="button" class="btn sm" data-modprint="${esc(y)}" title="Print this table">Print</button>` +
+    `<button type="button" class="btn sm" data-modprint="${esc(y)}" data-withlhs="1" title="Print this table with the LHs of each module under it">Print with LHs</button></span></h2>` +
     secs.map(([st, L, gs]) => `<h3 class="modsec">${L}. ${esc(st.toUpperCase())}</h3>${modTable(gs)}`).join("") + `</section>`).join("");
 }
 // Prints one year's survey modules: the same sections and totals as the Dashboard, then the signatories of the module
@@ -767,9 +767,9 @@ function modDetail(g) {
     ? `<div class="modedit"><label class="f"><span>Stage</span><select id="mStage" data-name="${esc(g.name)}">${stages.map(st => `<option ${(d.stage || "For bidding") === st ? "selected" : ""}>${esc(st)}</option>`).join("")}</select></label>
         <label class="f" style="flex:2"><span>Contractor</span><input id="mCon" data-name="${esc(g.name)}" value="${esc(d.contractor)}" maxlength="120" placeholder="e.g. ENGR. JUAN DELA CRUZ"></label>
         <label class="f"><span>ABC (PHP)</span><input id="mAbc" data-name="${esc(g.name)}" value="${esc(d.abc)}" inputmode="decimal" placeholder="0.00"></label>
-        <button class="btn primary" id="mSave" data-name="${esc(g.name)}">Save</button><button class="btn" data-xpmod="${esc(g.name)}">Export this module</button></div>`
+        <button type="button" class="btn primary" id="mSave" data-name="${esc(g.name)}">Save</button><button type="button" class="btn" data-xpmod="${esc(g.name)}">Export this module</button></div>`
     : `<div class="modedit"><div class="modinfo"><div><span>Stage </span>${esc(m.stage || "For bidding")}</div><div><span>Contractor </span>${esc(m.contractor || "—")}</div><div><span>ABC </span>${m.abc ? "₱" + peso(m.abc) : "—"}</div></div>
-        <button class="btn sm" data-xpmod="${esc(g.name)}">Export this module</button></div>`;
+        <button type="button" class="btn sm" data-xpmod="${esc(g.name)}">Export this module</button></div>`;
   const rows = g.rows.map(({ rec, r }) => `<tr data-id="${esc(rec.id)}"><td class="mono">${esc(r.lhid || rec.id)}</td><td class="own">${esc(r.landowner || "")}</td>
       <td>${esc(r.municipality || "")}<small>${esc(r.barangay || "")}</small></td><td>${esc(r.title || "")}<small>${esc(r.lot || "")}</small></td>
       <td class="num">${esc(r.area || "")}</td><td>${esc(rec.lh_status || "")}</td><td><span class="pill s-${sKey(rec.verification)}">${esc(rec.verification || "Pending")}</span></td><td>${esc(rec.holder || "")}</td></tr>`).join("");
@@ -825,12 +825,12 @@ function settingsHtml() {
       ${window.RSS_HOSTED ? `<p>Your one key (the same key as Unit Desk and Time Log).</p>
       <div class="row"><input id="cUrl" type="hidden" value="${esc(state.cfg.url)}">
         <label class="f" style="max-width:200px"><span>Your key</span><input id="cKey" value="${esc(state.cfg.key)}" autocomplete="off" spellcheck="false" class="mono"></label>
-        <button class="btn primary" id="cSave">Connect</button></div>` : `<p>One sign-in for every app: <b>Sign in</b> in the top bar of the Survey Unit panel. Sign out there too. ${shared && state.me ? "Signed in as <b>" + esc(state.me.name) + "</b> (" + esc(state.me.role) + ")." : "<b>Not signed in.</b>"}</p>`}
+        <button type="button" class="btn primary" id="cSave">Connect</button></div>` : `<p>One sign-in for every app: <b>Sign in</b> in the top bar of the Survey Unit panel. Sign out there too. ${shared && state.me ? "Signed in as <b>" + esc(state.me.name) + "</b> (" + esc(state.me.role) + ")." : "<b>Not signed in.</b>"}</p>`}
       <p class="note">Device ${esc(state.cfg.device)} · ${state.outbox.length} change(s) waiting · ${regRows.length.toLocaleString()} LHs in the register on this device</p></div>
     <div class="panel"><h2>Printing</h2><p>Blank checklist (page 1 of DARMSBT-LTISUR-F-01) for paper use, for example during an outage.</p>
-      <button class="btn" id="pBlank">Print a blank checklist</button></div>
+      <button type="button" class="btn" id="pBlank">Print a blank checklist</button></div>
     <div class="panel"><h2>About the data</h2><p>Register: tab LAD BAL (MOD) of the LAD Balance workbook, refreshed by the web app every 15 minutes. <b>Inside balance</b> means the LHID is listed in tab SUMMARY of the same workbook. The app never writes to that workbook; verification records go to its own workbook (RSS LOG, RSS HISTORY).</p>
-      <button class="btn danger" id="cForget">Remove this device's copy</button></div>`;
+      <button type="button" class="btn danger" id="cForget">Remove this device's copy</button></div>`;
 }
 
 /* ---------- RSS panel ---------- */
@@ -910,7 +910,7 @@ function drawDrawer() {
     <div class="tblwrap"><table class="tbl mods"><thead><tr><th style="width:42%">Module no.</th><th>Remarks</th></tr></thead><tbody>
       ${draft.prev_modules.map((m, i) => `<tr><td><input data-mod="${i}" data-k="no" value="${esc(m.no)}" aria-label="Module no. ${i + 1}" ${dis}></td><td><input data-mod="${i}" data-k="remarks" value="${esc(m.remarks)}" aria-label="Module remarks ${i + 1}" ${dis}></td></tr>`).join("")}
     </tbody></table></div>
-    ${g.module_no && can && !draft.prev_modules.some(m => m.no === g.module_no) ? `<p class="note"><button class="btn sm" id="useMod">Use ${esc(g.module_no)} from LAD BAL (MOD)</button></p>` : ""}
+    ${g.module_no && can && !draft.prev_modules.some(m => m.no === g.module_no) ? `<p class="note"><button type="button" class="btn sm" id="useMod">Use ${esc(g.module_no)} from LAD BAL (MOD)</button></p>` : ""}
     <label class="f" style="margin-top:14px"><span>Notes</span><textarea id="dNotes" maxlength="1000" ${dis}>${esc(draft.notes)}</textarea></label>
     <p class="note">${[draft.date_returned ? "Returned " + fmtDate(draft.date_returned) : "", draft.date_complete ? "Complete " + fmtDate(draft.date_complete) : "",
       rec && rec.updated_by ? "Last saved by " + esc(rec.updated_by) + " " + fmtTime(rec.updated_at) : ""].filter(Boolean).join(" · ")}</p>

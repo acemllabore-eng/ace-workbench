@@ -207,14 +207,14 @@ aside.drawer{position:fixed;top:0;right:0;bottom:0;width:min(600px,100%);backgro
     <div class="sync">
       <span class="dot" id="dot"></span>
       <span id="syncTxt">Not signed in</span>
-      <button class="btn sm" id="btnRefresh" title="Sync now with all 3 Google Sheets">Refresh</button>
+      <button type="button" class="btn sm" id="btnRefresh" title="Sync now with all 3 Google Sheets">Refresh</button>
     </div>
   </div>
   <div class="dbtabs" role="tablist" id="dbTabs">
-    <button class="dbtab" role="tab" data-src="ALL" aria-selected="true">All Databases <span class="cnt" id="cntALL">0</span></button>
-    <button class="dbtab" role="tab" data-src="SBA4" aria-selected="false">2026 Batch 4 <span class="cnt" id="cntSBA4">0</span></button>
-    <button class="dbtab" role="tab" data-src="A2025" aria-selected="false">2025-A <span class="cnt" id="cntA2025">0</span></button>
-    <button class="dbtab" role="tab" data-src="B2025" aria-selected="false">2025-B <span class="cnt" id="cntB2025">0</span></button>
+    <button type="button" class="dbtab" role="tab" data-src="ALL" aria-selected="true">All Databases <span class="cnt" id="cntALL">0</span></button>
+    <button type="button" class="dbtab" role="tab" data-src="SBA4" aria-selected="false">2026 Batch 4 <span class="cnt" id="cntSBA4">0</span></button>
+    <button type="button" class="dbtab" role="tab" data-src="A2025" aria-selected="false">2025-A <span class="cnt" id="cntA2025">0</span></button>
+    <button type="button" class="dbtab" role="tab" data-src="B2025" aria-selected="false">2025-B <span class="cnt" id="cntB2025">0</span></button>
   </div>
 </header>
 
@@ -244,8 +244,8 @@ aside.drawer{position:fixed;top:0;right:0;bottom:0;width:min(600px,100%);backgro
         <option value="all5">All 5 DONE (incl. Philares)</option>
         <option value="action">Has Action Taken note</option>
       </select>
-      <button class="btn sm" id="btnClear" hidden>Clear filters</button>
-      <button class="btn sm" id="btnCsv" title="Download filtered rows as CSV">Export CSV</button>
+      <button type="button" class="btn sm" id="btnClear" hidden>Clear filters</button>
+      <button type="button" class="btn sm" id="btnCsv" title="Download filtered rows as CSV">Export CSV</button>
     </div>
 
     <details class="feed" id="feedBox" hidden>
@@ -264,7 +264,7 @@ aside.drawer{position:fixed;top:0;right:0;bottom:0;width:min(600px,100%);backgro
         <thead id="thead"></thead>
         <tbody id="tbody"></tbody>
       </table>
-      <div class="more" id="more" hidden><button class="btn sm" id="btnMore">Show more</button></div>
+      <div class="more" id="more" hidden><button type="button" class="btn sm" id="btnMore">Show more</button></div>
     </div>
   </div>
 </main>
@@ -274,15 +274,15 @@ aside.drawer{position:fixed;top:0;right:0;bottom:0;width:min(600px,100%);backgro
   <div class="dh">
     <div class="row1">
       <h2 id="dTitle">—</h2>
-      <button class="btn sm" id="dClose" aria-label="Close">Close</button>
+      <button type="button" class="btn sm" id="dClose" aria-label="Close">Close</button>
     </div>
     <div class="meta" id="dMeta"></div>
   </div>
   <div class="dbody" id="dBody"></div>
   <div class="df">
     <span class="grow" id="dState">Every field matches the Sheet</span>
-    <button class="btn sm" id="dDiscard" hidden>Discard</button>
-    <button class="btn primary sm" id="dSave" hidden>Save to Sheet</button>
+    <button type="button" class="btn sm" id="dDiscard" hidden>Discard</button>
+    <button type="button" class="btn primary sm" id="dSave" hidden>Save to Sheet</button>
   </div>
 </aside>
 
@@ -635,7 +635,7 @@ function renderBanners() {
   if (state.problems.length) {
     out.push(`<div class="banner" role="alert"><div class="grow"><b>Sheet check / sync problem (${state.problems.length})</b><ul>` +
       state.problems.map(p => `<li>${esc(p.msg)} <span class="muted">(${esc(fmtTime(p.time))})</span></li>`).join("") +
-      `</ul></div><button class="btn sm" id="btnDismissProb">Dismiss</button></div>`);
+      `</ul></div><button type="button" class="btn sm" id="btnDismissProb">Dismiss</button></div>`);
   }
   if (state.conflicts.length) {
     out.push(`<div class="banner" role="alert"><div class="grow"><b>${state.conflicts.length} conflict(s) with newer Sheet edits</b>Open the red-marked row to choose whether to keep the Sheet's value or put yours over it.</div></div>`);
@@ -857,8 +857,8 @@ function renderDrawer() {
     const dlId = "dl-" + sp.key;
 
     const noteFor = (f, p, c) => {
-      if (c) return `<div class="note bad">Sheet now has “${esc(c.sheet || "(blank)")}”, you typed “${esc(c.val)}”. <button data-keep="${f}">Keep Sheet's</button> · <button data-force="${f}">Put mine over it</button></div>`;
-      if (p) return `<div class="note acc">Waiting to sync · Sheet has “${esc((x.sub && x.sub[f]) || "(blank)")}” <button data-undo="${f}">undo</button></div>`;
+      if (c) return `<div class="note bad">Sheet now has “${esc(c.sheet || "(blank)")}”, you typed “${esc(c.val)}”. <button type="button" data-keep="${f}">Keep Sheet's</button> · <button type="button" data-force="${f}">Put mine over it</button></div>`;
+      if (p) return `<div class="note acc">Waiting to sync · Sheet has “${esc((x.sub && x.sub[f]) || "(blank)")}” <button type="button" data-undo="${f}">undo</button></div>`;
       return "";
     };
 

@@ -1259,6 +1259,30 @@ details.cf-auto .checks { margin: 0 8px 8px; }
   .vt-spot .vt-lbl { font-size: 9px; padding: 0 4px; }
 }
 
+
+/* Accessible native <dialog> modals & aria-invalid cues (2026-12-25) */
+dialog.srd-dlg {
+  width: min(460px, calc(100vw - 24px));
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--shadow);
+  font: inherit;
+}
+dialog.srd-dlg::backdrop { background: rgba(10, 16, 12, .52); }
+dialog.srd-dlg h3 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+dialog.srd-dlg p { margin: 0 0 12px; color: var(--muted); font-size: 13.5px; line-height: 1.5; white-space: pre-line; max-width: 65ch; }
+dialog.srd-dlg label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
+dialog.srd-dlg textarea, dialog.srd-dlg input[type="text"] {
+  width: 100%; box-sizing: border-box; font: inherit; color: var(--fg); background: var(--bg);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; resize: vertical;
+}
+dialog.srd-dlg .srd-dlg-err { margin: 6px 0 0; color: var(--fail); font-size: 12.5px; font-weight: 500; min-height: 0; }
+dialog.srd-dlg .srd-dlg-acts { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+dialog.srd-dlg .btn.danger { background: var(--fail); border-color: var(--fail); color: var(--surface); font-weight: 600; }
+[aria-invalid="true"] { border-color: var(--fail) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--fail) 18%, transparent); }
 /* Full Polish Pass (2026-12-25): Title Page B light-paper buttons, Plan sublot mobile stack,
    scroll-fade cues on horizontal tablists, toast clearance, and 44px mobile touch targets. */
 .vt-co-box .btn { background: #ffffff; color: #0f172a; border: 1px solid #94a3b8; }
@@ -3442,17 +3466,81 @@ const canCheck = s => s.survey === AT_DARPO && s.status !== "Compliance"; // the
 const canAttach = s => canCheck(s) || s.survey === AT_RPMO;
 // Take over (user, 2026-12-09): a verifier may take an SR held by another verifier who is not around, with a reason.
 // It moves to them and stays moved; the web app checks it again and logs who took it from whom and why.
+/* Accessible native <dialog> helpers replacing browser alert/confirm/prompt (2026-12-25) */
+function srdModal(opts) {
+  return new Promise(resolve => {
+    const isPrompt = !!opts.prompt;
+    const d = document.createElement("dialog");
+    d.className = "srd-dlg";
+    d.setAttribute("aria-labelledby", "srd-dlg-t");
+    d.innerHTML = `<form method="dialog" novalidate>
+      <h3 id="srd-dlg-t">${esc(opts.title || "Confirm")}</h3>
+      ${opts.body ? `<p>${esc(opts.body)}</p>` : ""}
+      ${isPrompt ? `<label for="srd-dlg-in">${esc(opts.label || "Reason")}</label>
+        <textarea id="srd-dlg-in" rows="${opts.rows || 2}" placeholder="${esc(opts.placeholder || "")}" maxlength="${opts.maxLength || 200}">${esc(opts.value || "")}</textarea>
+        <div class="srd-dlg-err" id="srd-dlg-err" role="alert"></div>` : ""}
+      <div class="srd-dlg-acts">
+        <button type="button" class="btn" id="srd-dlg-cancel">${esc(opts.cancelLabel || "Cancel")}</button>
+        <button type="submit" class="btn ${opts.danger ? "danger" : "primary"}" id="srd-dlg-ok">${esc(opts.okLabel || "OK")}</button>
+      </div>
+    </form>`;
+    document.body.appendChild(d);
+    let done = false;
+    const finish = val => {
+      if (done) return;
+      done = true;
+      try { if (d.open) d.close(); } catch (e) {}
+      d.remove();
+      resolve(val);
+    };
+    const inp = d.querySelector("#srd-dlg-in");
+    const err = d.querySelector("#srd-dlg-err");
+    if (inp) {
+      inp.oninput = () => { inp.removeAttribute("aria-invalid"); if (err) err.textContent = ""; };
+      inp.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); d.querySelector("form").requestSubmit(); } };
+    }
+    d.querySelector("#srd-dlg-cancel").onclick = () => finish(isPrompt ? null : false);
+    d.addEventListener("cancel", e => { e.preventDefault(); e.stopPropagation(); finish(isPrompt ? null : false); });
+    d.querySelector("form").onsubmit = e => {
+      e.preventDefault();
+      if (!isPrompt) { finish(true); return; }
+      const v = inp.value.replace(/\s+/g, " ").trim();
+      if (opts.required && !v) {
+        inp.setAttribute("aria-invalid", "true");
+        if (err) err.textContent = opts.emptyMsg || "Please enter a reason.";
+        inp.focus();
+        return;
+      }
+      if (opts.maxLength && v.length > opts.maxLength) {
+        inp.setAttribute("aria-invalid", "true");
+        if (err) err.textContent = `Keep this to ${opts.maxLength} characters.`;
+        inp.focus();
+        return;
+      }
+      finish(v);
+    };
+    d.showModal();
+    if (inp) inp.focus();
+    else d.querySelector("#srd-dlg-ok").focus();
+  });
+}
+const srdConfirm = (body, opts = {}) => srdModal(Object.assign({ title: "Please confirm", body, okLabel: "Confirm" }, opts));
+const srdPrompt = (opts) => srdModal(Object.assign({ prompt: true }, opts));
 function canTakeOver(s) {
   return !isPractice(s.seq) && !!state.me && state.me.role !== "admin" && !!s.verifier && s.verifier !== state.me.name;
 }
-function takeOver(seq) {
+async function takeOver(seq) {
   const s = sr(seq); if (!s || !canTakeOver(s)) return;
   const from = s.verifier;
-  const why = prompt(`Take SR ${seq} over from ${from}?\n\nUse this when ${from} is not around and the SR has to be worked today. It moves to you and stays with you; the take-over and your reason are kept in the SR's history.\n\nReason (required):`, "");
-  if (why === null) return;
-  const r = why.replace(/\s+/g, " ").trim();
-  if (!r) { toast("Not taken over: write a reason."); return; }
-  if (r.length > 200) { toast("Not taken over: keep the reason to 200 characters."); return; }
+  const r = await srdPrompt({
+    title: `Take SR ${seq} over from ${from}?`,
+    body: `Use this when ${from} is not around and the SR has to be worked today. It moves to you and stays with you; the take-over and your reason are kept in the SR's history.`,
+    label: "Reason (required)",
+    placeholder: "e.g. Verifier on leave; deadline today",
+    required: true, maxLength: 200, okLabel: "Take over SR",
+    emptyMsg: "Not taken over: write a reason."
+  });
+  if (r === null) return;
   edit(seq, d => { d.verifier = state.me.name; d.takeover = r; d.takeoverFrom = from; }, { keepVerifier: true });
   toast(`SR ${seq} taken over from ${from}.`);
   openSR(seq);
@@ -4320,7 +4408,11 @@ async function outReprint(rec, build) { if (!outCan()) { toast(OUT_NEED); return
     outWrite(w, build(r.record)); }
   catch (e) { w.close(); toast("Not printed: " + (e.message || e)); } }
 async function outVoid(rec, label, after) {
-  const why = prompt(`Void ${recNo(rec)} (${label})?\n\nIt stays in the list, marked voided, and its QR check page will say VOIDED: do not accept. Reason (optional):`, ""); if (why === null) return;
+  const why = await srdPrompt({
+    title: `Void ${recNo(rec)}?`,
+    body: `${label}. It stays in the list, marked voided, and its QR check page will say VOIDED: do not accept.`,
+    label: "Reason (optional)", okLabel: "Void output", danger: true, maxLength: 200
+  }); if (why === null) return;
   if (!outCan()) { toast(OUT_NEED); return; }
   try { const [r] = await outSend([{ type: "voidOutput", id: recNo(rec), reason: why.trim() }], c => "Void " + c.id); toast(r.result === "saved" ? `${recNo(rec)} voided` : "Not voided: " + (r.error || r.result)); }
   catch (e) { toast("Not voided: " + (e.message || e)); }
@@ -5078,7 +5170,7 @@ function profDoc(P, prev, canEd) {
           ${regOwners.map(nm => `<option value="${esc(nm)}" ${!isFb && curVal.toUpperCase() === nm ? "selected" : ""}>${esc(nm)}</option>`).join("")}
           ${!inList ? `<option value="${esc(curVal)}" selected>${esc(curVal)} (saved)</option>` : ""}
           <option value="FOR_FB_ID" ${isFb ? "selected" : ""}>FOR FB ID</option>
-        </select>${isFb ? `<input class="pf-claim-fb${needsName ? " is-req" : ""}" data-pf-claim-fb="${i}" type="text" value="${esc(r.claimant || "")}" required ${dis} placeholder="${needsName ? "REQUIRED: type claimant name…" : "New claimant name…"}">` : ""}`;
+        </select>${isFb ? `<input class="pf-claim-fb${needsName ? " is-req" : ""}" data-pf-claim-fb="${i}" type="text" value="${esc(r.claimant || "")}" required ${needsName ? 'aria-invalid="true"' : ""} ${dis} placeholder="${needsName ? "REQUIRED: type claimant name…" : "New claimant name…"}">` : ""}`;
     }
     return `<tr>
       <td style="text-align:center">${esc(r.lot || "")}</td>
@@ -5532,10 +5624,10 @@ function renderJoint() {
   view.querySelectorAll("[data-jc]").forEach(i => i.onchange = () => { jcCfg[i.dataset.jc] = i.value; jcSave(); renderJoint(); });
   view.querySelector("#jc-none").onclick = () => { jcPick = {}; jcSavePick(); renderJoint(); };
   // Number first, then print; a practice SR prints marked, with no number.
-  view.querySelector("#jc-print").onclick = () => { const items = picked.map(x => ({ P: jcSnap(x.s, x.a), seq: x.s.seq })), real = items.filter(x => !isPractice(x.seq)), prac = items.filter(x => isPractice(x.seq));
+  view.querySelector("#jc-print").onclick = async () => { const items = picked.map(x => ({ P: jcSnap(x.s, x.a), seq: x.s.seq })), real = items.filter(x => !isPractice(x.seq)), prac = items.filter(x => isPractice(x.seq));
     if (!items.length) return;
     const blank = picked.filter(x => x.a.notes.some(n => /is blank/.test(n)));
-    if (blank.length && !confirm(`${blank.length} certification${blank.length > 1 ? "s have" : " has"} blank values (SR ${blank.map(x => x.s.seq).join(", ")}). Print anyway?`)) return;
+    if (blank.length && !(await srdConfirm(`${blank.length} certification${blank.length > 1 ? "s have" : " has"} blank values (SR ${blank.map(x => x.s.seq).join(", ")}). Print anyway?`, { title: "Blank values found", okLabel: "Print anyway" }))) return;
     if (!real.length) { const w = outWin(); if (w) outWrite(w, jcDoc(prac.map(x => ({ P: x.P, mark: OUT_MARKS.practice })), false)); return; }
     if (prac.length) toast(`${prac.length} practice SR${prac.length > 1 ? "s" : ""} left out of the official print.`);
     outIssuePrint(real.map(x => ({ change: { type: "output", client_id: outCid(), kind: "JC", seq: x.P.seq, snap: x.P }, build: r => ({ P: x.P, rec: r }) })), list => jcDoc(list, false), c => `Joint Certification for SR ${c.seq}`).then(() => { if (ui.view === "joint") renderJoint(); }); };
@@ -5592,14 +5684,18 @@ function renderTransmittal() {
   view.querySelectorAll("[data-outdis]").forEach(b => b.onclick = () => { outProb.splice(+b.dataset.outdis, 1); renderTransmittal(); });
   view.querySelectorAll("[data-trwview]").forEach(b => b.onclick = () => { const c = trOut[+b.dataset.trwview]; if (c) trViewer(c.letter, `Waiting to log · ${c.letter.route} · ${fmtDate(c.letter.date)}`); });
   view.querySelectorAll("[data-trwprint]").forEach(b => b.onclick = () => { const c = trOut[+b.dataset.trwprint]; if (c) trPrint([{ L: c.letter, mark: OUT_MARKS.wait }]); });
-  view.querySelectorAll("[data-trvoid]").forEach(b => b.onclick = () => { const t = byId(b.dataset.trvoid); if (!t) return;
-    const why = prompt(`Void ${t.tr_id} (${t.route}, ${t.sr_count} SR${t.sr_count === 1 ? "" : "s"}, ${fmtDate(t.letter_date)})?\n\nIt stays in the list, marked voided, and its SRs can be sent again. Reason (optional):`, "");
+  view.querySelectorAll("[data-trvoid]").forEach(b => b.onclick = async () => { const t = byId(b.dataset.trvoid); if (!t) return;
+    const why = await srdPrompt({
+      title: `Void ${t.tr_id}?`,
+      body: `${t.route}, ${t.sr_count} SR${t.sr_count === 1 ? "" : "s"}, ${fmtDate(t.letter_date)}. It stays in the list, marked voided, and its SRs can be sent again.`,
+      label: "Reason (optional)", okLabel: "Void transmittal", danger: true, maxLength: 200
+    });
     if (why === null) return;
     trOut.push({ type: "voidTransmittal", tr_id: t.tr_id, reason: why.trim() }); trKeep(TR_OUT, trOut); renderTransmittal();
     trFlush().then(() => toast(`${t.tr_id} voided`), e => toast("Not voided yet (" + (e.message || e) + "): sent again at the next sync.")).finally(() => { if (ui.view === "transmittal") renderTransmittal(); }); });
   view.querySelectorAll("[data-trretry]").forEach(b => b.onclick = () => { const p = trProb[+b.dataset.trretry]; if (!p || !p.change) return; trProb.splice(+b.dataset.trretry, 1); trOut.push(p.change); trKeep(TR_PROB, trProb); trKeep(TR_OUT, trOut); renderTransmittal();
     trFlush().catch(e => toast("Not logged yet: " + (e.message || e))).finally(() => { if (ui.view === "transmittal") renderTransmittal(); }); });
-  view.querySelectorAll("[data-trdis]").forEach(b => b.onclick = () => { const p = trProb[+b.dataset.trdis]; if (p && p.change && !confirm("Dismiss this? The letter was printed but is not on the Sheet; it will not be listed.")) return; trProb.splice(+b.dataset.trdis, 1); trKeep(TR_PROB, trProb); renderTransmittal(); }); }
+  view.querySelectorAll("[data-trdis]").forEach(b => b.onclick = async () => { const p = trProb[+b.dataset.trdis]; if (p && p.change && !(await srdConfirm("Dismiss this? The letter was printed but is not on the Sheet; it will not be listed.", { title: "Dismiss unlogged letter?", okLabel: "Dismiss", danger: true }))) return; trProb.splice(+b.dataset.trdis, 1); trKeep(TR_PROB, trProb); renderTransmittal(); }); }
 
 /* Lacking Documents tab (2026-12-05, user: "add another tab ... for the lacking documents. then inside that tab there's a tab to each of
    the attachments and inside is the list of the LHs and the remarks at the attachments"). Read-only. A route switch (LRA / DENR, as each
@@ -6679,7 +6775,7 @@ function titlePaneBind(root, seq) {
   const cp = root.querySelector("#tt-copy");
   if (cp) cp.onclick = () => { const list = titleOwnersList(sr(seq)); copyText(list.map((o, i) => `${i + 1}. ${o.name}${o.note ? ` (${o.note})` : ""}`).join("\n")); };
   const clr = root.querySelector("#tt-clear");
-  if (clr) clr.onclick = () => { if (!confirm("Remove all registered owners from this Title tab?")) return; titleOwnersSave(seq, []); toast("Cleared registered owners"); rerenderTitle("#tt-new-name"); };
+  if (clr) clr.onclick = async () => { if (!(await srdConfirm("Remove all registered owners from this Title tab?", { title: "Clear owners?", okLabel: "Remove all", danger: true }))) return; titleOwnersSave(seq, []); toast("Cleared registered owners"); rerenderTitle("#tt-new-name"); };
   root.querySelectorAll("[data-tt-role]").forEach(b => b.onclick = () => {
     const i = +b.dataset.ttRole, list = titleOwnersList(sr(seq)); if (!list[i]) return;
     list[i].role = list[i].role === "lead" ? "co" : "lead";
@@ -8822,11 +8918,11 @@ function openSR(seq) {
         </div>
         <div class="v2-g2">
           <div class="field"><label for="dw-survey">Survey Status</label><select id="dw-survey" ${canEdit(s) ? "" : "disabled"}>${s.survey ? "" : `<option value="" selected>Not set (tracker: ${esc(s.surveyStatus || "blank")})</option>`}${SURVEYS.map(v => `<option ${s.survey === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></div>
-          ${isOpen(s) ? `<div class="field"><label for="dw-sub">DARPO Verification Status</label><select id="dw-sub" ${canEdit(s) ? "" : "disabled"}>${SUBS.map(v => `<option ${s.status === v ? "selected" : ""}>${v}</option>`).join("")}</select></div>` : (s.survey ? `<div class="field"><label for="dw-sdate">${esc(DATE_LABEL[s.survey] || "Date of this status")}</label><input type="date" id="dw-sdate" value="${esc(statusDateOf(s))}" ${canEdit(s) ? "" : "disabled"}></div>` : `<div></div>`)}
+          ${isOpen(s) ? `<div class="field"><label for="dw-sub">DARPO Verification Status</label><select id="dw-sub" ${canEdit(s) ? "" : "disabled"}>${SUBS.map(v => `<option ${s.status === v ? "selected" : ""}>${v}</option>`).join("")}</select></div>` : (s.survey ? `<div class="field"><label for="dw-sdate">${esc(DATE_LABEL[s.survey] || "Date of this status")}</label><input type="date" id="dw-sdate" value="${esc(statusDateOf(s))}" ${s.survey && !statusDateOf(s) ? 'aria-invalid="true"' : ""} ${canEdit(s) ? "" : "disabled"}></div>` : `<div></div>`)}
           <div class="field"><label for="dw-route">Route</label><select id="dw-route" ${canEdit(s) ? "" : "disabled"}><option value="" ${s.route ? "" : "selected"}>Unassigned</option>${ROUTES.map(r => `<option ${s.route === r ? "selected" : ""}>${r}</option>`).join("")}</select></div>
           <div class="field"><label for="dw-ver">Verifier</label><select id="dw-ver" ${canEdit(s) ? "" : "disabled"}><option value="">Unassigned</option>${verOpts.map(v => `<option ${s.verifier === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></div>
         </div>
-        ${isOpen(s) && s.survey ? `<div class="v2-g2"><div class="field"><label for="dw-sdate">${esc(DATE_LABEL[s.survey] || "Date of this status")}</label><input type="date" id="dw-sdate" value="${esc(statusDateOf(s))}" ${canEdit(s) ? "" : "disabled"}></div><div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap">${canTakeOver(s) ? `<button type="button" class="btn" id="dw-take" title="Move SR ${esc(s.seq)} from ${esc(s.verifier)} to you">Take over from ${esc(s.verifier)}</button>` : ""}${s.status === "Compliance" && canEdit(s) ? `<button type="button" class="btn" id="dw-resub">Compliance submitted by DARMO</button>` : ""}</div></div>` : `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${canTakeOver(s) ? `<button type="button" class="btn" id="dw-take" title="Move SR ${esc(s.seq)} from ${esc(s.verifier)} to you">Take over from ${esc(s.verifier)}</button>` : ""}${s.status === "Compliance" && canEdit(s) ? `<button type="button" class="btn" id="dw-resub">Compliance submitted by DARMO</button>` : ""}</div>`}
+        ${isOpen(s) && s.survey ? `<div class="v2-g2"><div class="field"><label for="dw-sdate">${esc(DATE_LABEL[s.survey] || "Date of this status")}</label><input type="date" id="dw-sdate" value="${esc(statusDateOf(s))}" ${s.survey && !statusDateOf(s) ? 'aria-invalid="true"' : ""} ${canEdit(s) ? "" : "disabled"}></div><div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap">${canTakeOver(s) ? `<button type="button" class="btn" id="dw-take" title="Move SR ${esc(s.seq)} from ${esc(s.verifier)} to you">Take over from ${esc(s.verifier)}</button>` : ""}${s.status === "Compliance" && canEdit(s) ? `<button type="button" class="btn" id="dw-resub">Compliance submitted by DARMO</button>` : ""}</div></div>` : `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${canTakeOver(s) ? `<button type="button" class="btn" id="dw-take" title="Move SR ${esc(s.seq)} from ${esc(s.verifier)} to you">Take over from ${esc(s.verifier)}</button>` : ""}${s.status === "Compliance" && canEdit(s) ? `<button type="button" class="btn" id="dw-resub">Compliance submitted by DARMO</button>` : ""}</div>`}
         ${s.survey && !statusDateOf(s) ? `<p class="readonly-note" style="color:var(--warn)">Enter the ${esc((DATE_LABEL[s.survey] || "Date of this status").replace(/^D/, "d"))}: the day it happened.</p>` : ""}
         ${trackerLine(s)}
         <div id="dw-takes">${takeHtml(s)}</div>
@@ -8847,7 +8943,7 @@ function openSR(seq) {
                   <button type="button" ${disA} data-key="${dk}" data-v="na" aria-pressed="${cur === "na"}">N/A</button>
                 </div>
               </div>
-              <input class="v2-chk-note" ${disA} data-note="${dk}" value="${esc(rem)}" placeholder="Remark / what is lacking (retained)" aria-label="Remark for ${esc(label)}">
+              <input class="v2-chk-note" ${disA} data-note="${dk}" value="${esc(rem)}" ${cur === "missing" && !rem.trim() ? 'aria-invalid="true"' : ""} placeholder="Remark / what is lacking (retained)" aria-label="Remark for ${esc(label)}">
             </div>`;
           })).join("")}</div>`}
         </section>
@@ -9332,10 +9428,10 @@ function xcBind(seq, root) {
   const tp = root.querySelector("#xc-tpl");
   if (tp) tp.onclick = () => downloadText("sr-desk-document-format.json", JSON.stringify(XC.template(), null, 2));
   const cl = root.querySelector("#xc-clear");
-  if (cl) cl.onclick = () => { if (!confirm(`Remove all ${docsFor(seq).length} document files for SeqNo ${seq} from this PC? The checklist marks stay.${docShared(seq) ? " They are also removed for the rest of the unit." : ""}`)) return; delete docStore[seq]; saveDocs(); docQueue(seq); rerender(seq); };
+  if (cl) cl.onclick = async () => { if (!(await srdConfirm(`Remove all ${docsFor(seq).length} document files for SeqNo ${seq} from this PC? The checklist marks stay.${docShared(seq) ? " They are also removed for the rest of the unit." : ""}`, { title: "Remove document files?", okLabel: "Remove files", danger: true }))) return; delete docStore[seq]; saveDocs(); docQueue(seq); rerender(seq); };
   root.querySelectorAll("[data-xcdel]").forEach(b => b.onclick = () => { const l = docsFor(seq).slice(); l.splice(+b.dataset.xcdel, 1); docStore[seq] = l; if (!l.length) delete docStore[seq]; saveDocs(); docQueue(seq); rerender(seq); });
   const m = docMeta[seq] || {}, th = root.querySelector("#xc-theirs"), mi = root.querySelector("#xc-mine"), rt = root.querySelector("#xc-retry"), dm = root.querySelector("#xc-dismiss");
-  if (th) th.onclick = async () => { if (!confirm(`Replace this PC's ${docsFor(seq).length} document file(s) for SeqNo ${seq} with the Sheet's copy?`)) return;
+  if (th) th.onclick = async () => { if (!(await srdConfirm(`Replace this PC's ${docsFor(seq).length} document file(s) for SeqNo ${seq} with the Sheet's copy?`, { title: "Replace local files?", okLabel: "Use Sheet copy" }))) return;
     const was = m.conflict; delete m.conflict; saveDocMeta();
     if (await docFetch(seq, true)) toast("The Sheet's copy is loaded"); else { (docMeta[seq] = docMeta[seq] || m).conflict = was; saveDocMeta(); } rerender(seq); };
   if (mi) mi.onclick = () => { const r = (m.conflict || {}).record || {}; m.v = r.version || m.v || 0; delete m.conflict; saveDocMeta(); docQueue(seq); toast("Your files will be saved over the Sheet's copy at the next sync"); rerender(seq); };
@@ -9464,7 +9560,7 @@ async function lbOpen(seq, targetSlot) { const s = sr(seq); if (!s || !CL[s.rout
   let host = document.getElementById("lb-root"); if (!host) { host = document.createElement("div"); host.id = "lb-root"; document.body.appendChild(host); }
   lb.back = document.activeElement; document.documentElement.classList.add("lb-on");
   lbRender(); lbFit(); }
-function lbClose() { if (!lb) return; if (lb.ed && lb.ed.dirty && !confirm("Close without saving the box you are working on?")) return;
+async function lbClose() { if (!lb) return; if (lb.ed && lb.ed.dirty && !(await srdConfirm("Close without saving the box you are working on?", { title: "Unsaved box", okLabel: "Close anyway", danger: true }))) return;
   Object.values(lb.urls).forEach(u => URL.revokeObjectURL(u)); const seq = lb.seq, back = lb.back; lb = null;
   const host = document.getElementById("lb-root"); if (host) host.innerHTML = ""; document.documentElement.classList.remove("lb-on");
   if (ui.open === seq) rerender(seq); else if (back && back.focus) back.focus(); }
@@ -9633,7 +9729,7 @@ function lbSaveEd() { const e = lb.ed; if (!e || !e.rid || !lbCanEdit()) return 
 // export, page shape for the suggestions) sees the upright page. Boxes saved on this page turn with it when it is the only page of that
 // document page on this device and the user can edit the SR; otherwise they are left as they are (2026-12-05).
 async function lbRotate(dir) { const pg = lbPg(); if (!pg || lb.busy) return;
-  if (lb.ed && lb.ed.dirty && !confirm("Rotate the page and drop the box you are working on?")) return;
+  if (lb.ed && lb.ed.dirty && !(await srdConfirm("Rotate the page and drop the box you are working on?", { title: "Unsaved box", okLabel: "Rotate anyway", danger: true }))) return;
   const s = sr(lb.seq), mine = pg.di >= 0 && lb.pages.filter(p => p.di === pg.di && p.mp === pg.mp && lbSh(p) === lbSh(pg)).length === 1 ? lbBoxes(s).filter(b => lbOn(b, pg)) : [];
   const turn = mine.length && lbCanEdit(); lb.busy = "Rotating the page"; lb.ed = null; lbRender();
   try { const im = await createImageBitmap(pg.blob), cv = document.createElement("canvas"); cv.width = im.height; cv.height = im.width;
@@ -9652,9 +9748,9 @@ async function lbRotate(dir) { const pg = lbPg(); if (!pg || lb.busy) return;
 // (pilot on real scans, 2026-12-05). The halves keep the document and take their model pages
 // (booklet rule below), and the user corrects either in the list. Saved boxes are not moved (they are kept per document page, not per scan).
 async function lbSplit() { const pg = lbPg(), i = lb.cur; if (!pg || lb.busy) return;
-  if (lb.ed && lb.ed.dirty && !confirm("Split the page and drop the box you are working on?")) return;
+  if (lb.ed && lb.ed.dirty && !(await srdConfirm("Split the page and drop the box you are working on?", { title: "Unsaved box", okLabel: "Split anyway", danger: true }))) return;
   const nb = pg.di >= 0 ? lbBoxes(sr(lb.seq)).filter(b => lbOn(b, pg)).length : 0;
-  if (!confirm(`Cut page ${i + 1} into a left and a right page? Turn it upright first.${nb ? ` The ${nb} box${nb === 1 ? "" : "es"} saved for ${lbPgName(pg)} stay where they are: check them after.` : ""}`)) return;
+  if (!(await srdConfirm(`Cut page ${i + 1} into a left and a right page? Turn it upright first.${nb ? ` The ${nb} box${nb === 1 ? "" : "es"} saved for ${lbPgName(pg)} stay where they are: check them after.` : ""}`, { title: "Split page?", okLabel: "Split page" }))) return;
   lb.busy = "Splitting the page"; lb.ed = null; lbRender();
   try { const im = await createImageBitmap(pg.blob), hw = Math.round(im.width / 2), halves = [];
     for (const [sx, w] of [[0, hw], [hw, im.width - hw]]) { const cv = document.createElement("canvas"); cv.width = w; cv.height = im.height;
@@ -9677,7 +9773,7 @@ async function lbSplit() { const pg = lbPg(), i = lb.cur; if (!pg || lb.busy) re
 async function lbUnsplit() { const pg = lbPg(); if (!pg || !pg.pair || lb.busy) return;
   const two = lb.pages.filter(p => p.pair === pg.pair), left = two.find(p => p.unsplit);
   if (two.length !== 2 || !left) { toast("The other half of this page is gone from this device, so the split cannot be undone"); return; }
-  if (lb.ed && lb.ed.dirty && !confirm("Undo the split and drop the box you are working on?")) return;
+  if (lb.ed && lb.ed.dirty && !(await srdConfirm("Undo the split and drop the box you are working on?", { title: "Unsaved box", okLabel: "Undo split", danger: true }))) return;
   const u = left.unsplit, at = Math.min(...two.map(p => lb.pages.indexOf(p)));
   const rec = Object.assign({}, left, { blob: u.blob, w: u.w, h: u.h, name: u.name, di: u.di, mp: u.mp, sh: u.sh, n: Math.min(...two.map(p => p.n)), pair: u.pair, unsplit: u.unsplit });
   if (!rec.pair) delete rec.pair; if (!rec.unsplit) delete rec.unsplit;
@@ -9736,14 +9832,14 @@ function lbBind() { const host = document.getElementById("lb-root"); if (!host |
     else if (a === "cancel") { lb.ed = null; lbRender(); lbFit(); }
     else if (a === "usejson" && e) { const m = lbMeta(e.di, e.rid, e.l); e.v = fxStr(FX_FIELDS[m.key].src[e.di](fxDocs(lb.seq), sr(lb.seq))); e.dirty = true; const t = q("#lb-val"); if (t) t.value = e.v; lbRender(); }
     else if (a === "save" && e) { if (lbSaveEd()) { toast(`Saved: ${lbMeta(e.di, e.rid, e.l).label}`); lb.ed = null; lbNext(); } }
-    else if (a === "del" && e) { if (!confirm("Remove this box? The value typed for the field stays.")) return;
+    else if (a === "del" && e) { if (!(await srdConfirm("Remove this box? The value typed for the field stays.", { title: "Remove box?", okLabel: "Remove", danger: true }))) return;
       edit(lb.seq, d => { const m = ((d.vals || {})[d.route] || {})[e.di]; if (m) delete m[lbBk(e.rid, lbSh(e))]; valsStore[lb.seq] = JSON.parse(JSON.stringify(d.vals || {})); }); saveVals(); lb.ed = null; lbRender(); } });
   qa("[data-lbv]").forEach(b => b.onclick = () => { lb.view = b.dataset.lbv; lbRender(); if (lb.view === "label") lbFit(); });
   qa("[data-lbm]").forEach(b => b.onclick = () => { lb.mode = b.dataset.lbm; qa("[data-lbm]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
-  qa("[data-lbpg]").forEach(b => b.onclick = () => { if (lb.ed && lb.ed.dirty && !confirm("Leave the box you are working on without saving it?")) return; lb.cur = +b.dataset.lbpg; lb.ed = null; lbRender(); lbFit(); });
+  qa("[data-lbpg]").forEach(b => b.onclick = async () => { if (lb.ed && lb.ed.dirty && !(await srdConfirm("Leave the box you are working on without saving it?", { title: "Unsaved box", okLabel: "Leave anyway", danger: true }))) return; lb.cur = +b.dataset.lbpg; lb.ed = null; lbRender(); lbFit(); });
   qa("[data-lbas]").forEach(sl => sl.onchange = async () => { const p = lb.pages[+sl.dataset.lbas], [di, mp, sh] = sl.value.split("|").map(Number); p.di = di; p.mp = mp; p.sh = sh > 1 ? sh : 1; lb.ed = null;
     try { await lbPut(p); } catch (e) { toast("Could not keep the change on this device"); } lbRender(); lbFit(); });
-  qa("[data-lbrm]").forEach(b => b.onclick = async () => { const i = +b.dataset.lbrm, p = lb.pages[i]; if (!confirm(`Remove page ${i + 1} (${p.name}) from this device? Its labels stay with the SR.`)) return;
+  qa("[data-lbrm]").forEach(b => b.onclick = async () => { const i = +b.dataset.lbrm, p = lb.pages[i]; if (!(await srdConfirm(`Remove page ${i + 1} (${p.name}) from this device? Its labels stay with the SR.`, { title: "Remove scan page?", okLabel: "Remove page", danger: true }))) return;
     try { await lbDelPage(p.id); } catch (e) {} lbDropUrl(p.id); lb.pages.splice(i, 1); lb.cur = Math.min(lb.cur, Math.max(0, lb.pages.length - 1)); lb.ed = null; lbRender(); lbFit(); });
   qa("[data-lbpick]").forEach(b => b.onclick = () => lbEdit(b.dataset.lbpick));
   qa("[data-lbgo]").forEach(b => b.onclick = () => { const [di, k] = b.dataset.lbgo.split("|"); lbGo(+di, k); });
@@ -9753,8 +9849,8 @@ function lbBind() { const host = document.getElementById("lb-root"); if (!host |
     lb.view = "label"; lb.cur = at; lb.ed = null; lbEdit(rid); });
   [q("#lb-file"), q("#lb-cam")].forEach(fi => { if (fi) fi.onchange = () => { const fs = [...fi.files]; fi.value = ""; if (fs.length) lbAdd(fs); }; });
   const sg = q("#lb-sugg"); if (sg) sg.onchange = () => { lb.sugg = sg.checked; lbRender(); lbXf(); };
-  const fd = q("#lb-field"); if (fd) fd.onchange = () => { const e = lb.ed, s = sr(lb.seq); e.rid = fd.value; e.dirty = true;
-    if (e.rid && !e.rid.startsWith("x.")) { const saved = lbBoxes(s).find(b => b.di === e.di && b.rid === e.rid && lbSh(b) === lbSh(e)); if (saved && !confirm(`"${lbMeta(e.di, e.rid).label}" already has a box${(saved.mp || 0) !== e.mp ? " on " + lbPageName(e.di, saved.mp || 0) : ""}. Saving moves it here.`)) { fd.value = ""; e.rid = ""; }
+  const fd = q("#lb-field"); if (fd) fd.onchange = async () => { const e = lb.ed, s = sr(lb.seq); e.rid = fd.value; e.dirty = true;
+    if (e.rid && !e.rid.startsWith("x.")) { const saved = lbBoxes(s).find(b => b.di === e.di && b.rid === e.rid && lbSh(b) === lbSh(e)); if (saved && !(await srdConfirm(`"${lbMeta(e.di, e.rid).label}" already has a box${(saved.mp || 0) !== e.mp ? " on " + lbPageName(e.di, saved.mp || 0) : ""}. Saving moves it here.`, { title: "Move existing box?", okLabel: "Move box" }))) { fd.value = ""; e.rid = ""; }
       else if (!e.v.trim()) e.v = lbValueOf(s, e.di, lbMeta(e.di, e.rid), saved, null, lbSh(e)).v; }
     lbRender(); lbXf(); };
   const own = q("#lb-own"); if (own) own.oninput = () => { lb.ed.l = own.value; lb.ed.dirty = true; };
@@ -9785,19 +9881,19 @@ function lbBind() { const host = document.getElementById("lb-root"); if (!host |
     if (act.kind === "draw") { const b = lbClamp({ x: Math.min(px, act.p[0]), y: Math.min(py, act.p[1]), w: Math.abs(dx), h: Math.abs(dy) });
       let g = document.getElementById("lb-ghost"); if (!g) { g = document.createElement("div"); g.id = "lb-ghost"; g.className = "lb-box sel"; document.getElementById("lb-page").appendChild(g); }
       g.setAttribute("style", lbBoxStyle(b.x, b.y, b.w, b.h)); act.b = b; } };
-  const up = e => { if (!lb.ptr.has(e.pointerId)) return; lb.ptr.delete(e.pointerId); if (!act) return;
+  const up = async e => { if (!lb.ptr.has(e.pointerId)) return; lb.ptr.delete(e.pointerId); if (!act) return;
     if (act.kind === "pinch") { if (lb.ptr.size === 0) act = null; else act = { kind: "none" }; return; }
     if (lb.ptr.size) return;
     const a = act; act = null;
-    if (a.kind === "tap") { if (lb.ed && lb.ed.dirty && !confirm("Leave the box you are working on without saving it?")) return; lbEdit(a.rid); return; }
+    if (a.kind === "tap") { if (lb.ed && lb.ed.dirty && !(await srdConfirm("Leave the box you are working on without saving it?", { title: "Unsaved box", okLabel: "Leave anyway", danger: true }))) return; lbEdit(a.rid); return; }
     if (a.kind === "draw") { const g = document.getElementById("lb-ghost"); if (g) g.remove(); if (!a.b || a.b.w < 0.6 || a.b.h < 0.4) return;
-      if (lb.ed && lb.ed.dirty && !confirm("Leave the box you are working on without saving it?")) return;
+      if (lb.ed && lb.ed.dirty && !(await srdConfirm("Leave the box you are working on without saving it?", { title: "Unsaved box", okLabel: "Leave anyway", danger: true }))) return;
       const pg = lbPg(); lb.ed = Object.assign({ rid: "", di: pg.di, mp: pg.mp, l: "", v: "", isNew: true, dirty: true }, a.b); lb.mode = "move"; lbRender(); if (pg.w * lb.z * lb.ed.w / 100 < 160) lbZoomTo(lb.ed); const f = q("#lb-field") || document.getElementById("lb-field"); if (f) f.focus(); return; }
     if (a.kind === "move" || a.kind === "size") { const keep = [lb.z, lb.tx, lb.ty], v = document.getElementById("lb-val"), side = document.getElementById("lb-side");
       if (side) { const tmp = document.createElement("div"); tmp.innerHTML = lbSideHtml(sr(lb.seq), lbPg(), lbCanEdit()); const pill = side.querySelector(".lb-sh"); if (pill && tmp.querySelector(".lb-sh")) pill.replaceWith(tmp.querySelector(".lb-sh")); }
       [lb.z, lb.tx, lb.ty] = keep; if (v) v.value = lb.ed.v; } };
   st.onpointerup = up; st.onpointercancel = up; }
-window.addEventListener("keydown", e => { if (!lb) return; if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); if (lb.ed) { if (lb.ed.dirty && !confirm("Leave the box without saving it?")) return; lb.ed = null; lbRender(); lbFit(); } else lbClose(); } }, true);
+window.addEventListener("keydown", async e => { if (!lb || document.querySelector("dialog[open]")) return; if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); if (lb.ed) { if (lb.ed.dirty && !(await srdConfirm("Leave the box without saving it?", { title: "Unsaved box", okLabel: "Leave anyway", danger: true }))) return; lb.ed = null; lbRender(); lbFit(); } else lbClose(); } }, true);
 window.addEventListener("resize", () => { if (lb && lb.view === "label") lbXf(); });
 function decide(seq) {
   const s = sr(seq), t = tally(s); if (!CL[s.route] || t.left) return;
@@ -9807,7 +9903,7 @@ function decide(seq) {
 }
 function closeSR() { document.getElementById("drawer-root").innerHTML = ""; ui.open = null; ui.step = null; render(); if (lastFocus && lastFocus.isConnected) lastFocus.focus();
   if (document.documentElement.classList.contains("peek") && window.parent !== window) window.parent.postMessage({ type: "aw-peek-closed" }, location.origin); } // back to the panel's app
-document.addEventListener("keydown", e => { if (e.key === "Escape" && ui.open) closeSR(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && ui.open && !document.querySelector("dialog[open]")) closeSR(); });
 
 function copyText(txt) {
   const fallback = () => { const pre = document.getElementById("dw-findings"); if (!pre) return; const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Text selected. Press Ctrl+C to copy."); };

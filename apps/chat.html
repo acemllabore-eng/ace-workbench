@@ -301,8 +301,8 @@ function render() {
   // Direct messages: the people talked with most recently first, then the rest by name.
   const lastSeq = id => Math.max(0, ...roomMsgs(id).map(m => m.seq));
   const dms = state.me ? others().map(p => ({ p, id: dmId(state.me.name, p.name) })).sort((a, b) => lastSeq(b.id) - lastSeq(a.id) || a.p.name.localeCompare(b.p.name)) : [];
-  $("rooms").innerHTML = `<div class="rlbl">Rooms</div>` + state.rooms.map(x => `<button class="room" data-room="${esc(x.id)}" aria-current="${x.id === r.id}"><span class="h">#</span><span class="nm">${esc(x.name)}</span>${unread(x.id) ? `<span class="badge">${unread(x.id)}</span>` : x.post === "head" ? '<span class="lock" title="Only the head and admin post here">head</span>' : ""}</button>`).join("")
-    + (dms.length ? `<div class="people"><div class="rlbl">Direct messages</div>${dms.map(d => `<button class="room" data-room="${esc(d.id)}" aria-current="${d.id === r.id}" title="Message ${esc(d.p.name)} only"><span class="at">@</span><span class="nm">${esc(d.p.name)}</span>${unread(d.id) ? `<span class="badge">${unread(d.id)}</span>` : d.p.role !== "member" ? `<span class="lock">${esc(d.p.role)}</span>` : ""}</button>`).join("")}</div>` : "")
+  $("rooms").innerHTML = `<div class="rlbl">Rooms</div>` + state.rooms.map(x => `<button type="button" class="room" data-room="${esc(x.id)}" aria-current="${x.id === r.id}"><span class="h">#</span><span class="nm">${esc(x.name)}</span>${unread(x.id) ? `<span class="badge">${unread(x.id)}</span>` : x.post === "head" ? '<span class="lock" title="Only the head and admin post here">head</span>' : ""}</button>`).join("")
+    + (dms.length ? `<div class="people"><div class="rlbl">Direct messages</div>${dms.map(d => `<button type="button" class="room" data-room="${esc(d.id)}" aria-current="${d.id === r.id}" title="Message ${esc(d.p.name)} only"><span class="at">@</span><span class="nm">${esc(d.p.name)}</span>${unread(d.id) ? `<span class="badge">${unread(d.id)}</span>` : d.p.role !== "member" ? `<span class="lock">${esc(d.p.role)}</span>` : ""}</button>`).join("")}</div>` : "")
     + (state.me && state.me.role === "admin" ? `<div class="admin"><button class="btn sm" id="addRoom" type="button">Add a room</button></div>` : "");
   $("rhead").innerHTML = r.dm ? `<h2>@ ${esc(r.name)}</h2><span class="muted" style="font-size:12.5px">Direct message · only the two of you see it in Chatroom</span>`
     : `<h2># ${esc(r.name)}</h2><span class="muted" style="font-size:12.5px">${r.post === "head" ? "Only the head and admin post here" : "Everyone in the unit"}</span>`;
@@ -320,7 +320,7 @@ function render() {
     const canRm = m.seq && !m.removed_by && state.me && (mine || (boss() && !r.dm));
     html += `<div class="msg${mine ? " me" : ""}">${head && !mine ? `<div class="who">${esc(m.from)}</div>` : ""}
       <div class="bub${m.removed_by ? " rm" : ""}">${m.removed_by ? "Message removed" : linkify(m.text)}</div>
-      <div class="meta">${m.out ? (m.out.error ? `<span class="bad">Not sent: ${esc(m.out.error)}</span> <button data-drop="${esc(m.out.ref)}" style="opacity:1">Delete</button>` : online ? "Sending…" : "Waiting for a connection") : esc(hm(m.at))}
+      <div class="meta">${m.out ? (m.out.error ? `<span class="bad">Not sent: ${esc(m.out.error)}</span> <button type="button" data-drop="${esc(m.out.ref)}" style="opacity:1">Delete</button>` : online ? "Sending…" : "Waiting for a connection") : esc(hm(m.at))}
         ${canRm ? `<button data-rm="${m.seq}" type="button">Remove</button>` : ""}</div></div>`;
   });
   if (!list.length) html = r.dm ? `<div class="empty"><b>No messages with ${esc(r.name)} yet</b>Only the two of you see this conversation in Chatroom. Send file sends straight to ${esc(r.name)}.</div>`
@@ -617,7 +617,7 @@ async function sigLoop() {
 }
 function renderXf() {
   const list = Object.values(xf);
-  const allow = rx.dir && rx.perm === "prompt" ? `<div class="xf"><div class="fn">Save received files in “${esc(rx.dir.name)}”?</div><div class="st">The browser needs your OK again for that folder. Until then, files sent to you go to Downloads.</div><div class="row"><button class="btn sm" data-rxset="1">Settings</button><button class="btn sm primary" data-rxallow="1">Allow</button></div></div>` : "";
+  const allow = rx.dir && rx.perm === "prompt" ? `<div class="xf"><div class="fn">Save received files in “${esc(rx.dir.name)}”?</div><div class="st">The browser needs your OK again for that folder. Until then, files sent to you go to Downloads.</div><div class="row"><button type="button" class="btn sm" data-rxset="1">Settings</button><button type="button" class="btn sm primary" data-rxallow="1">Allow</button></div></div>` : "";
   $("xfers").innerHTML = allow + list.map(x => {
     const pct = x.size ? Math.round(x.done / x.size * 100) : 0, out = x.dir === "out", n = x.files.length;
     const which = n > 1 ? "file " + (x.cur + 1) + " of " + n + " " : "";
@@ -631,8 +631,8 @@ function renderXf() {
     }[x.status] || x.text;
     const cls = x.status === "done" ? " ok" : ["failed", "declined", "cancelled"].includes(x.status) ? " bad" : "";
     const names = n > 1 ? `<ul>${x.files.slice(0, 5).map(f => `<li title="${esc(shown(f))}">${esc(shown(f))} · ${fmtSize(f.size)}</li>`).join("")}${n > 5 ? `<li>and ${n - 5} more</li>` : ""}</ul>` : "";
-    const btns = x.status === "ask" ? `<button class="btn sm" data-xno="${esc(x.sid)}">Decline</button><button class="btn sm primary" data-xok="${esc(x.sid)}">Save to this computer</button>`
-      : live(x) ? `<button class="btn sm" data-xcancel="${esc(x.sid)}">Cancel</button>` : `<button class="btn sm ghost" data-xclose="${esc(x.sid)}">Close</button>`;
+    const btns = x.status === "ask" ? `<button type="button" class="btn sm" data-xno="${esc(x.sid)}">Decline</button><button type="button" class="btn sm primary" data-xok="${esc(x.sid)}">Save to this computer</button>`
+      : live(x) ? `<button type="button" class="btn sm" data-xcancel="${esc(x.sid)}">Cancel</button>` : `<button type="button" class="btn sm ghost" data-xclose="${esc(x.sid)}">Close</button>`;
     return `<div class="xf${cls}"><div class="fn" title="${esc(x.name)}">${out ? "To " + esc(x.peer) + ": " : "From " + esc(x.peer) + ": "}${esc(x.name)}</div>${names}<div class="st">${esc(st)}</div>${["sending", "receiving"].includes(x.status) ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ""}<div class="row">${btns}</div></div>`;
   }).join("");
 }

@@ -95,7 +95,7 @@ td.num{white-space:nowrap}
       <p class="small muted">The phone and this PC must be on the same Wi-Fi. If Windows Firewall asks, allow it for the network this PC is on (office Wi-Fi is often set as <b>Public</b>; allowing only Private then blocks the phone).</p>
       <div class="row">
         <a class="btn primary hide" id="startRx" href="surveyscan:start">Start the receiver</a>
-        <button class="btn" id="recheck">Check again</button>
+        <button type="button" class="btn" id="recheck">Check again</button>
         <span class="small muted" id="startMsg"></span>
       </div>
       <p class="small muted hide" id="startHelp" style="margin:8px 0 0">Start button not working? Run <b>Set Up Scanner Button.bat</b> once on this PC (Survey Unit folder). The browser then asks to open it: tick "Always allow" and choose Open.</p>
@@ -113,8 +113,8 @@ td.num{white-space:nowrap}
       </div>
       <div class="row" style="margin-top:12px">
         <span class="small muted">Scans are saved in <span id="folder" style="font-family:var(--mono);color:var(--ink)"></span></span>
-        <button class="btn small" id="pickFolder">Change folder…</button>
-        <button class="btn small hide" id="resetFolder">Use the default folder</button>
+        <button type="button" class="btn small" id="pickFolder">Change folder…</button>
+        <button type="button" class="btn small hide" id="resetFolder">Use the default folder</button>
         <span class="small muted" id="folderMsg"></span>
       </div>
       <p class="small muted" style="margin:6px 0 0">Each day's scans go in a dated folder inside it. The pairing code changes each time the receiver starts.</p>
@@ -155,12 +155,12 @@ td.num{white-space:nowrap}
     <div class="editor hide" id="editor">
       <div class="stage" id="stage"><canvas id="cv"></canvas></div>
       <div class="row">
-        <div class="seg" id="filter"><button data-f="color">Colour</button><button data-f="gray">Grey</button><button data-f="bw">B&amp;W</button></div>
-        <button class="btn small" id="rot">Rotate ↻</button>
-        <button class="btn small" id="full">Whole photo</button>
-        <button class="btn small" id="auto">Find edges</button>
-        <button class="btn small" id="up">Move earlier</button>
-        <button class="btn small" id="del">Remove page</button>
+        <div class="seg" id="filter"><button type="button" data-f="color">Colour</button><button type="button" data-f="gray">Grey</button><button type="button" data-f="bw">B&amp;W</button></div>
+        <button type="button" class="btn small" id="rot">Rotate ↻</button>
+        <button type="button" class="btn small" id="full">Whole photo</button>
+        <button type="button" class="btn small" id="auto">Find edges</button>
+        <button type="button" class="btn small" id="up">Move earlier</button>
+        <button type="button" class="btn small" id="del">Remove page</button>
       </div>
     </div>
     <div class="grid2" style="margin-top:12px">
@@ -169,16 +169,16 @@ td.num{white-space:nowrap}
     </div>
     <label class="f" style="margin-top:10px">Note (optional)<input id="note" maxlength="200"></label>
     <div class="row" style="margin-top:12px">
-      <button class="btn primary big" id="send" disabled>Send PDF to PC</button>
-      <button class="btn" id="save" disabled>Save PDF on this device</button>
-      <button class="btn" id="clear" disabled>Start over</button>
+      <button type="button" class="btn primary big" id="send" disabled>Send PDF to PC</button>
+      <button type="button" class="btn" id="save" disabled>Save PDF on this device</button>
+      <button type="button" class="btn" id="clear" disabled>Start over</button>
       <span class="small muted" id="sendMsg"></span>
     </div>
   </section>
 
   <!-- PC: received scans -->
   <section class="card hide" id="listCard">
-    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Received on this PC</h2><button class="btn small" id="reload">Refresh</button></div>
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Received on this PC</h2><button type="button" class="btn small" id="reload">Refresh</button></div>
     <p class="small muted">Copy link puts the scan's address in the clipboard for Unit Desk's <i>Scan or file link</i>. That link opens only on this PC, while the receiver is running. To share a scan, upload the PDF to Drive and use the Drive link instead.</p>
     <div style="overflow:auto"><table><thead><tr><th>File</th><th class="opt">Ref no.</th><th class="opt">From</th><th>Received</th><th></th></tr></thead><tbody id="list"></tbody></table></div>
   </section>
@@ -723,7 +723,7 @@ async function loadList(){
       const url = `${RX}/scans/${it.file.split("/").map(encodeURIComponent).join("/")}`;
       return `<tr><td><a href="${esc(url)}" target="_blank" rel="noopener">${esc(it.file.split("/").pop())}</a><div class="small muted">${it.pages ? esc(it.pages) + " page(s) · " : ""}${Math.round(it.size / 1024)} KB${it.note ? " · " + esc(it.note) : ""}</div></td>
         <td class="opt">${esc(it.ref)}</td><td class="opt">${esc(it.from)}</td><td class="num">${esc(String(it.time).replace("T", " ").slice(0, 16))}</td>
-        <td class="num"><button class="btn small" data-copy="${esc(url)}">Copy link</button> <button class="btn small" data-copy="${esc(it.path)}" title="Full path of the file on this PC">Copy path</button></td></tr>`;
+        <td class="num"><button type="button" class="btn small" data-copy="${esc(url)}">Copy link</button> <button type="button" class="btn small" data-copy="${esc(it.path)}" title="Full path of the file on this PC">Copy path</button></td></tr>`;
     }).join("") : `<tr><td colspan="5" class="muted">Nothing received yet.</td></tr>`;
   } catch(e) { $("list").innerHTML = `<tr><td colspan="5" class="muted">Could not read the list.</td></tr>`; }
 }

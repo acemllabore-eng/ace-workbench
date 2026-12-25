@@ -267,11 +267,11 @@ mark{background:rgba(var(--accent-rgb),.3);color:inherit;border-radius:3px;paddi
     <h1 id="title" aria-label="Databases">Databases</h1>
     <nav class="crumbs grow" id="crumbs" aria-label="Where you are"></nav>
     <span class="chip role" id="role" hidden></span>
-    <button class="chip" id="obBtn" hidden title="Edits kept on this device, waiting to be sent to the Sheet"></button>
+    <button type="button" class="chip" id="obBtn" hidden title="Edits kept on this device, waiting to be sent to the Sheet"></button>
     <span class="chip" id="net"><span class="dot"></span><span class="lbl">…</span></span>
-    <button class="ibtn" id="histBtn" title="Recent edits" aria-label="Recent edits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></button>
-    <button class="ibtn" id="refresh" title="Load again from Google Sheets" aria-label="Load again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg></button>
-    <button class="ibtn" id="setBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button>
+    <button type="button" class="ibtn" id="histBtn" title="Recent edits" aria-label="Recent edits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></button>
+    <button type="button" class="ibtn" id="refresh" title="Load again from Google Sheets" aria-label="Load again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg></button>
+    <button type="button" class="ibtn" id="setBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button>
     <div class="scan" id="scan" hidden><i></i></div>
   </header>
   <main id="main"><div class="wrap" id="sheetChecks"></div><div class="wrap" id="view"></div></main>
@@ -475,15 +475,15 @@ function outboxDrawer(){
     let st = "";
     if(o.status === "conflict") st = `<div class="banner warn"><div class="grow"><b>Changed on the Sheet after you edited it</b>${(o.conflicts || []).map(c => `${esc(c.header)} is now “${esc(c.server || "blank")}”.`).join(" ")}
       If the names above are not the row you meant, the rows were moved: use the Sheet's values and edit it again.
-      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" data-theirs="${o.id}">Use the Sheet's values</button><button class="btn sm primary" data-mine="${o.id}">Save mine over them</button></div></div></div>`;
-    else if(o.status === "refused") st = `<div class="banner bad"><div class="grow"><b>The Sheet refused it</b>${esc(o.error)}<div style="margin-top:10px"><button class="btn sm" data-drop="${o.id}">Discard this edit</button></div></div></div>`;
-    else st = `<div class="muted" style="margin-top:6px">Waiting to send <button class="btn sm" data-drop="${o.id}" style="margin-left:8px">Discard</button></div>`;
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn sm" data-theirs="${o.id}">Use the Sheet's values</button><button type="button" class="btn sm primary" data-mine="${o.id}">Save mine over them</button></div></div></div>`;
+    else if(o.status === "refused") st = `<div class="banner bad"><div class="grow"><b>The Sheet refused it</b>${esc(o.error)}<div style="margin-top:10px"><button type="button" class="btn sm" data-drop="${o.id}">Discard this edit</button></div></div></div>`;
+    else st = `<div class="muted" style="margin-top:6px">Waiting to send <button type="button" class="btn sm" data-drop="${o.id}" style="margin-left:8px">Discard</button></div>`;
     return `<div class="ev">${head}${cells}${st}</div>`;
   };
   drawer("Edits kept on this device",
     `<div id="obList">${list.length ? `<div class="tl">${list.map(item).join("")}</div>` : `<div class="empty"><b>Nothing waiting</b>All your edits are on the Sheets.</div>`}
      ${others ? `<p class="muted">${others} edit${others > 1 ? "s" : ""} made by another person on this device wait until they sign in here again.</p>` : ""}</div>`,
-    `<span class="chg grow">${isOffline() ? "No connection: they are sent when it is back." : "Sent automatically when online."}</span><button class="btn" id="dCancel">Close</button><button class="btn primary" id="obSync" ${list.some(o => o.status === "waiting") && !isOffline() ? "" : "disabled"}>Send now</button>`);
+    `<span class="chg grow">${isOffline() ? "No connection: they are sent when it is back." : "Sent automatically when online."}</span><button type="button" class="btn" id="dCancel">Close</button><button type="button" class="btn primary" id="obSync" ${list.some(o => o.status === "waiting") && !isOffline() ? "" : "disabled"}>Send now</button>`);
   $("dCancel").onclick = closeDrawer;
   $("obSync").onclick = async () => { $("obSync").disabled = true; $("obSync").textContent = "Sending…"; await flushOutbox(); if($("obList")) outboxDrawer(); };
   const find = id => state.outbox.find(o => o.id === id);
@@ -502,7 +502,7 @@ function outboxDrawer(){
 function sheetWarn(text){ const a = lsJ("db.checks", []); a.unshift({ t: new Date().toLocaleString(), text }); ls("db.checks", a.slice(0, 20)); drawChecks(); }
 function drawChecks(){
   const el = $("sheetChecks"), a = lsJ("db.checks", []); if(!el) return;
-  el.innerHTML = a.map((x, i) => `<div class="banner bad" role="alert"><div class="grow"><b>An edit did not go through to the Google Sheet</b>${esc(x.t)} · ${esc(x.text)}</div><button class="btn sm" data-dropcheck="${i}">Dismiss</button></div>`).join("");
+  el.innerHTML = a.map((x, i) => `<div class="banner bad" role="alert"><div class="grow"><b>An edit did not go through to the Google Sheet</b>${esc(x.t)} · ${esc(x.text)}</div><button type="button" class="btn sm" data-dropcheck="${i}">Dismiss</button></div>`).join("");
   el.querySelectorAll("[data-dropcheck]").forEach(b => b.onclick = () => { const l = lsJ("db.checks", []); l.splice(+b.dataset.dropcheck, 1); ls("db.checks", l); drawChecks(); });
 }
 function toast(msg){ const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, 3200); }
@@ -560,7 +560,7 @@ function renderLibrary(){
   const shown = bks.filter(b => (!f.program || b.program === f.program) && (!f.category || b.category === f.category) && (!q || (b.name + " " + b.holds + " " + b.keyTabs + " " + b.category).toLowerCase().includes(q)));
   const savedN = Object.keys(state.saved).length;
   let top = "";
-  if(!state.cfg.url || !state.cfg.key) top = `<div class="banner warn rise"><div class="grow"><b>Not connected yet</b>${window.DB_HOSTED ? "Enter your key in Settings." : "Sign in with <b>Sign in</b> in the top bar of the Survey Unit panel."} The admin gives each person their own key.</div>${window.DB_HOSTED ? '<button class="btn sm primary" id="toSet">Settings</button>' : ""}</div>`;
+  if(!state.cfg.url || !state.cfg.key) top = `<div class="banner warn rise"><div class="grow"><b>Not connected yet</b>${window.DB_HOSTED ? "Enter your key in Settings." : "Sign in with <b>Sign in</b> in the top bar of the Survey Unit panel."} The admin gives each person their own key.</div>${window.DB_HOSTED ? '<button type="button" class="btn sm primary" id="toSet">Settings</button>' : ""}</div>`;
   else if(state.libError){ const e = state.libError; top = `<div class="banner ${e.server ? "bad" : "warn"} rise"><div class="grow"><b>${e.server ? "Could not load the Directory" : "Showing the list this device kept"}</b>${esc(errText(e))}${state.booksAt ? " List from " + new Date(state.booksAt).toLocaleString("en-PH") + "." : ""}</div></div>`; state.libError = null; }
   const groups = programs.length ? (f.program ? [f.program] : programs) : [""];
   const body = groups.map(g => {
@@ -575,10 +575,10 @@ function renderLibrary(){
       <div class="fig rise" style="--i:3"><div class="k">You can</div><div class="v word">${state.me ? (canEdit() ? "View & edit" : "View") : "—"}</div><div class="s">${state.me ? esc(state.me.name) : "Not signed in"}</div></div>
     </div>
     <div class="bar">
-      <div class="seg" role="group" aria-label="Program">${["", ...programs].map(p => `<button class="pill" data-prog="${esc(p)}" aria-pressed="${f.program === p}">${esc(p || "All programs")}</button>`).join("")}</div>
+      <div class="seg" role="group" aria-label="Program">${["", ...programs].map(p => `<button type="button" class="pill" data-prog="${esc(p)}" aria-pressed="${f.program === p}">${esc(p || "All programs")}</button>`).join("")}</div>
       <div class="search">${ICO.search}<input class="f" id="libQ" aria-label="Search workbooks" placeholder="Search workbooks, tabs, what they hold" value="${esc(f.q)}"></div>
     </div>
-    ${cats.length > 1 ? `<div class="bar"><div class="seg" role="group" aria-label="Category">${["", ...cats].map(c => `<button class="pill" data-cat="${esc(c)}" aria-pressed="${f.category === c}">${esc(c || "All categories")}</button>`).join("")}</div></div>` : ""}
+    ${cats.length > 1 ? `<div class="bar"><div class="seg" role="group" aria-label="Category">${["", ...cats].map(c => `<button type="button" class="pill" data-cat="${esc(c)}" aria-pressed="${f.category === c}">${esc(c || "All categories")}</button>`).join("")}</div></div>` : ""}
     ${body || (bks.length ? `<div class="empty"><b>No workbook matches</b>Try another word or clear the filters.</div>` : state.cfg.key ? `<div class="empty"><b>Loading the Directory…</b>Reading the DAR DATABASE DIRECTORY sheet.</div>` : "")}`;
   if($("toSet")) $("toSet").onclick = () => go({ name:"settings" });
   $("view").querySelectorAll("[data-prog]").forEach(b => b.onclick = () => { f.program = b.dataset.prog; f.category = ""; renderLibrary(); });
@@ -591,7 +591,7 @@ function renderLibrary(){
 function card(b, i){
   const keys = b.keyTabs ? b.keyTabs.split(/\s*·\s*/).filter(Boolean) : [];
   const has = Object.keys(state.saved).some(k => k.startsWith(b.id + "|"));
-  return `<button class="card rise${b.id ? "" : " nolink"}" style="--i:${i + 4}" ${b.id ? `data-book="${esc(b.id)}"` : "disabled"}>
+  return `<button type="button" class="card rise${b.id ? "" : " nolink"}" style="--i:${i + 4}" ${b.id ? `data-book="${esc(b.id)}"` : "disabled"}>
     <div class="top"><span class="tag">${esc(b.category || "Workbook")}</span>${has ? '<span class="tag cy">Offline copy</span>' : ""}${b.id ? "" : '<span class="tag dim">No link in Directory</span>'}</div>
     <h3>${esc(b.name)}</h3><p>${esc(b.holds)}</p>
     ${keys.length ? `<div class="keytabs">${keys.map(k => `<span>${esc(k)}</span>`).join("")}</div>` : ""}
@@ -626,7 +626,7 @@ function renderBook(){
   // Only the Directory's KEY TABS are listed; a workbook with no key tabs in the Directory lists all its tabs.
   const list = t ? t.list.filter(x => !keys.length || isKey(x.name)) : [];
   const vis = list.filter(x => !x.hidden), hid = list.filter(x => x.hidden);
-  const tc = (x, i) => `<button class="tabc rise${isKey(x.name) ? " key" : ""}" style="--i:${i}" data-tab="${esc(x.name)}">
+  const tc = (x, i) => `<button type="button" class="tabc rise${isKey(x.name) ? " key" : ""}" style="--i:${i}" data-tab="${esc(x.name)}">
       <span class="ti">${ICO.tab}</span><span style="min-width:0"><b>${esc(x.name)}</b><small>${fmt(Math.max(0, x.rows))} rows · ${fmt(x.cols)} columns${isKey(x.name) ? " · key tab" : ""}</small></span>
       ${state.saved[v.book + "|" + x.name] ? '<span class="saved">offline</span>' : ""}</button>`;
   $("view").innerHTML = `
@@ -712,7 +712,7 @@ function renderTable(){
     return;
   }
   if(!d){
-    $("view").innerHTML = `<div class="banner ${err.server ? "bad" : "warn"}"><div class="grow"><b>Could not open ${esc(v.tab)}</b>${esc(errText(err))}${err.server ? "" : " This tab has not been opened on this device before, so there is no saved copy."}</div><button class="btn sm" id="again">Try again</button></div>`;
+    $("view").innerHTML = `<div class="banner ${err.server ? "bad" : "warn"}"><div class="grow"><b>Could not open ${esc(v.tab)}</b>${esc(errText(err))}${err.server ? "" : " This tab has not been opened on this device before, so there is no saved copy."}</div><button type="button" class="btn sm" id="again">Try again</button></div>`;
     $("again").onclick = () => loadTab(v.book, v.tab, true); return;
   }
   if(err) d.err = err;
@@ -727,11 +727,11 @@ function renderTable(){
       <div class="search">${ICO.search}<input class="f" id="tq" aria-label="Search every column" placeholder="Search every column" value="${esc(d.q || "")}"></div>
       <select class="f" id="fcol" aria-label="Filter column"><option value="">Filter by column…</option>${colOpts}</select>
       ${vals.length ? `<select class="f" id="fval" aria-label="Filter value"><option value="">Any value</option>${vals.map(x => `<option ${d.fval === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>` : ""}
-      <button class="btn sm" id="colsBtn">Columns</button>
+      <button type="button" class="btn sm" id="colsBtn">Columns</button>
       ${b && b.id && b.url ? `<a class="btn sm" href="https:\/\/docs.google.com/spreadsheets/d/${esc(b.id)}/edit#gid=${esc(d.gid || "")}" target="_blank" rel="noopener">${ICO.ext} Sheets</a>` : ""}
     </div>
     <div class="tbar"><span class="count" id="count"></span><span class="grow"></span>
-      <span class="count">Header row <b>${d.headerRow}</b><button class="btn sm" id="hdrBtn" title="Pick which row holds the column names">Change</button></span>
+      <span class="count">Header row <b>${d.headerRow}</b><button type="button" class="btn sm" id="hdrBtn" title="Pick which row holds the column names">Change</button></span>
       ${canEdit() ? '<span class="tag cy">Tap a row to edit</span>' : '<span class="tag dim">View only</span>'}</div>
     <div class="prog" id="prog"><i></i></div>
     <div id="tableHost"></div>
@@ -807,7 +807,7 @@ function phoneList(d, host, reset){
   host.innerHTML = `<div class="rcs">${d.idx.slice(0, d.shown).map((i, k) => { const r = d.rows[i];
     return `<div class="rc${d.flash === i ? " flash" : ""}" data-i="${i}" style="animation-delay:${Math.min(k % 60, 12) * 30}ms"><div class="h"><b>${hi(r[titleCol] || "—", q)}</b><small>row ${d.headerRow + 1 + i}</small></div>
       <dl>${show.map(j => `<dt>${esc(d.headers[j])}</dt><dd>${hi(r[j] || "—", q)}</dd>`).join("")}</dl></div>`; }).join("")}</div>
-    ${d.idx.length > d.shown ? `<div class="more"><button class="btn" id="moreBtn">Show more (${fmt(d.idx.length - d.shown)} left)</button></div>` : ""}`;
+    ${d.idx.length > d.shown ? `<div class="more"><button type="button" class="btn" id="moreBtn">Show more (${fmt(d.idx.length - d.shown)} left)</button></div>` : ""}`;
   host.querySelector(".rcs").onclick = e => { const c = e.target.closest(".rc"); if(c) openRow(+c.dataset.i); };
   const mb = $("moreBtn");
   if(mb){
@@ -821,7 +821,7 @@ function closeDrawer(){ $("drawerHost").innerHTML = ""; document.removeEventList
 function escClose(e){ if(e.key === "Escape") closeDrawer(); }
 function drawer(title, body, foot){
   $("drawerHost").innerHTML = `<div class="scrim" id="scrim"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="${esc(title)}">
-    <header><h2>${esc(title)}</h2><button class="ibtn" id="dClose" aria-label="Close">${ICO.x}</button></header>
+    <header><h2>${esc(title)}</h2><button type="button" class="ibtn" id="dClose" aria-label="Close">${ICO.x}</button></header>
     <div class="body" id="dBody">${body}</div>${foot ? `<footer id="dFoot">${foot}</footer>` : ""}</aside>`;
   $("scrim").onclick = $("dClose").onclick = closeDrawer;
   document.addEventListener("keydown", escClose);
@@ -841,8 +841,8 @@ function openRow(i){
   const why = "View only: the head and the admin edit.", saveLbl = live && !pend ? "Save to Sheet" : "Save on this device";
   drawer(`Row ${rowNum} · ${r[0] || d.tab}`, (pend ? `<div class="banner warn"><div class="grow"><b>Edit kept on this device</b>${pend.status === "waiting" ? "Not on the Sheet yet; it is sent when online." : "It needs you: open the list of kept edits."}</div></div>` : "")
       + (edit && !live ? `<div class="banner warn"><div class="grow"><b>No connection</b>Your changes are kept on this device and sent to the Sheet when the connection is back.</div></div>` : "") + fields,
-    edit ? `<span class="chg grow" id="chg">No changes</span><button class="btn" id="dCancel">Cancel</button><button class="btn primary" id="dSave" disabled>${saveLbl}</button>`
-         : `<span class="chg grow">${esc(why)}</span><button class="btn" id="dCancel">Close</button>`);
+    edit ? `<span class="chg grow" id="chg">No changes</span><button type="button" class="btn" id="dCancel">Cancel</button><button type="button" class="btn primary" id="dSave" disabled>${saveLbl}</button>`
+         : `<span class="chg grow">${esc(why)}</span><button type="button" class="btn" id="dCancel">Close</button>`);
   $("dCancel").onclick = closeDrawer;
   if(!edit) return;
   const changed = () => [...document.querySelectorAll("#dBody [data-j]")].filter(el => el.value !== (r[+el.dataset.j] || ""));
@@ -881,7 +881,7 @@ async function saveRow(i, cells){
       const fresh = res.row.slice(0, d.headers.length);
       $("dBody").querySelectorAll(".cfl").forEach(x => x.remove());
       $("dBody").insertAdjacentHTML("afterbegin", `<div class="banner warn cfl"><div class="grow"><b>Someone changed this row after you opened it</b>${res.conflicts.map(c => `${esc(c.header)} is now “${esc(c.server || "blank")}”.`).join(" ")}
-        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" id="useTheirs">Use the Sheet's values</button><button class="btn sm primary" id="keepMine">Save mine over them</button></div></div></div>`);
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn sm" id="useTheirs">Use the Sheet's values</button><button type="button" class="btn sm primary" id="keepMine">Save mine over them</button></div></div></div>`);
       $("useTheirs").onclick = () => { d.rows[i] = fresh; d.text[i] = fresh.join("\u0001").toLowerCase(); tableBody(false); openRow(i); };
       $("keepMine").onclick = () => saveRow(i, cells.map(c => Object.assign({}, c, { old: fresh[c.col - 1] || "" })));
       reset(); return;
@@ -897,7 +897,7 @@ async function saveRow(i, cells){
 function colsDrawer(){
   const d = state.data;
   drawer("Columns shown", d.headers.map((h, j) => `<label style="display:flex;gap:10px;align-items:center;padding:6px 4px"><input type="checkbox" data-c="${j}" ${d.hiddenCols.includes(j) ? "" : "checked"}> ${esc(h)}</label>`).join(""),
-    `<button class="btn" id="cAll">Show all</button><span class="grow"></span><button class="btn primary" id="cDone">Done</button>`);
+    `<button type="button" class="btn" id="cAll">Show all</button><span class="grow"></span><button type="button" class="btn primary" id="cDone">Done</button>`);
   $("cAll").onclick = () => document.querySelectorAll("[data-c]").forEach(c => c.checked = true);
   $("cDone").onclick = () => {
     d.hiddenCols = [...document.querySelectorAll("[data-c]")].filter(c => !c.checked).map(c => +c.dataset.c);
@@ -909,7 +909,7 @@ function colsDrawer(){
 /* ---------- Recent edits ---------- */
 async function renderHistory(){
   const v = state.view, b = state.books.find(x => x.id === v.book);
-  $("view").innerHTML = `<div class="bar"><h2 class="grow" style="margin:0;font-size:20px">Recent edits${b ? " · " + esc(b.name) : ""}</h2>${b ? '<button class="btn sm" id="hAll">All workbooks</button>' : ""}</div><div id="hl"><div class="empty"><b>Reading the edit log…</b></div></div>`;
+  $("view").innerHTML = `<div class="bar"><h2 class="grow" style="margin:0;font-size:20px">Recent edits${b ? " · " + esc(b.name) : ""}</h2>${b ? '<button type="button" class="btn sm" id="hAll">All workbooks</button>' : ""}</div><div id="hl"><div class="empty"><b>Reading the edit log…</b></div></div>`;
   if($("hAll")) $("hAll").onclick = () => go({ name:"history", book:"" });
   try{
     const j = await api("GET", { action:"history", book: v.book || "" });
@@ -931,14 +931,14 @@ function renderSettings(){
         ${window.DB_HOSTED ? `<label class="l">Your key<input class="f mono" id="cKey" value="${esc(state.cfg.key)}" placeholder="XXXXX-XXXXX" autocomplete="off"></label>` : `<input id="cKey" type="hidden" value="${esc(state.cfg.key)}">`}
         <label class="l">This device's name<input class="f" id="cDev" value="${esc(state.cfg.device)}"></label>
       </div>
-      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center"><button class="btn primary" id="cSave">${window.DB_HOSTED ? "Save and connect" : "Save device name"}</button><span class="muted" id="cMsg">${state.me ? "Connected as " + esc(state.me.name) + " (" + esc(state.me.role) + ")" : window.DB_HOSTED ? "" : "Not signed in."}</span></div>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center"><button type="button" class="btn primary" id="cSave">${window.DB_HOSTED ? "Save and connect" : "Save device name"}</button><span class="muted" id="cMsg">${state.me ? "Connected as " + esc(state.me.name) + " (" + esc(state.me.role) + ")" : window.DB_HOSTED ? "" : "Not signed in."}</span></div>
       <p class="muted" style="margin:14px 0 0;font-size:12.5px">${window.DB_HOSTED ? "Your key is kept on this device only." : "One sign-in for every app: <b>Sign in</b> in the top bar of the Survey Unit panel. Sign out there too. The key is kept on this device only."} The workbooks stay in Google Sheets; this device keeps a copy of each tab you open, for reading offline.</p>
     </div>
     ${admin ? `<div class="panel rise" style="--i:1"><h2>People</h2>
       <div class="grid2"><label class="l">Name<input class="f" id="pName" placeholder="Full name"></label>
         <label class="l">Role<select class="f" id="pRole"><option value="member">Member (view)</option><option value="head">Head (view and edit)</option><option value="admin">Admin (edit, add people)</option></select></label></div>
-      <div style="margin-top:12px"><button class="btn primary" id="pAdd">Add and make a key</button></div><div id="pKey"></div>
-      <div class="people">${state.people.map(p => `<div class="person"><b>${esc(p.name)}</b><span class="tag ${p.role === "member" ? "dim" : "cy"}">${esc(p.role)}</span>${p.active ? "" : '<span class="tag dim">off</span>'}${p.name === state.me.name ? "" : `<button class="btn sm" data-newkey="${esc(p.name)}">New key</button><button class="btn sm" data-act="${esc(p.name)}" data-on="${p.active ? "0" : "1"}">${p.active ? "Switch off" : "Switch on"}</button>`}</div>`).join("") || '<span class="muted">Loading…</span>'}</div></div>` : ""}`;
+      <div style="margin-top:12px"><button type="button" class="btn primary" id="pAdd">Add and make a key</button></div><div id="pKey"></div>
+      <div class="people">${state.people.map(p => `<div class="person"><b>${esc(p.name)}</b><span class="tag ${p.role === "member" ? "dim" : "cy"}">${esc(p.role)}</span>${p.active ? "" : '<span class="tag dim">off</span>'}${p.name === state.me.name ? "" : `<button type="button" class="btn sm" data-newkey="${esc(p.name)}">New key</button><button type="button" class="btn sm" data-act="${esc(p.name)}" data-on="${p.active ? "0" : "1"}">${p.active ? "Switch off" : "Switch on"}</button>`}</div>`).join("") || '<span class="muted">Loading…</span>'}</div></div>` : ""}`;
   $("cSave").onclick = async () => {
     if(!window.DB_HOSTED && !state.cfg.key){ state.cfg.device = $("cDev").value.trim().slice(0, 40) || state.cfg.device; saveCfg(); $("cMsg").textContent = "Device name saved. Sign in from the top bar of the panel."; return; }
     if(!okAddr($("cUrl").value.trim())){ $("cMsg").textContent = "That is not a Google Apps Script web app address. It looks like https:\/\/script.google.com/macros/s/…/exec"; return; }
@@ -955,7 +955,7 @@ function renderSettings(){
       const j = await api("POST", { changes:[{ type:"addMember", name, role:$("pRole").value }] }), r = j.results[0];
       if(r.result !== "saved") return toast(r.error);
       state.people = j.people; renderSettings();
-      $("pKey").innerHTML = `<div class="banner ok" style="margin-top:12px"><div class="grow"><b>Key for ${esc(r.name)} (${esc(r.role)})</b>Shown once. Give it to them privately; they sign in with it from the top bar of the panel.<div class="keybox">${esc(r.key)}</div><button class="btn sm" id="cpKey">Copy key</button></div></div>`;
+      $("pKey").innerHTML = `<div class="banner ok" style="margin-top:12px"><div class="grow"><b>Key for ${esc(r.name)} (${esc(r.role)})</b>Shown once. Give it to them privately; they sign in with it from the top bar of the panel.<div class="keybox">${esc(r.key)}</div><button type="button" class="btn sm" id="cpKey">Copy key</button></div></div>`;
       $("cpKey").onclick = () => navigator.clipboard && navigator.clipboard.writeText(r.key).then(() => toast("Key copied"));
     }catch(e){ toast(errText(e)); }
   };
@@ -964,7 +964,7 @@ function renderSettings(){
     try{
       const j = await api("POST", { changes:[{ type:"resetKey", name:b.dataset.newkey }] }), r = j.results[0];
       if(r.result !== "saved") return toast(r.error);
-      $("pKey").innerHTML = `<div class="banner ok" style="margin-top:12px"><div class="grow"><b>New key for ${esc(r.name)} (${esc(r.role)})</b>Shown once. The old key no longer works. Give this one to them privately.<div class="keybox">${esc(r.key)}</div><button class="btn sm" id="cpKey">Copy key</button></div></div>`;
+      $("pKey").innerHTML = `<div class="banner ok" style="margin-top:12px"><div class="grow"><b>New key for ${esc(r.name)} (${esc(r.role)})</b>Shown once. The old key no longer works. Give this one to them privately.<div class="keybox">${esc(r.key)}</div><button type="button" class="btn sm" id="cpKey">Copy key</button></div></div>`;
       $("cpKey").onclick = () => navigator.clipboard && navigator.clipboard.writeText(r.key).then(() => toast("Key copied"));
     }catch(e){ toast(errText(e)); }
   });

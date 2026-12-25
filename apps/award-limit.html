@@ -109,11 +109,11 @@ td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
 <header class="top">
   <div class="hrow">
     <div><h1>Award Limit</h1><div class="sub">ARB awards against the 3-hectare limit · AWARD LIMIT Google Sheet</div></div>
-    <div class="sync"><span class="dot" id="dot"></span><span id="syncText"></span><button class="btn sm" id="refresh">Refresh</button></div>
+    <div class="sync"><span class="dot" id="dot"></span><span id="syncText"></span><button type="button" class="btn sm" id="refresh">Refresh</button></div>
   </div>
   <div class="tabs" role="tablist">
-    <button role="tab" id="tabNew" aria-selected="true">New entry</button>
-    <button role="tab" id="tabRec" aria-selected="false">Records <span class="n num" id="recN"></span></button>
+    <button type="button" role="tab" id="tabNew" aria-selected="true">New entry</button>
+    <button type="button" role="tab" id="tabRec" aria-selected="false">Records <span class="n num" id="recN"></span></button>
   </div>
 </header>
 <main>
@@ -143,16 +143,16 @@ td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
         <tbody id="arbRows"></tbody>
       </table>
       <div class="foot">
-        <button class="btn" id="addArb">+ Add ARB</button>
+        <button type="button" class="btn" id="addArb">+ Add ARB</button>
         <span class="grow"></span>
         <span class="muted">Entry total <b class="num" id="entryTotal">0.0000</b> ha</span>
       </div>
     </section>
     <div id="saveMsg"></div>
     <div class="foot" style="margin-bottom:20px">
-      <button class="btn" id="clear">Clear</button>
+      <button type="button" class="btn" id="clear">Clear</button>
       <span class="grow"></span>
-      <button class="btn primary" id="saveBtn">Save entry</button>
+      <button type="button" class="btn primary" id="saveBtn">Save entry</button>
     </div>
   </div>
 
@@ -160,7 +160,7 @@ td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
     <div class="search">
       <input type="search" id="q" aria-label="Search ARB, title, LHID or lot" placeholder="Search ARB, title, LHID or lot" autocomplete="off">
       <div class="seg" role="group" aria-label="View">
-        <button id="vArb" aria-pressed="true">By ARB</button><button id="vRow" aria-pressed="false">All rows</button>
+        <button type="button" id="vArb" aria-pressed="true">By ARB</button><button type="button" id="vRow" aria-pressed="false">All rows</button>
       </div>
       <label class="muted" style="display:inline-flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="onlyOver"> Over 3 ha only</label>
     </div>
@@ -285,7 +285,7 @@ function renderArbs() {
     '<td class="c-area"><input data-k="area" class="num" inputmode="decimal" autocomplete="off" aria-label="Area in hectares ' + (i + 1) + '" placeholder="0.0000" value="' + esc(a.area) + '"></td>' +
     '<td class="c-type"><select data-k="type" aria-label="Award type ' + (i + 1) + '"><option value="">—</option>' + opts.map(t => '<option' + (t === a.type ? " selected" : "") + ">" + esc(t) + "</option>").join("") + "</select></td>" +
     '<td class="lim-cell" id="lim' + i + '"></td>' +
-    '<td class="x"><button class="btn icon" data-del="' + i + '" title="Remove this ARB" aria-label="Remove ARB ' + (i + 1) + '"' + (d.arbs.length === 1 ? " disabled" : "") + '>×</button></td></tr>').join("");
+    '<td class="x"><button type="button" class="btn icon" data-del="' + i + '" title="Remove this ARB" aria-label="Remove ARB ' + (i + 1) + '"' + (d.arbs.length === 1 ? " disabled" : "") + '>×</button></td></tr>').join("");
   renderLimits();
 }
 // Live check: what each ARB already holds, plus this entry, against the limit.
@@ -369,12 +369,12 @@ function renderBanners() {
   const b = [];
   if (readErr) b.push('<div class="banner"><div><b>The AWARD LIMIT Sheet could not be read</b>' + esc(readErr) + ". Entries are kept on this device until it is fixed. Ask the Admin to run runSheetChecks.</div></div>");
   if (err) b.push('<div class="banner"><div><b>Problem</b>' + esc(err) + "</div></div>");
-  state.problems.forEach((p, i) => b.push('<div class="banner"><div><b>Needs attention · ' + esc(stamp(p.t)) + "</b>" + esc(p.text) + '</div><button class="btn sm" data-dismiss="' + i + '">Dismiss</button></div>'));
+  state.problems.forEach((p, i) => b.push('<div class="banner"><div><b>Needs attention · ' + esc(stamp(p.t)) + "</b>" + esc(p.text) + '</div><button type="button" class="btn sm" data-dismiss="' + i + '">Dismiss</button></div>'));
   if (state.outbox.length) b.push('<div class="banner info"><div><b>' + state.outbox.length + " entr" + (state.outbox.length === 1 ? "y" : "ies") + " not sent yet</b>Kept on this device; sent when the connection is back.</div></div>");
   $("banners").innerHTML = b.join("");
   $("banners").querySelectorAll("[data-dismiss]").forEach(x => x.onclick = () => { state.problems.splice(+x.dataset.dismiss, 1); save(); renderBanners(); });
   const m = [];
-  if (dupFor) m.push('<div class="banner warn"><div><b>Possible duplicate</b>' + esc(dupFor) + '. Check the lots, then save anyway if this is a different award.</div><button class="btn sm danger" id="force">Save anyway</button></div>');
+  if (dupFor) m.push('<div class="banner warn"><div><b>Possible duplicate</b>' + esc(dupFor) + '. Check the lots, then save anyway if this is a different award.</div><button type="button" class="btn sm danger" id="force">Save anyway</button></div>');
   if (savedNote) m.push('<div class="banner ok"><div>' + esc(savedNote) + "</div></div>");
   const over = state.draft ? (() => { const h = holdings(state.draft.id), inE = {}; state.draft.arbs.forEach(a => { const k = nameKey(a.name); if (k) inE[k] = (inE[k] || 0) + (parseFloat(a.area) || 0); }); return Object.keys(inE).filter(k => (h[k] ? h[k].total : 0) + inE[k] > limit() + 1e-9).length; })() : 0;
   if (over) m.push('<div class="banner warn"><div><b>' + over + " ARB" + (over === 1 ? "" : "s") + " over the " + limit() + "-hectare award limit</b>The entry can still be saved; the Sheet marks it OVER 3 HA.</div></div>");

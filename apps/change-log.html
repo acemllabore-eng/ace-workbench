@@ -105,7 +105,7 @@ main{padding:var(--gap-l);max-width:1100px;margin:0 auto}
   <div class="hrow">
     <div><h1>Change Log</h1><div class="sub">Every change in the Survey Unit apps, and edits typed in LAD BAL (MOD)</div></div>
     <div class="sync"><span class="dot" id="dot"></span><span id="syncText">Not signed in</span>
-      <button class="btn sm" id="btnRefresh">Refresh</button><button class="btn sm" id="btnCsv" title="Download the lines shown as a CSV file">Export</button></div>
+      <button type="button" class="btn sm" id="btnRefresh">Refresh</button><button type="button" class="btn sm" id="btnCsv" title="Download the lines shown as a CSV file">Export</button></div>
   </div>
 </header>
 <main>
@@ -113,7 +113,7 @@ main{padding:var(--gap-l);max-width:1100px;margin:0 auto}
     <b>Sign in to the Survey Unit web app</b>
     <div class="muted" style="margin-top:4px;font-size:12.5px">Signed in once in the panel, every app uses it.</div>
     <div class="row"><label>Web app address<input id="cUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
-      <label>Your key<input id="cKey" type="password" autocomplete="off"></label><button class="btn primary" id="cGo">Sign in</button></div>
+      <label>Your key<input id="cKey" type="password" autocomplete="off"></label><button type="button" class="btn primary" id="cGo">Sign in</button></div>
   </section>
   <div id="banners"></div>
   <div id="body" hidden>
@@ -126,12 +126,12 @@ main{padding:var(--gap-l);max-width:1100px;margin:0 auto}
       <select id="fBy" aria-label="Person"></select>
       <label>From <input type="date" id="fFrom"></label>
       <label>To <input type="date" id="fTo"></label>
-      <button class="btn sm" id="fClear" hidden>Clear</button>
+      <button type="button" class="btn sm" id="fClear" hidden>Clear</button>
     </div>
     <div id="lhCard"></div>
     <div class="count"><span id="count"></span><span class="grow"></span><span id="track"></span></div>
     <div id="list"></div>
-    <div class="more" id="more" hidden><button class="btn" id="btnMore">Show more</button></div>
+    <div class="more" id="more" hidden><button type="button" class="btn" id="btnMore">Show more</button></div>
   </div>
 </main>
 <div class="toast" id="toast" hidden></div>

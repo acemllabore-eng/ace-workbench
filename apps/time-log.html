@@ -183,19 +183,19 @@ form.typed .timed{display:none}
   <div class="hrow">
     <h1>Time Log</h1>
     <div class="sync"><span class="dot" id="sDot"></span><span id="sText">Not connected</span>
-      <button class="btn sm" id="syncBtn">Sync now</button></div>
+      <button type="button" class="btn sm" id="syncBtn">Sync now</button></div>
   </div>
   <nav class="tabs" role="tablist" id="tabs">
-    <button class="tab" role="tab" data-v="cal">Calendar</button>
-    <button class="tab" role="tab" data-v="team" hidden>Team</button>
-    <button class="tab" role="tab" data-v="settings">Settings</button>
+    <button type="button" class="tab" role="tab" data-v="cal">Calendar</button>
+    <button type="button" class="tab" role="tab" data-v="team" hidden>Team</button>
+    <button type="button" class="tab" role="tab" data-v="settings">Settings</button>
   </nav>
 </header>
 <main id="main"></main>
 
 <div class="scrim" id="scrim" hidden></div>
 <aside class="drawer" id="drawer" hidden aria-labelledby="dTitle" role="dialog">
-  <div class="dhead"><div><h2 id="dTitle">Day</h2><div class="muted" id="dWho" style="font-size:12.5px"></div></div><span id="dBadge"></span><span style="flex:1"></span><button class="btn ghost sm" id="dClose">Close</button></div>
+  <div class="dhead"><div><h2 id="dTitle">Day</h2><div class="muted" id="dWho" style="font-size:12.5px"></div></div><span id="dBadge"></span><span style="flex:1"></span><button type="button" class="btn ghost sm" id="dClose">Close</button></div>
   <form class="dbody" id="form" novalidate>
     <div class="fgrid">
       <label class="f full"><span>Day type</span><select name="day_type">
@@ -215,10 +215,10 @@ form.typed .timed{display:none}
   </form>
   <div class="dfoot">
     <div class="ferr" id="fErr" role="alert"></div>
-    <button class="btn primary" id="fSave">Save</button>
-    <button class="btn" id="fCancel">Cancel</button>
+    <button type="button" class="btn primary" id="fSave">Save</button>
+    <button type="button" class="btn" id="fCancel">Cancel</button>
     <span style="flex:1"></span>
-    <button class="btn" id="fHist" hidden>History</button>
+    <button type="button" class="btn" id="fHist" hidden>History</button>
   </div>
 </aside>
 <div class="toast" id="toast" hidden role="status"></div>
@@ -438,9 +438,9 @@ function problemsHtml() {
   if (!state.problems.length) return "";
   return `<div class="banner bad" role="alert"><div style="flex:1"><b>${state.problems.length} ${state.problems.length === 1 ? "change was" : "changes were"} not saved to the Sheet</b>
     ${state.problems.map((p, i) => `<div class="prob"><div style="flex:1;min-width:220px"><span class="mono">${esc(p.what)}</span><br><span class="muted">${esc(p.kind === "conflict" ? p.detail : p.error)}</span></div>
-      ${p.kind === "conflict" ? `<button class="btn sm" data-act="mine" data-i="${i}">Use my version</button>` : ""}
-      ${p.mine && p.kind !== "conflict" ? `<button class="btn sm" data-act="fix" data-i="${i}">Fix and save</button>` : ""}
-      <button class="btn sm ghost" data-act="dismiss" data-i="${i}">Dismiss</button></div>`).join("")}</div></div>`;
+      ${p.kind === "conflict" ? `<button type="button" class="btn sm" data-act="mine" data-i="${i}">Use my version</button>` : ""}
+      ${p.mine && p.kind !== "conflict" ? `<button type="button" class="btn sm" data-act="fix" data-i="${i}">Fix and save</button>` : ""}
+      <button type="button" class="btn sm ghost" data-act="dismiss" data-i="${i}">Dismiss</button></div>`).join("")}</div></div>`;
 }
 
 function todayHtml() {
@@ -454,14 +454,14 @@ function todayHtml() {
     const w = worked(r);
     line = spans(r).join(" · ") || "Not timed in yet";
     if (w != null) line += " · " + fmtDur(w);
-    btn = next ? `<button class="btn primary" data-punch="${next}">${/out/.test(next) ? "Time out now" : "Time in now"}</button>` : "";
+    btn = next ? `<button type="button" class="btn primary" data-punch="${next}">${/out/.test(next) ? "Time out now" : "Time in now"}</button>` : "";
   }
   return `<section class="today"><div class="grow"><div class="lbl">Today · ${esc(new Date().toLocaleDateString("en-PH", { weekday: "long", month: "short", day: "numeric" }))}</div><div class="big">${esc(line)}</div></div>
-    ${btn}<button class="btn" data-day="${today()}">Edit today</button></section>`;
+    ${btn}<button type="button" class="btn" data-day="${today()}">Edit today</button></section>`;
 }
 
 function calHtml() {
-  if (!state.me) return `<div class="empty"><b>Connect first</b>${window.TL_HOSTED ? `Open Settings and enter your key from the Admin. Your calendar then shows here, and works offline after that.<br><br><button class="btn primary" data-go="settings">Open Settings</button>` : "Sign in with <b>Sign in</b> in the top bar of the Survey Unit panel. Your calendar then shows here, and works offline after that."}</div>`;
+  if (!state.me) return `<div class="empty"><b>Connect first</b>${window.TL_HOSTED ? `Open Settings and enter your key from the Admin. Your calendar then shows here, and works offline after that.<br><br><button type="button" class="btn primary" data-go="settings">Open Settings</button>` : "Sign in with <b>Sign in</b> in the top bar of the Survey Unit panel. Your calendar then shows here, and works offline after that."}</div>`;
   if (!who) who = state.me.name;
   const st = monthStats(who, month), first = new Date(month + "-01T00:00:00");
   const start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));   // back to Monday
@@ -488,8 +488,8 @@ function calHtml() {
     weeks.push({ from: wkFrom, total: wk, days: wkDays });
   }
   return (who === state.me.name ? todayHtml() : "") + `<div class="toolbar">
-      <button class="btn" data-mon="-1" aria-label="Previous month">‹</button><h2>${esc(title)}</h2><button class="btn" data-mon="1" aria-label="Next month">›</button>
-      <button class="btn ghost" data-mon="0">This month</button><span class="grow"></span>
+      <button type="button" class="btn" data-mon="-1" aria-label="Previous month">‹</button><h2>${esc(title)}</h2><button type="button" class="btn" data-mon="1" aria-label="Next month">›</button>
+      <button type="button" class="btn ghost" data-mon="0">This month</button><span class="grow"></span>
       ${people.length > 1 ? `<select id="who" aria-label="Employee">${people.map(p => `<option${p.name === who ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>` : `<span class="muted">${esc(who)}</span>`}
     </div>
     <div class="stats">
@@ -510,8 +510,8 @@ function teamHtml() {
   const rows = state.people.filter(p => p.role !== "admin" || logsOf(p.name, month).length).map(p => ({ p, s: monthStats(p.name, month) }))
     .sort((a, b) => a.p.name.localeCompare(b.p.name));
   const all = rows.reduce((a, r) => a + r.s.total, 0);
-  return `<div class="toolbar"><button class="btn" data-mon="-1" aria-label="Previous month">‹</button><h2>${esc(title)}</h2><button class="btn" data-mon="1" aria-label="Next month">›</button>
-      <button class="btn ghost" data-mon="0">This month</button></div>
+  return `<div class="toolbar"><button type="button" class="btn" data-mon="-1" aria-label="Previous month">‹</button><h2>${esc(title)}</h2><button type="button" class="btn" data-mon="1" aria-label="Next month">›</button>
+      <button type="button" class="btn ghost" data-mon="0">This month</button></div>
     <p class="count">${rows.length} ${rows.length === 1 ? "person" : "people"} · ${esc(fmtDur(all))} in all. Click a person to see their calendar.</p>
     ${rows.length ? `<table class="tbl"><thead><tr><th>Employee</th><th class="num">Days</th><th class="num">Hours</th><th class="num">Average</th><th class="num">Missing out</th><th class="num">TO</th><th class="num">RSO</th><th class="num">PSO</th></tr></thead><tbody>
     ${rows.map(r => `<tr data-who="${esc(r.p.name)}"><td><b>${esc(r.p.name)}</b> <span class="muted">${r.p.role === "member" ? "" : esc(r.p.role)}</span></td>
@@ -524,18 +524,18 @@ function settingsHtml() {
   return `<section class="panel"><h2>Sign-in</h2>${window.TL_HOSTED ? `<p>Your own key comes from the Admin. Everything you log is kept on this device and sent when online.</p>
       <div class="row"><input id="cUrl" type="hidden" value="${esc(state.cfg.url)}">
       <label class="f" style="max-width:220px"><span>Your key</span><input id="cKey" value="${esc(state.cfg.key)}" placeholder="ABCDE-12345" autocomplete="off"></label>
-      <button class="btn primary" id="cSave">Save and connect</button></div>` : `<p>One sign-in for every app: <b>Sign in</b> in the top bar of the Survey Unit panel. Sign out there too. Everything you log is kept on this device and sent when online.</p>`}
+      <button type="button" class="btn primary" id="cSave">Save and connect</button></div>` : `<p>One sign-in for every app: <b>Sign in</b> in the top bar of the Survey Unit panel. Sign out there too. Everything you log is kept on this device and sent when online.</p>`}
       <p style="margin:12px 0 0">This device: <span class="mono">${esc(state.cfg.device)}</span>${state.me ? ` · Signed in as <b>${esc(state.me.name)}</b> (${esc(state.me.role)})` : ""}</p></section>
     ${admin ? `<section class="panel"><h2>Employees</h2><p>Each employee gets their own key and logs only their own days. Hand the key over in person; it shows here until you hide it.</p>
       <div class="row"><label class="f"><span>Full name</span><input id="mName" maxlength="80" placeholder="e.g. JUAN DELA CRUZ"></label>
       <label class="f" style="max-width:220px"><span>Role</span><select id="mRole"><option value="member">Employee</option><option value="head">Head (sees and corrects all)</option><option value="admin">Admin</option></select></label>
-      <button class="btn primary" id="mAdd">Add employee</button></div>
-      ${state.newKeys.map((k, i) => `<div><span class="keybox">${esc(k.name)}: ${esc(k.key)}</span> <button class="btn sm ghost" data-hidekey="${i}">Hide</button></div>`).join("")}
+      <button type="button" class="btn primary" id="mAdd">Add employee</button></div>
+      ${state.newKeys.map((k, i) => `<div><span class="keybox">${esc(k.name)}: ${esc(k.key)}</span> <button type="button" class="btn sm ghost" data-hidekey="${i}">Hide</button></div>`).join("")}
       <table class="tbl" style="margin-top:16px"><thead><tr><th>Employee</th><th>Role</th><th></th></tr></thead><tbody>
-      ${state.people.filter(p => p.name !== state.me.name).map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.role)}</td><td style="text-align:right"><button class="btn sm" data-newkey="${esc(p.name)}">New key</button> <button class="btn sm" data-off="${esc(p.name)}">Switch off</button></td></tr>`).join("")}
+      ${state.people.filter(p => p.name !== state.me.name).map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.role)}</td><td style="text-align:right"><button type="button" class="btn sm" data-newkey="${esc(p.name)}">New key</button> <button type="button" class="btn sm" data-off="${esc(p.name)}">Switch off</button></td></tr>`).join("")}
       </tbody></table></section>` : ""}
     <section class="panel"><h2>On this device</h2><p>${Object.keys(state.items).length} days kept here · ${state.outbox.length} waiting to send${state.lastSync ? " · last synced " + esc(fmtTime(state.lastSync)) : ""}.</p>
-      <button class="btn" id="cForget">Remove this device's copy</button></section>`;
+      <button type="button" class="btn" id="cForget">Remove this device's copy</button></section>`;
 }
 
 /* ---------- Drawer ---------- */

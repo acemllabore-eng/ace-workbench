@@ -194,9 +194,9 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
     </div>
     <div class="sync">
       <span class="dot" id="dot"></span><span id="syncText">Not signed in</span>
-      <button class="btn sm" id="btnSync" title="Read the Sheet again and send waiting edits (R)">Refresh</button>
-      <button class="btn sm" id="btnCols" title="Choose the columns of the list">Columns</button>
-      <button class="btn sm ghost" id="btnSetup" title="Web app address and key">Sign-in</button>
+      <button type="button" class="btn sm" id="btnSync" title="Read the Sheet again and send waiting edits (R)">Refresh</button>
+      <button type="button" class="btn sm" id="btnCols" title="Choose the columns of the list">Columns</button>
+      <button type="button" class="btn sm ghost" id="btnSetup" title="Web app address and key">Sign-in</button>
     </div>
   </div>
 </header>
@@ -207,7 +207,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
     <div class="row">
       <label class="f">Web app address<input id="cUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
       <label class="f">Your key<input id="cKey" type="password" autocomplete="off"></label>
-      <button class="btn primary" id="cGo">Sign in</button>
+      <button type="button" class="btn primary" id="cGo">Sign in</button>
     </div>
   </section>
 
@@ -220,14 +220,14 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         <input id="q" type="search" aria-label="Search New Lands records" placeholder="Search LHID, landowner, title, lot, survey no., module…  ( / )" autocomplete="off">
       </div>
-      <button class="btn sm" id="fClear" hidden>Clear filters</button>
+      <button type="button" class="btn sm" id="fClear" hidden>Clear filters</button>
     </div>
     <details class="feed" id="feed" hidden>
       <summary><span id="feedTitle">Changes from the Sheet</span></summary>
       <ol id="feedList"></ol>
     </details>
     <div class="listhead"><span id="count"></span><span class="grow"></span><span class="hint">Click a column name to sort · pick or type under it to filter · click a row to open it · blue edge: changed in the Sheet · gold: your edit waiting · red: conflict</span></div>
-    <div class="tblwrap" id="tblwrap" data-tt="off"><table class="tbl" data-tt="off"><thead id="thead"></thead><tbody id="tbody"></tbody></table><div class="more" id="more" hidden><button class="btn" id="btnMore">Show more</button></div></div>
+    <div class="tblwrap" id="tblwrap" data-tt="off"><table class="tbl" data-tt="off"><thead id="thead"></thead><tbody id="tbody"></tbody></table><div class="more" id="more" hidden><button type="button" class="btn" id="btnMore">Show more</button></div></div>
   </div>
 
   <div id="loading" hidden><div class="card"><b>Reading LAD BAL (MOD)…</b><div class="hint">The first read brings every row (about 1 MB); later reads bring only the rows that changed.</div><div class="skel" style="width:90%"></div><div class="skel" style="width:70%"></div><div class="skel" style="width:80%"></div></div></div>
@@ -236,22 +236,22 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 <div class="scrim" id="scrim" hidden></div>
 <aside class="drawer" id="drawer" hidden aria-label="Landholding">
   <div class="dh">
-    <div class="row1"><h2 id="dTitle"></h2><button class="btn sm" id="dPrev" title="Previous in the list (↑)">↑</button><button class="btn sm" id="dNext" title="Next in the list (↓)">↓</button><button class="btn sm" id="dClose" title="Close (Esc)">✕</button></div>
+    <div class="row1"><h2 id="dTitle"></h2><button type="button" class="btn sm" id="dPrev" title="Previous in the list (↑)">↑</button><button type="button" class="btn sm" id="dNext" title="Next in the list (↓)">↓</button><button type="button" class="btn sm" id="dClose" title="Close (Esc)">✕</button></div>
     <div class="meta" id="dMeta"></div>
   </div>
   <nav class="dnav" id="dNav"></nav>
   <div class="dbody" id="dBody"></div>
   <div class="df">
     <span class="grow" id="dState"></span>
-    <button class="btn" id="dDiscard" hidden>Undo changes</button>
-    <button class="btn primary" id="dSave" hidden>Save to Sheet</button>
+    <button type="button" class="btn" id="dDiscard" hidden>Undo changes</button>
+    <button type="button" class="btn primary" id="dSave" hidden>Save to Sheet</button>
   </div>
 </aside>
 
 <dialog id="colDlg">
-  <div class="dlg-h"><b>Columns of the list</b><button class="btn sm ghost" id="colReset">Default</button></div>
+  <div class="dlg-h"><b>Columns of the list</b><button type="button" class="btn sm ghost" id="colReset">Default</button></div>
   <div class="dlg-b" id="colBody"></div>
-  <div class="dlg-f"><button class="btn primary" id="colDone">Done</button></div>
+  <div class="dlg-f"><button type="button" class="btn primary" id="colDone">Done</button></div>
 </dialog>
 <div class="toast" id="toast" hidden></div>
 
@@ -538,10 +538,10 @@ function renderSync() {
 }
 function renderBanners() {
   const out = [];
-  if (state.problems.length) out.push(`<div class="banner"><div class="grow"><b>${state.problems.length} change${state.problems.length === 1 ? "" : "s"} did not go into the Google Sheet</b><ul>${state.problems.slice(-8).map(p => `<li><b style="display:inline">${esc(p.what)}</b>: ${esc(p.error)}</li>`).join("")}</ul></div><button class="btn sm" data-act="dismissProblems">Dismiss</button></div>`);
+  if (state.problems.length) out.push(`<div class="banner"><div class="grow"><b>${state.problems.length} change${state.problems.length === 1 ? "" : "s"} did not go into the Google Sheet</b><ul>${state.problems.slice(-8).map(p => `<li><b style="display:inline">${esc(p.what)}</b>: ${esc(p.error)}</li>`).join("")}</ul></div><button type="button" class="btn sm" data-act="dismissProblems">Dismiss</button></div>`);
   if (state.conflicts.length) out.push(`<div class="banner warn"><div class="grow"><b>${state.conflicts.length} edit${state.conflicts.length === 1 ? "" : "s"} not saved: someone changed ${state.conflicts.length === 1 ? "that cell" : "those cells"} in the Sheet first</b>Open the LH to keep the Sheet's value or put yours over it.<ul>${state.conflicts.slice(0, 6).map(c => `<li><a href="#" data-open="${esc(c.k)}">LHID ${esc(c.lhid)}</a> · ${esc(label(c.head))}: Sheet has “${esc(c.sheet)}”, you typed “${esc(c.val)}”</li>`).join("")}</ul></div></div>`);
   if (readError && lastError) out.push(`<div class="banner"><div class="grow"><b>The Sheet could not be read</b>${esc(lastError)}. The list below is the copy from ${esc(fmtTime(state.lastSync) || "before")}. The Admin has been alerted (runSheetChecks).</div></div>`);
-  else if (D && state.lastSync && Date.now() - new Date(state.lastSync).getTime() > STALE_MS) out.push(`<div class="banner warn"><div class="grow"><b>This is a copy from ${esc(fmtTime(state.lastSync))}</b>It has not been refreshed for ${Math.round((Date.now() - new Date(state.lastSync).getTime()) / 60000)} minutes${online ? "" : " (no connection)"}; the Sheet may have newer values.</div><button class="btn sm" data-act="sync">Refresh now</button></div>`);
+  else if (D && state.lastSync && Date.now() - new Date(state.lastSync).getTime() > STALE_MS) out.push(`<div class="banner warn"><div class="grow"><b>This is a copy from ${esc(fmtTime(state.lastSync))}</b>It has not been refreshed for ${Math.round((Date.now() - new Date(state.lastSync).getTime()) / 60000)} minutes${online ? "" : " (no connection)"}; the Sheet may have newer values.</div><button type="button" class="btn sm" data-act="sync">Refresh now</button></div>`);
   if (D && state.me && !state.canEdit) out.push(`<div class="banner info"><div class="grow"><b>View only</b>You can read the desk. Changes to the Sheet are made by the Admin and the people the Admin named.</div></div>`);
   if (!dataKept) out.push(`<div class="banner warn"><div class="grow"><b>This device could not keep a copy of the list</b>It works while open but will read the whole Sheet again next time.</div></div>`);
   $("banners").innerHTML = out.join("");
@@ -580,7 +580,7 @@ function renderFeed() {
     const lh = "LHID " + f.k.split("|")[0];
     const what = f.head ? `<b>${esc(label(f.head))}</b>: ${esc(f.from || "(blank)")} → ${esc(f.to || "(blank)")}` : esc(f.to);
     return `<li data-open="${esc(f.k)}"><span class="when">${esc(clock(f.at))}</span><span class="what">${what} · ${esc(lh)}${who ? " · " + esc(who) : ""}</span></li>`;
-  }).join("") + `<li style="cursor:default"><button class="btn sm" data-act="clearFeed">Clear this list</button></li>`;
+  }).join("") + `<li style="cursor:default"><button type="button" class="btn sm" data-act="clearFeed">Clear this list</button></li>`;
 }
 function listCols() {
   const want = (state.cols && state.cols.length ? state.cols : DEFAULT_COLS).map(U);
@@ -689,8 +689,8 @@ function renderDrawer() {
   const groups = groupsFor(), ro = i => !state.canEdit || D.ro[i];
   $("dNav").innerHTML = groups.map(([name, idx], gi) => {
     const n = idx.filter(i => i in draft || pendingFor(x, D.heads[i]) || conf.some(c => U(c.head) === U(D.heads[i]))).length;
-    return `<button data-go="g${gi}">${esc(name)}${n ? `<span class="n">${n}</span>` : ""}</button>`;
-  }).join("") + `<button data-go="ghist">History</button>`;
+    return `<button type="button" data-go="g${gi}">${esc(name)}${n ? `<span class="n">${n}</span>` : ""}</button>`;
+  }).join("") + `<button type="button" data-go="ghist">History</button>`;
   // Inputs keep focus and caret across re-renders only when the body is not rebuilt while typing.
   const sig = [x.hash, state.canEdit, JSON.stringify(state.outbox.filter(o => o.k === k)), JSON.stringify(conf), !!histCache[k]].join("|");
   if ($("dBody").dataset.k === k && ($("dBody").dataset.sig === sig || $("dBody").contains(document.activeElement))) { renderDrawerState(x); return; }
@@ -700,10 +700,10 @@ function renderDrawer() {
     const v = i in draft ? draft[i] : p ? p.val : x.c[i], lock = ro(i), wide = LONG.includes(u) || (v && v.length > 48);
     const list = DOM[i] ? ` list="dl${i}"` : "";
     const input = wide ? `<textarea data-c="${i}" rows="3"${lock ? " readonly" : ""}>${esc(v)}</textarea>` : `<input data-c="${i}" value="${esc(v)}"${list}${lock ? " readonly" : ""} autocomplete="off">`;
-    const dateBtn = DATEISH[i] && !lock ? `<label class="ib" title="Pick a date">${ICON_CAL}<input type="date" data-date="${i}" value="${esc(toISO(v))}"></label><button class="ib" data-today="${i}" title="Today" style="width:auto;padding:0 8px;font-size:12px">Today</button>` : "";
+    const dateBtn = DATEISH[i] && !lock ? `<label class="ib" title="Pick a date">${ICON_CAL}<input type="date" data-date="${i}" value="${esc(toISO(v))}"></label><button type="button" class="ib" data-today="${i}" title="Today" style="width:auto;padding:0 8px;font-size:12px">Today</button>` : "";
     let note = "";
-    if (c) note = `<div class="note bad">Sheet now has “${esc(c.sheet || "(blank)")}”, you typed “${esc(c.val)}”. <button data-keep="${i}">Keep the Sheet's</button> · <button data-force="${i}">Put mine over it</button></div>`;
-    else if (p) note = `<div class="note acc">Waiting to be sent · Sheet has “${esc(x.c[i] || "(blank)")}” <button data-undo="${i}">undo</button></div>`;
+    if (c) note = `<div class="note bad">Sheet now has “${esc(c.sheet || "(blank)")}”, you typed “${esc(c.val)}”. <button type="button" data-keep="${i}">Keep the Sheet's</button> · <button type="button" data-force="${i}">Put mine over it</button></div>`;
+    else if (p) note = `<div class="note acc">Waiting to be sent · Sheet has “${esc(x.c[i] || "(blank)")}” <button type="button" data-undo="${i}">undo</button></div>`;
     else if (DATEISH[i] && serialDate(x.c[i])) note = `<div class="note">The Sheet shows the number ${esc(x.c[i])}, which is ${esc(serialDate(x.c[i]))} as a date.</div>`;
     else if (D.ro[i] && state.canEdit) note = `<div class="note">${/LHID|^COLUMN 1$/.test(u) ? "The key of the LH; change it in the Sheet." : "Worked out by a formula in the Sheet."}</div>`;
     return `<div class="fld${wide ? " wide" : ""}${i in draft ? " chg" : ""}${p ? " pend" : ""}${c ? " clash" : ""}" data-f="${i}"><div class="lbl"><span title="${esc(h)}">${esc(label(h))}</span>${D.ro[i] ? '<span class="lock">locked</span>' : ""}</div><div class="box">${input}${dateBtn}</div>${note}</div>`;

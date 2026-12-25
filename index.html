@@ -425,10 +425,10 @@ try{ if(localStorage.getItem("aw.look") !== "classic") document.documentElement.
   <a class="brand" href="#"><div class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M7 13V5M4.6 7.6 7 5l2.4 2.6" stroke-width="1.8"/><polygon points="13,9 24,6.5 27.5,15 22.5,23.5 12.5,20" fill="currentColor" fill-opacity=".14" stroke-width="2.2"/><path d="M8 24.6 12.5 20" stroke-width="1.6" stroke-dasharray="1.6 1.8"/></g><g fill="currentColor"><circle cx="13" cy="9" r="1.6"/><circle cx="24" cy="6.5" r="1.6"/><circle cx="27.5" cy="15" r="1.6"/><circle cx="22.5" cy="23.5" r="1.6"/><circle cx="12.5" cy="20" r="1.6"/><polygon points="4,28.5 8,22.5 12,28.5"/></g></svg></div><b>Survey Unit <span>Masbate</span></b></a>
   <div class="navscroll" id="nav"></div>
   <div class="railfoot">
-    <button class="item" id="themeBtn" title="Light or dark"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span><span class="txt"><b>Theme</b></span></button>
-    <button class="item" id="lookBtn" title="Diagram or classic look (this device)"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="7" height="6" rx="1"/><rect x="14" y="14" width="7" height="6" rx="1"/><path d="M10 7h4v10"/></svg></span><span class="txt"><b id="lookLbl">Classic look</b></span></button>
-    <button class="item" id="fxBtn" title="Special effects on or off (this device)"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span><span class="txt"><b id="fxLbl">Effects on</b></span></button>
-    <button class="item" id="collapse" title="Collapse sidebar"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></span><span class="txt"><b>Collapse</b></span></button>
+    <button type="button" class="item" id="themeBtn" title="Light or dark"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span><span class="txt"><b>Theme</b></span></button>
+    <button type="button" class="item" id="lookBtn" title="Diagram or classic look (this device)"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="7" height="6" rx="1"/><rect x="14" y="14" width="7" height="6" rx="1"/><path d="M10 7h4v10"/></svg></span><span class="txt"><b id="lookLbl">Classic look</b></span></button>
+    <button type="button" class="item" id="fxBtn" title="Special effects on or off (this device)"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span><span class="txt"><b id="fxLbl">Effects on</b></span></button>
+    <button type="button" class="item" id="collapse" title="Collapse sidebar"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></span><span class="txt"><b>Collapse</b></span></button>
   </div>
 </aside>
 
@@ -437,17 +437,17 @@ try{ if(localStorage.getItem("aw.look") !== "classic") document.documentElement.
     <a class="mbrand" href="#" aria-label="Home"><span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M7 13V5M4.6 7.6 7 5l2.4 2.6" stroke-width="1.8"/><polygon points="13,9 24,6.5 27.5,15 22.5,23.5 12.5,20" fill="currentColor" fill-opacity=".14" stroke-width="2.2"/><path d="M8 24.6 12.5 20" stroke-width="1.6" stroke-dasharray="1.6 1.8"/></g><g fill="currentColor"><circle cx="13" cy="9" r="1.6"/><circle cx="24" cy="6.5" r="1.6"/><circle cx="27.5" cy="15" r="1.6"/><circle cx="22.5" cy="23.5" r="1.6"/><circle cx="12.5" cy="20" r="1.6"/><polygon points="4,28.5 8,22.5 12,28.5"/></g></svg></span><b>Survey Unit <span>Masbate</span></b></a>
     <div class="crumbs" id="crumbs"></div>
     <span class="spacer"></span>
-    <button class="who out" id="whoBtn" title="Sign in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Sign in</span></button>
+    <button type="button" class="who out" id="whoBtn" title="Sign in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Sign in</span></button>
     <span class="net" id="net"><span class="dot"></span><span class="lbl"></span></span>
-    <button class="search" id="searchBtn" title="Search apps (Ctrl K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span>Search apps…</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="search" id="searchBtn" title="Search apps (Ctrl K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span>Search apps…</span><kbd>Ctrl K</kbd></button>
     <div class="menuwrap">
-      <button class="appsbtn" id="appsBtn" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span class="lbl">Apps</span></button>
+      <button type="button" class="appsbtn" id="appsBtn" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span class="lbl">Apps</span></button>
       <div class="menu" id="appsMenu" role="menu" hidden></div>
     </div>
-    <button class="ibtn" id="reload" title="Reload app" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg></button>
+    <button type="button" class="ibtn" id="reload" title="Reload app" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg></button>
     <a class="ibtn" id="popout" title="Open in its own tab" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
-    <button class="ibtn" id="install" title="Install on this phone or PC" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg></button>
-    <button class="ibtn" id="themeTop" title="Light or dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    <button type="button" class="ibtn" id="install" title="Install on this phone or PC" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg></button>
+    <button type="button" class="ibtn" id="themeTop" title="Light or dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
     <div class="load" id="load" hidden><i></i></div>
   </div>
   <div class="stage">
@@ -467,7 +467,7 @@ try{ if(localStorage.getItem("aw.look") !== "classic") document.documentElement.
       <h3 id="downTitle">App is not running</h3>
       <p id="downText"></p>
       <code id="downCmd"></code>
-      <button class="btn primary" id="retry">Try again</button>
+      <button type="button" class="btn primary" id="retry">Try again</button>
     </div></div>
   </div>
 </main>
@@ -478,7 +478,7 @@ try{ if(localStorage.getItem("aw.look") !== "classic") document.documentElement.
     <p>One address and one key per person open every app: Dashboard, Unit Desk, Time Log, Survey Calendar, Chatroom, Databases, SR and RSS Verification Desks. The admin gives you your key.</p>
     <label>Web app address<input id="sUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
     <label>Your key<input id="sKey" placeholder="ABCDE-12345" autocomplete="off" style="font-family:var(--mono);letter-spacing:.06em"></label>
-    <div class="row"><span class="msg" id="sMsg">Kept on this device only.</span><button class="btn" id="sOut">Sign out</button><button class="btn primary" id="sGo">Sign in</button></div>
+    <div class="row"><span class="msg" id="sMsg">Kept on this device only.</span><button type="button" class="btn" id="sOut">Sign out</button><button type="button" class="btn primary" id="sGo">Sign in</button></div>
   </div>
 </div>
 

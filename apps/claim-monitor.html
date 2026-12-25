@@ -218,7 +218,7 @@ details.sign .fgrid{margin-top:10px}
     <div class="sync"><span class="dot" id="sDot"></span><span id="sText">Not connected</span>
       <button class="btn sm" id="avJumpBtn" type="button">Availability</button>
       <button class="btn sm" id="revJumpBtn" type="button">Review</button>
-      <button class="btn sm" id="syncBtn">Refresh</button></div>
+      <button type="button" class="btn sm" id="syncBtn">Refresh</button></div>
   </div>
 </header>
 <main id="main">
@@ -258,9 +258,9 @@ details.sign .fgrid{margin-top:10px}
         </div>
         <datalist id="claimants"></datalist>
         <div class="actions">
-          <button class="btn primary" id="findBtn">Find best LHs</button>
-          <button class="btn" id="printBtn">Print form</button>
-          <button class="btn" id="logBtn" hidden>Log claim</button>
+          <button type="button" class="btn primary" id="findBtn">Find best LHs</button>
+          <button type="button" class="btn" id="printBtn">Print form</button>
+          <button type="button" class="btn" id="logBtn" hidden>Log claim</button>
         </div>
         <details class="sign"><summary>Signatories on the form</summary>
           <div class="fgrid">
@@ -275,7 +275,7 @@ details.sign .fgrid{margin-top:10px}
     <section>
       <h2 class="sec"><span id="sumTitle">Summary</span><span class="grow"></span><span class="muted" id="asof" style="text-transform:none;letter-spacing:0;font-weight:400"></span></h2>
       <div class="tiles" id="tiles"></div>
-      <h2 class="sec">Support list<span class="grow"></span><button class="btn sm" id="clearBtn">Clear picks</button></h2>
+      <h2 class="sec">Support list<span class="grow"></span><button type="button" class="btn sm" id="clearBtn">Clear picks</button></h2>
       <div id="match"></div>
       <div class="tblwrap"><table class="tbl" id="lhTbl"></table></div>
       <div class="listbar"><label><input type="checkbox" id="showTaken"> Show LHs already claimed</label><span id="listNote"></span></div>
@@ -559,7 +559,7 @@ function render() {
   if (!signed || locked) return;
   const pr = $("problems");
   pr.hidden = !state.problems.length;
-  pr.innerHTML = state.problems.length ? `<b>${state.problems.length} claim change(s) not saved</b>${state.problems.map(p => `<div>${esc(p.what)}: ${esc(p.error)}</div>`).join("")}<button class="btn sm" id="dismiss" style="margin-top:8px">Dismiss</button>` : "";
+  pr.innerHTML = state.problems.length ? `<b>${state.problems.length} claim change(s) not saved</b>${state.problems.map(p => `<div>${esc(p.what)}: ${esc(p.error)}</div>`).join("")}<button type="button" class="btn sm" id="dismiss" style="margin-top:8px">Dismiss</button>` : "";
   renderForm(); renderSummary(); renderList(); renderGroups(); renderAvail(); renderReview(); renderHist();
 }
 function renderForm() {
@@ -706,7 +706,7 @@ function renderGroups() {
     return `<tr class="pick${open ? " sel" : ""}" data-group="${esc(g.id)}" title="Show the claims in this group"><td class="num">${esc(g.id)}</td><td>${esc(g.note || "—")}</td><td>${sv || "—"}</td><td class="nm" title="${esc(dm)}">${esc(dm)}</td>
       <td class="r num">${g.targetAmount ? peso(g.targetAmount).slice(1) : "—"}</td><td class="r num">${peso(g.claimedPeso).slice(1)}</td><td class="r num">${g.targetAmount ? (left >= 0 ? "" : "−") + peso(Math.abs(left)).slice(1) : "—"}</td>
       <td><span class="pill ${tone}">${stTxt}</span></td>
-      <td style="text-align:right;white-space:nowrap">${g.targetAmount && left >= 1 ? `<button class="btn sm" data-cont-group="${esc(g.id)}">Continue</button>` : ""}</td></tr>${detail}`;
+      <td style="text-align:right;white-space:nowrap">${g.targetAmount && left >= 1 ? `<button type="button" class="btn sm" data-cont-group="${esc(g.id)}">Continue</button>` : ""}</td></tr>${detail}`;
   }).join("");
   $("groups").innerHTML = `<div class="tblwrap" style="max-height:360px"><table class="tbl">${head}<tbody>${rows}</tbody></table></div>`;
 }
@@ -954,7 +954,7 @@ function renderHist() {
       </tbody></table></div></td></tr>` : "";
     return `<tr class="pick${voided ? " taken" : ""}${open ? " sel" : ""}" data-claim="${esc(c.claim_id)}" title="Show the LHs of this claim"><td class="num">${esc(c.claim_id)}${c.group_id ? ` <span class="pill info">${esc(c.group_id)}</span>` : ""}${voided ? ` <span class="pill bad">voided</span>` : ""}${left.length ? ` <span class="pill warn" title="${esc(left.join(", "))}">${left.length} LH${left.length === 1 ? "" : "s"} still claimed</span>` : ""}</td><td>${esc(c.claim_date)}</td><td class="hs">${esc(c.darmo)}</td><td>${esc(c.type)}</td><td class="hs">${esc(c.claimant)}</td>
       <td class="r num">${f.amount ? peso(f.amount).slice(1) : "—"}</td><td class="r hs num">${f.amount ? ha(f.askHa) : "—"}</td><td class="r num">${ha(f.lhHa)}</td><td>${diffPill(f)}</td><td class="r hs num">${esc(c.lh_count)}</td>
-      <td style="text-align:right;white-space:nowrap">${boss() && !voided && !c.group_id && f.amount && f.lhValue < f.amount - 1 ? `<button class="btn sm" data-combine="${esc(c.claim_id)}" title="Combine this short standalone claim with a new claim">Combine</button> ` : ""}<button class="btn sm" data-reprint="${esc(c.claim_id)}">Print</button>${boss() && !voided ? ` <button class="btn sm ghost" data-void="${esc(c.claim_id)}">Void</button>` : ""}${boss() && left.length ? ` <button class="btn sm ghost" data-redo="${esc(c.claim_id)}">Clear LHs</button>` : ""}</td></tr>${detail}`;
+      <td style="text-align:right;white-space:nowrap">${boss() && !voided && !c.group_id && f.amount && f.lhValue < f.amount - 1 ? `<button type="button" class="btn sm" data-combine="${esc(c.claim_id)}" title="Combine this short standalone claim with a new claim">Combine</button> ` : ""}<button type="button" class="btn sm" data-reprint="${esc(c.claim_id)}">Print</button>${boss() && !voided ? ` <button type="button" class="btn sm ghost" data-void="${esc(c.claim_id)}">Void</button>` : ""}${boss() && left.length ? ` <button type="button" class="btn sm ghost" data-redo="${esc(c.claim_id)}">Clear LHs</button>` : ""}</td></tr>${detail}`;
   }).join("");
   const foot = live.length ? `<tfoot><tr class="sum"><td colspan="5">Total, ${live.length} claim${live.length === 1 ? "" : "s"} not voided</td><td class="r num">${peso(tot.amount).slice(1)}</td><td class="r hs num">${ha(tot.askHa)}</td><td class="r num">${ha(tot.lhHa)}</td><td>${diffPill(tot.amount ? tot : { amount: 0 })}</td><td class="hs"></td><td></td></tr></tfoot>` : "";
   $("hist").innerHTML = `<div class="tblwrap" style="max-height:420px"><table class="tbl">${head}<tbody>${wait}${rows}</tbody>${foot}</table></div>`;

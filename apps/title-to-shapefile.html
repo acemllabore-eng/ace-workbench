@@ -144,9 +144,9 @@ td.dec.bad{color:var(--bad)}
 <div id="scan" hidden>
   <div id="scanbar">
     <span class="t" id="scantitle">Scan</span>
-    <button id="zout" title="Zoom out">−</button><span id="zoompct">100%</span><button id="zin" title="Zoom in">+</button>
-    <button id="zfit" title="Fit width">Fit</button>
-    <button id="scanhide" title="Hide the scan column">Hide</button>
+    <button type="button" id="zout" title="Zoom out">−</button><span id="zoompct">100%</span><button type="button" id="zin" title="Zoom in">+</button>
+    <button type="button" id="zfit" title="Fit width">Fit</button>
+    <button type="button" id="scanhide" title="Hide the scan column">Hide</button>
   </div>
   <div id="scanview"><div id="scanimgs"></div></div>
 </div>
@@ -155,24 +155,24 @@ td.dec.bad{color:var(--bad)}
   <header>
     <div><h1>Title to Shapefile</h1>
     <p>Title no. and technical description only. Shapefile in PRS92 PTM zone 4 (EPSG 3124). Runs in this browser, no server.</p></div>
-    <button id="scanshow" hidden>Show scan</button>
+    <button type="button" id="scanshow" hidden>Show scan</button>
   </header>
 
   <section>
     <h2>1. Entry</h2>
     <div class="btnrow" style="margin-top:0">
-      <button id="newbtn" class="primary" title="Start an empty TD">New TD</button>
-      <button id="pastebtn" title="Paste the technical description text, or a JSON">Paste TD text / JSON</button>
-      <button id="jsonbtn">Load JSON file…</button><input id="jsonfile" type="file" accept=".json,application/json,.txt" hidden>
-      <button id="e2cbtn" title="Read the title no., lot, survey, tie point, area, tie line and boundary lines from a filled E2C workbook (1241_E2C_light layout)">Import E2C Excel…</button><input id="e2cfile" type="file" accept=".xlsm,.xlsx,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
-      <button id="attachbtn" title="Show a title PDF or photo beside the form, to check values by eye (this session only)">Attach scan…</button>
+      <button type="button" id="newbtn" class="primary" title="Start an empty TD">New TD</button>
+      <button type="button" id="pastebtn" title="Paste the technical description text, or a JSON">Paste TD text / JSON</button>
+      <button type="button" id="jsonbtn">Load JSON file…</button><input id="jsonfile" type="file" accept=".json,application/json,.txt" hidden>
+      <button type="button" id="e2cbtn" title="Read the title no., lot, survey, tie point, area, tie line and boundary lines from a filled E2C workbook (1241_E2C_light layout)">Import E2C Excel…</button><input id="e2cfile" type="file" accept=".xlsm,.xlsx,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+      <button type="button" id="attachbtn" title="Show a title PDF or photo beside the form, to check values by eye (this session only)">Attach scan…</button>
       <input id="attachfile" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" multiple hidden>
     </div>
     <div id="pastebox" hidden style="margin-top:8px">
       <textarea id="pastetxt" aria-label="Technical description as printed" rows="8" placeholder="Paste the TD as printed, e.g.&#10;Beginning at a point marked &quot;1&quot; on plan, being S. 19 deg. 10'W., 6250.56 m. from BLLM No. 1, Cad-810-D; thence S. 37 deg. 22'E., 298.95 m. to point 2; …&#10;&#10;or a JSON from the Template / AI prompt."></textarea>
-      <div class="btnrow"><button id="pasteload" class="primary">Read</button><button id="pastecancel">Cancel</button>
-        <button id="promptbtn" title="Copy instructions to give another AI together with the title image">Copy AI prompt</button>
-        <button id="tplbtn" title="Download an example JSON file">JSON template</button></div>
+      <div class="btnrow"><button type="button" id="pasteload" class="primary">Read</button><button type="button" id="pastecancel">Cancel</button>
+        <button type="button" id="promptbtn" title="Copy instructions to give another AI together with the title image">Copy AI prompt</button>
+        <button type="button" id="tplbtn" title="Download an example JSON file">JSON template</button></div>
     </div>
     <div id="importmsg"></div>
     <div class="small" id="savestate" style="margin-top:8px">Nothing is saved by this page. Export the shapefile or the E2C workbook before closing it.</div>
@@ -193,12 +193,12 @@ td.dec.bad{color:var(--bad)}
   </section>
 
   <section>
-    <h2>3. Tie point <span class="seg" id="datum"><button data-d="PRS92" class="on">PRS92</button><button data-d="LUZON1911">Luzon 1911</button></span></h2>
+    <h2>3. Tie point <span class="seg" id="datum"><button type="button" data-d="PRS92" class="on">PRS92</button><button type="button" data-d="LUZON1911">Luzon 1911</button></span></h2>
     <div class="row"><label class="f">As written on the TD <input id="tie_label"></label></div>
     <div class="row">
       <label class="f">Database <select id="tiedb"></select></label>
-      <button id="tiecsv" title="Add a CSV of tie points (columns: name or ID, N, E; optional survey, municipality, datum). Kept on this device." style="align-self:flex-end">+ CSV</button>
-      <button id="tiedbdel" title="Remove this CSV database from this device" style="align-self:flex-end" hidden>Remove</button>
+      <button type="button" id="tiecsv" title="Add a CSV of tie points (columns: name or ID, N, E; optional survey, municipality, datum). Kept on this device." style="align-self:flex-end">+ CSV</button>
+      <button type="button" id="tiedbdel" title="Remove this CSV database from this device" style="align-self:flex-end" hidden>Remove</button>
       <input id="tiecsvfile" type="file" accept=".csv,.txt,.tsv,text/csv" hidden>
     </div>
     <div id="tiedbmsg"></div>
@@ -208,20 +208,20 @@ td.dec.bad{color:var(--bad)}
       <label class="f">Record <input id="tie_id" readonly></label>
       <label class="f">Northing <input id="tie_n" inputmode="decimal"></label>
       <label class="f">Easting <input id="tie_e" inputmode="decimal"></label>
-      <button id="tiemanual" style="align-self:flex-end" title="Clear the record and type N/E yourself">Manual</button>
+      <button type="button" id="tiemanual" style="align-self:flex-end" title="Clear the record and type N/E yourself">Manual</button>
     </div>
     <div class="small" id="tienote">Pick a record, or press Manual and type the N/E. Typing over a record's N/E makes it MANUAL. The datum of the grid values is not in the database: use the toggle.</div>
   </section>
 
   <section>
-    <h2>4. Technical description <span class="seg" id="entrymode" title="How lines are typed"><button data-m="td" class="on">TD</button><button data-m="e2c">E2C codes</button></span></h2>
+    <h2>4. Technical description <span class="seg" id="entrymode" title="How lines are typed"><button type="button" data-m="td" class="on">TD</button><button type="button" data-m="e2c">E2C codes</button></span></h2>
     <div id="e2chelp" class="small" hidden style="margin-bottom:6px">E2C encoding — <b>Dir</b>: 9 NE · 7 NW · 3 SE · 1 SW · 8 N · 2 S · 6 E · 4 W &nbsp; <b>DDMM</b>: 37°22' = 3722 &nbsp; <b>Dist ×100</b>: 298.95 m = 29895. Enter moves to the next box and opens a new line.</div>
     <table>
       <thead id="thead"></thead>
       <tbody id="tierow"></tbody>
       <tbody id="lines"></tbody>
     </table>
-    <div class="btnrow"><button id="addrow">+ line</button><button id="closebtn">Close polygon</button><span class="small" id="closestate" style="align-self:center"></span></div>
+    <div class="btnrow"><button type="button" id="addrow">+ line</button><button type="button" id="closebtn">Close polygon</button><span class="small" id="closestate" style="align-self:center"></span></div>
     <div id="notes"></div>
   </section>
 
@@ -232,18 +232,18 @@ td.dec.bad{color:var(--bad)}
   </section>
 
   <section>
-    <h2>6. Batch: many lots in one shapefile <button id="batchclear" hidden title="Remove every lot from the batch">Clear</button></h2>
+    <h2>6. Batch: many lots in one shapefile <button type="button" id="batchclear" hidden title="Remove every lot from the batch">Clear</button></h2>
     <div class="small" style="margin-bottom:8px">Add each finished lot, then press New TD for the next title. Export batch writes them all into one shapefile, one polygon per lot. The batch is kept in this page only, until it is closed.</div>
-    <button id="batchadd" disabled style="width:100%">Add this lot to the batch</button>
+    <button type="button" id="batchadd" disabled style="width:100%">Add this lot to the batch</button>
     <div id="batchlist"></div>
-    <button id="batchexport" class="primary" disabled style="width:100%;height:38px;margin-top:8px">Export batch shapefile (.zip)</button>
+    <button type="button" id="batchexport" class="primary" disabled style="width:100%;height:38px;margin-top:8px">Export batch shapefile (.zip)</button>
     <div id="batchout"></div>
   </section>
 
   <section>
     <h2>7. Export this lot only</h2>
-    <button id="export" disabled>Export shapefile (.zip)</button>
-    <button id="exporte2c" disabled style="width:100%;height:38px;margin-top:8px" title="Fill the E2C workbook (1241_E2C_light layout, with its formulas, macros and drawings) with this lot, as e2c_fill.py does">Export E2C workbook (.xlsm)</button>
+    <button type="button" id="export" disabled>Export shapefile (.zip)</button>
+    <button type="button" id="exporte2c" disabled style="width:100%;height:38px;margin-top:8px" title="Fill the E2C workbook (1241_E2C_light layout, with its formulas, macros and drawings) with this lot, as e2c_fill.py does">Export E2C workbook (.xlsm)</button>
     <div id="expout"></div>
   </section>
 </div>
@@ -1053,7 +1053,7 @@ function lineRowE2C(l, isTie){
     `<td class="code"><input inputmode="numeric" maxlength="1" value="${l.dir ?? ""}" aria-label="Direction code" title="9 NE, 7 NW, 3 SE, 1 SW, 8 N, 2 S, 6 E, 4 W"></td>` +
     `<td class="ddmm"><input inputmode="numeric" value="${ddmm}" aria-label="DDMM" title="Bearing as DDMM: 37°22' = 3722"></td>` +
     `<td class="d100"><input inputmode="numeric" value="${d100}" aria-label="Distance x 100" title="Distance x 100: 298.95 m = 29895"></td>` +
-    `<td class="dec"></td><td>${isTie ? "" : '<button class="x" title="Remove line" aria-label="Remove line">×</button>'}</td>`;
+    `<td class="dec"></td><td>${isTie ? "" : '<button type="button" class="x" title="Remove line" aria-label="Remove line">×</button>'}</td>`;
   const ins = [...tr.querySelectorAll(".code input,.ddmm input,.d100 input")];
   ins[0].addEventListener("input", () => { const v = +ins[0].value; if (CODES.includes(v)){ if (DUECODE[v]){ ins[1].value = ""; ins[2].focus(); } else ins[1].focus(); } });
   ins.forEach((inp, k) => inp.addEventListener("keydown", e => {
@@ -1078,7 +1078,7 @@ function lineRowTD(l, isTie){
     `<td class="ns"><select aria-label="N or S"><option></option><option${ns === "N" ? " selected" : ""}>N</option><option${ns === "S" ? " selected" : ""}>S</option></select></td>` +
     `<td class="deg"><input inputmode="numeric" value="${d}" aria-label="Degrees"></td><td class="min"><input inputmode="numeric" value="${m}" aria-label="Minutes"></td>` +
     `<td class="ew"><select aria-label="E or W"><option></option><option${ew === "E" ? " selected" : ""}>E</option><option${ew === "W" ? " selected" : ""}>W</option></select></td>` +
-    `<td class="dist"><input inputmode="decimal" value="${l.dist ?? ""}" aria-label="Distance m"></td><td>${isTie ? "" : '<button class="x" title="Remove line" aria-label="Remove line">×</button>'}</td>`;
+    `<td class="dist"><input inputmode="decimal" value="${l.dist ?? ""}" aria-label="Distance m"></td><td>${isTie ? "" : '<button type="button" class="x" title="Remove line" aria-label="Remove line">×</button>'}</td>`;
   return rowCommon(tr, key, isTie);
 }
 function readRow(tr){
@@ -1372,8 +1372,8 @@ function batchLine(it, i){
   const p = it.p, c = it.c, prec = c.closure.precision;
   return `<span class="n">${i + 1}</span><div class="t"><div><b>Lot ${esc(p.lot)}</b>${p.title_no ? " · " + esc(p.title_no) : ""}${p.survey ? " · " + esc(p.survey) : ""}</div>` +
     `<div class="small">${fmt(c.area, 0)} sq m · ${prec ? "1:" + Math.round(prec).toLocaleString("en-US") : "closes exactly"} · ${c.corners.length} corners · tie ${esc(c.datum === "PRS92" ? "PRS92" : "Luzon 1911")}</div></div>` +
-    `<button data-a="edit" data-i="${i}" title="Load this lot into the form to check or change it">${state.batchIdx === i ? "Editing" : "Edit"}</button>` +
-    `<button class="x" data-a="del" data-i="${i}" title="Remove from the batch" aria-label="Remove lot ${esc(p.lot)} from the batch">×</button>`;
+    `<button type="button" data-a="edit" data-i="${i}" title="Load this lot into the form to check or change it">${state.batchIdx === i ? "Editing" : "Edit"}</button>` +
+    `<button type="button" class="x" data-a="del" data-i="${i}" title="Remove from the batch" aria-label="Remove lot ${esc(p.lot)} from the batch">×</button>`;
 }
 function renderBatch(){
   const box = $("#batchlist"); box.innerHTML = "";
