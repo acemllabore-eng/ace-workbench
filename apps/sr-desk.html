@@ -429,7 +429,7 @@ html.peek body::before, html.peek body::after { display: none !important; }
 .tr-viewer { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.55); display: flex; flex-direction: column; padding: 16px; gap: 8px; }
 .tr-vbar { display: flex; gap: 8px; align-items: center; background: var(--surface); color: var(--fg); padding: 8px 12px; border-radius: 8px; } .tr-vbar .grow { flex: 1; }
 .tr-viewer iframe { flex: 1; width: 100%; border: 0; border-radius: 8px; background: #e9ece8; }
-.tr-cfg { padding: 0 16px 12px; } .tr-cfg summary { cursor: pointer; font-weight: 600; padding: 6px 0; } .tr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.tr-cfg { padding: 0 16px 12px; } .tr-cfg summary { cursor: pointer; font-weight: 600; padding: 6px 0; } .tr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; align-items: start; }
 .tr-grid textarea { width: 100%; font: inherit; } .tr-prev { padding: 0 16px 16px; } .tr-frame { width: 100%; min-height: 600px; border: 1px solid var(--line); border-radius: var(--radius); background: #e9ece8; }
 .pt-list { display: grid; gap: 2px; } .pt-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 4px; } .pt-tools .sub { flex: 1 1 200px; }
 .pt-row { display: grid; grid-template-columns: minmax(110px, 180px) minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 4px 6px; border-top: 1px solid var(--line); border-radius: 0; }
@@ -955,7 +955,8 @@ details.cf-auto .checks { margin: 0 8px 8px; }
 .tt-ctl button.tt-del:hover:not(:disabled) { color: var(--fail); border-color: var(--fail); }
 .tt-ctl button:disabled { opacity: .35; cursor: default; }
 .tt-empty { border: 1px dashed var(--line); border-radius: var(--radius); padding: 18px 14px; text-align: center; color: var(--muted); font-size: 13.5px; margin-top: 8px; }
-.tt-empty b { display: block; color: var(--fg); margin-bottom: 4px; font-size: 14.5px; }
+.tt-empty > b:first-child { display: block; color: var(--fg); margin-bottom: 4px; font-size: 14.5px; }
+.tt-empty { max-width: 65ch; margin-left: auto; margin-right: auto; line-height: 1.5; }
 .tt-foot { margin-top: 10px; font-size: 12px; color: var(--muted); }
 /* Interactive Visual Title overlay (2026-12-18) */
 .vt-sticky { position: sticky; top: -16px; z-index: 12; background: var(--bg); padding: 10px 0 8px; margin: -16px 0 8px; border-bottom: 1px solid var(--line); }
@@ -1257,6 +1258,34 @@ details.cf-auto .checks { margin: 0 8px 8px; }
   .vt-spot input { font-size: 11px; padding: 1px 3px; }
   .vt-spot .vt-lbl { font-size: 9px; padding: 0 4px; }
 }
+
+/* Full Polish Pass (2026-12-25): Title Page B light-paper buttons, Plan sublot mobile stack,
+   scroll-fade cues on horizontal tablists, toast clearance, and 44px mobile touch targets. */
+.vt-co-box .btn { background: #ffffff; color: #0f172a; border: 1px solid #94a3b8; }
+.vt-co-box .btn:hover:not(:disabled) { background: #f1f5f9; border-color: #475569; }
+.vt-co-box .btn.primary { background: #1e4e8c; color: #ffffff; border-color: #1e4e8c; }
+.vp-sub-form { display: grid; grid-template-columns: 1fr 1fr 1.3fr auto; gap: 8px; align-items: end; }
+.toast { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); max-width: min(92vw, 480px); text-align: center; }
+@media (max-width: 720px) {
+  .tabs, .steps {
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 26px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 26px), transparent 100%);
+    padding-right: 24px;
+  }
+}
+@media (max-width: 600px), (pointer: coarse) {
+  .vp-sub-form { grid-template-columns: 1fr; }
+  .btn, .btn.small, .vt-seg button, .vp-tb-btns button { min-height: 40px; }
+  .seg button { min-height: 40px; padding: 8px 12px; }
+  .tab, .step { min-height: 44px; display: inline-flex; align-items: center; }
+  .filters input[type="search"], .filters select { min-height: 42px; }
+  .vt-co-box .btn.small { min-height: 36px; padding: 4px 10px; }
+  .jc-tab-frame { height: 520px; min-height: 420px; }
+}
+@media (max-width: 600px) {
+  .dw-head h2 { font-size: 16px; }
+  .reg-tbl th, .reg-tbl td { padding: 8px 9px; }
+}
 </style>
 <!--SRD-HOSTED-->
 <script>/* Office-only scan guide (2026-12-05, user: the rescanned SR 49299 / O-1332 documents "as a new model", with the boxes mapped in
@@ -1272,12 +1301,12 @@ if (!/github\.io$/.test(location.hostname)) document.write('<script src="vendor/
       <p>DAR Masbate · SPLIT survey returns for DENR and LRA approval (CCLOA)</p>
     </div>
     <nav class="tabs" role="tablist" aria-label="Views">
-      <button class="tab" role="tab" data-view="register" aria-selected="true">Register</button>
-      <button class="tab" role="tab" data-view="rurban" aria-selected="false">RURBAN Code</button>
-      <button class="tab" role="tab" data-view="outputs" aria-selected="false">Secured Outputs</button>
-      <button class="tab" role="tab" data-view="lacking" aria-selected="false">Lacking Letters</button>
-      <button class="tab" role="tab" data-view="transmittal" aria-selected="false">Transmittal</button>
-      <button class="tab" role="tab" data-view="settings" aria-selected="false">Settings</button>
+      <button type="button" class="tab" role="tab" data-view="register" aria-selected="true">Register</button>
+      <button type="button" class="tab" role="tab" data-view="rurban" aria-selected="false">RURBAN Code</button>
+      <button type="button" class="tab" role="tab" data-view="outputs" aria-selected="false">Secured Outputs</button>
+      <button type="button" class="tab" role="tab" data-view="lacking" aria-selected="false">Lacking Letters</button>
+      <button type="button" class="tab" role="tab" data-view="transmittal" aria-selected="false">Transmittal</button>
+      <button type="button" class="tab" role="tab" data-view="settings" aria-selected="false">Settings</button>
     </nav>
   </div>
 </header>
@@ -3583,8 +3612,8 @@ function renderSyncbar() {
     ${unread.length ? `<span style="color:var(--warn)" title="${esc(unread.map(s => s.name + ": " + s.error).join("\n"))}"><b>Not read:</b> ${esc(unread.map(s => s.kind + " tracker").join(", "))}. Its SRs are not listed until it can be read.</span>` : ""}
     <span class="grow"></span>
     <span>${state.me ? esc(state.me.name) + (state.me.role === "admin" ? " (Admin)" : "") : ""}</span>
-    <button class="btn small no-print" id="sync-now" ${syncing || !state.cfg.url ? "disabled" : ""}>Sync now</button>
-    ${HOSTED ? "" : `<button class="btn small no-print" id="backup-now" ${state.register.length ? "" : "disabled"}>Excel backup</button>`}`;
+    <button type="button" class="btn small no-print" id="sync-now" ${syncing || !state.cfg.url ? "disabled" : ""}>Sync now</button>
+    ${HOSTED ? "" : `<button type="button" class="btn small no-print" id="backup-now" ${state.register.length ? "" : "disabled"}>Excel backup</button>`}`;
   document.getElementById("sync-now").onclick = () => syncNow();
   const ga = document.getElementById("go-attention");
   if (ga) ga.onclick = () => {
@@ -3691,9 +3720,10 @@ function renderLackingLettersV2() {
           </div>
         </div>
       </details>
-      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn" id="lt-prev">Preview Letter</button>
-        <button type="button" class="btn primary" id="lt-print">Print Letter for Selected SRs</button>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button type="button" class="btn" id="lt-prev"${lacking.length ? "" : " disabled"}>Preview Letter</button>
+        <button type="button" class="btn primary" id="lt-print"${lacking.length ? "" : " disabled"}>Print Letter for Selected SRs</button>
+        <span class="sub" id="lt-sel-note">${lacking.length ? `${lacking.length} SR${lacking.length === 1 ? "" : "s"} selected` : "Mark an SR as Compliance or lacking to enable printing."}</span>
       </div>
     </div>
     ${!lacking.length ? `<div class="panel empty"><b>No SRs marked Compliance or with lacking/remarks</b><p class="sub" style="margin-top:6px">Mark an SR as Compliance, mark a document Lacking, or add remarks in its drawer to include it here.</p></div>`
@@ -3708,8 +3738,16 @@ function renderLackingLettersV2() {
             <td>${esc(r.brgy || "—")}</td>
             <td>${r.verifier ? esc(r.verifier) : '<span class="sub">—</span>'}</td>
           </tr>`).join("")}</tbody></table></div>`}`;
+  const syncLtBtns = () => {
+    const n = view.querySelectorAll(".lt-chk:checked").length;
+    const pb = view.querySelector("#lt-prev"), pr = view.querySelector("#lt-print"), nt = view.querySelector("#lt-sel-note");
+    if (pb) pb.disabled = !n;
+    if (pr) pr.disabled = !n;
+    if (nt) nt.textContent = n ? `${n} SR${n === 1 ? "" : "s"} selected` : (lacking.length ? "Select at least one SR to preview or print." : "Mark an SR as Compliance or lacking to enable printing.");
+  };
+  view.querySelectorAll(".lt-chk").forEach(c => { c.onchange = syncLtBtns; });
   const chkAll = view.querySelector("#lt-all");
-  if (chkAll) chkAll.onchange = () => view.querySelectorAll(".lt-chk").forEach(c => { c.checked = chkAll.checked; });
+  if (chkAll) chkAll.onchange = () => { view.querySelectorAll(".lt-chk").forEach(c => { c.checked = chkAll.checked; }); syncLtBtns(); };
   const det = view.querySelector("[data-lkdet]");
   if (det) det.ontoggle = () => { ui.lkOpen = det.open; };
   view.querySelectorAll("[data-lkf]").forEach(t => t.onchange = () => { lkCfg[t.dataset.lkf] = t.value; lkSave(); toast("Letter details saved on this PC"); });
@@ -3790,7 +3828,7 @@ function renderRegister(opts = {}) {
   const filtered = q || ui.status === "Attention" || ui.kind !== "All" || ui.vstat !== "All" || ui.darmo !== "All" || ui.verifier !== "All";
   const html = `
     <div class="list-head">
-      <span class="sub num">${ui.status === "Attention" ? "Needs attention: " : ""}${rows.length} of ${list.length} SRs${filtered ? ` · <button class="btn link" id="f-clear">Clear filters</button>` : ""}</span>
+      <span class="sub num">${ui.status === "Attention" ? "Needs attention: " : ""}${rows.length} of ${list.length} SRs${filtered ? ` · <button type="button" class="btn link" id="f-clear">Clear filters</button>` : ""}</span>
     </div>
     <div class="filters">
       <input id="f-q" type="search" aria-label="Search register" placeholder="Search Seq No., Title, Landowner, Municipality, Lot, Remarks..." value="${esc(ui.q)}">
@@ -3801,7 +3839,7 @@ function renderRegister(opts = {}) {
     </div>
     <div id="reg-results">
     <div class="panel table-scroll">
-      ${rows.length ? `<table class="reg-tbl">
+      ${rows.length ? `<table class="reg-tbl" data-tt="off">
         <thead><tr><th>Seq No.</th><th>Title / Lot</th><th>Landowner</th><th>Location</th><th class="r">Area</th><th>Route</th><th>Status</th><th>Verifier</th><th>Survey Status</th></tr></thead>
         <tbody>${shown.map(r => {
           const areaTxt = typeof r.area === "number" ? `${r.area.toFixed(4)} ha` : (r.area ? `${esc(r.area)} ha` : "—");
@@ -3817,8 +3855,8 @@ function renderRegister(opts = {}) {
             <td><div class="sv-text">${esc(r.survey ? r.survey.toUpperCase() : "—")}</div></td></tr>`; }).join("")}</tbody></table>`
       : `<div class="empty">No SRs match these filters. Clear the search or pick another status.</div>`}
     </div>
-    ${rows.length > shown.length ? `<div class="no-print" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn" id="more">Show ${Math.min(PAGE, rows.length - shown.length)} more</button><span class="sub num">${shown.length} of ${rows.length} shown. Search or filter to narrow the list.</span></div>` : ""}
-    <div class="foot-note"><span>Register read from the sheets ${fmtTime(state.registerBuilt || state.pulledAt)}, re-read every 15 minutes. Where the columns come from: Guide › The register.</span></div>
+    ${rows.length > shown.length ? `<div class="no-print" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button type="button" class="btn" id="more">Show ${Math.min(PAGE, rows.length - shown.length)} more</button><span class="sub num">${shown.length} of ${rows.length} shown. Search or filter to narrow the list.</span></div>` : ""}
+    <div class="foot-note"><span>Register read from the sheets ${fmtTime(state.registerBuilt || state.pulledAt)}, re-read every 15 minutes. Click any row to open its verification tabs.</span></div>
     </div>`;
   // While typing in Search, keep the filter row (and the box being typed in) and swap only the counts and the list.
   if (opts.keepFilters && view.querySelector(".filters") && view.querySelector("#reg-results")) {
@@ -3867,7 +3905,7 @@ function renderGuide() {
           <li><b>Check it, document by document</b><span>Mark each document, then answer the checks under it. Write a note for every finding.</span></li>
           <li><b>Decide</b><span>With findings, return it to the DARMO for compliance. With none, endorse it.</span></li>
         </ol>
-        <p style="margin-top:14px" class="no-print"><button class="btn primary" id="g-practice">Open the practice SR</button> <span class="sub">A made-up SR. Nothing you do in it is saved to the Sheet or the trackers.</span></p>
+        <p style="margin-top:14px" class="no-print"><button type="button" class="btn primary" id="g-practice">Open the practice SR</button> <span class="sub">A made-up SR. Nothing you do in it is saved to the Sheet or the trackers.</span></p>
         <p class="sub">The SR panel shows a <b>Next step</b> line at the top. When unsure, do what it says. Tick "Show how-to notes" in the checklist to read how each item is checked.</p>
       </section>
       <section class="panel" id="g-path"><h2>The path of an SR</h2>
@@ -3952,7 +3990,7 @@ function renderGuide() {
       <section class="panel" id="g-words"><h2>Words used</h2>
         <dl class="gloss">${GLOSSARY.map(([k, v, t]) => `<dt>${esc(k)}</dt><dd>${esc(v)}${tb(t)}</dd>`).join("")}</dl>
       </section>
-      <p class="sub">The how-to notes were drafted on 2026-11-12 from Checklist-of-SRs-07-28-2026.xlsx and its reference notes. The LRA checks after each document's original ones, and their notes, come from Document_Verification_Checklist.xlsx (added 2026-11-12). Its "Manual" items are checked by hand; its "Auto" items are meant to come from the document JSON, but the cross-check does not read the newly added ones yet, so check those by hand for now. They are a training aid, not an official issuance. Wording marked "To confirm" has not been checked by the unit. <button class="btn link no-print" id="g-print">Print this guide</button></p>
+      <p class="sub">The how-to notes were drafted on 2026-11-12 from Checklist-of-SRs-07-28-2026.xlsx and its reference notes. The LRA checks after each document's original ones, and their notes, come from Document_Verification_Checklist.xlsx (added 2026-11-12). Its "Manual" items are checked by hand; its "Auto" items are meant to come from the document JSON, but the cross-check does not read the newly added ones yet, so check those by hand for now. They are a training aid, not an official issuance. Wording marked "To confirm" has not been checked by the unit. <button type="button" class="btn link no-print" id="g-print">Print this guide</button></p>
     </div></div>`;
   view.querySelectorAll("[data-groute]").forEach(b => b.onclick = () => { ui.guideRoute = b.dataset.groute; const y = scrollY; renderGuide(); scrollTo(0, y); });
   view.querySelector("#g-practice").onclick = () => openSR(PRACTICE);
@@ -4106,18 +4144,18 @@ async function trFlush() { if (!trOut.length || !state.cfg.url || !state.cfg.key
   trKeep(TR_OUT, trOut); trKeep(TR_LOG, trLog); trKeep(TR_PROB, trProb); }
 function trPrintedHtml() { const me = state.me || {}, mine = t => me.role === "admin" || t.printed_by === me.name, sorted = trLog.slice().sort((a, b) => String(b.printed_at).localeCompare(String(a.printed_at)));
   const signer = L => { const C = (L && L.cfg) || {}; return C.auth ? `${C.sign2 || ""} (by authority)` : C.sign || ""; };
-  const prob = trProb.map((p, i) => `<div class="tr-prob"><b>${esc(p.what)}:</b> ${esc(p.error)} <span class="sub">${esc(fmtTime(p.at))}</span>${p.change ? ` <button class="btn small" data-trretry="${i}">Log again</button>` : ""} <button class="btn small link" data-trdis="${i}">Dismiss</button></div>`).join("");
-  const wait = trOut.map((c, i) => c.type === "transmittal" ? `<tr><td><span class="pill st-received">waiting to log</span></td><td>${esc(fmtDate(c.letter.date))}</td><td>${esc(c.letter.route)}</td><td class="r">${c.letter.rows.length}</td><td class="r num">${c.letter.rows.reduce((t, r) => t + (+r.area || 0), 0).toFixed(4)}</td><td>${esc(signer(c.letter))}</td><td>${esc(me.name || "")}</td><td class="tr-acts"><button class="btn small" data-trwview="${i}">View</button><button class="btn small" data-trwprint="${i}">Print</button></td></tr>`
+  const prob = trProb.map((p, i) => `<div class="tr-prob"><b>${esc(p.what)}:</b> ${esc(p.error)} <span class="sub">${esc(fmtTime(p.at))}</span>${p.change ? ` <button type="button" class="btn small" data-trretry="${i}">Log again</button>` : ""} <button type="button" class="btn small link" data-trdis="${i}">Dismiss</button></div>`).join("");
+  const wait = trOut.map((c, i) => c.type === "transmittal" ? `<tr><td><span class="pill st-received">waiting to log</span></td><td>${esc(fmtDate(c.letter.date))}</td><td>${esc(c.letter.route)}</td><td class="r">${c.letter.rows.length}</td><td class="r num">${c.letter.rows.reduce((t, r) => t + (+r.area || 0), 0).toFixed(4)}</td><td>${esc(signer(c.letter))}</td><td>${esc(me.name || "")}</td><td class="tr-acts"><button type="button" class="btn small" data-trwview="${i}">View</button><button type="button" class="btn small" data-trwprint="${i}">Print</button></td></tr>`
     : `<tr><td colspan="7"><span class="pill st-received">waiting</span> Void ${esc(c.tr_id)}</td><td></td></tr>`).join("");
   const rows = sorted.map(t => { const v = t.status === "Voided";
     return `<tr class="${v ? "tr-void" : ""}"><td class="num"><b>${esc(t.tr_id)}</b>${v ? ` <span class="pill st-returned" title="${esc(`Voided by ${t.voided_by} ${fmtTime(t.voided_at)}${t.void_reason ? ": " + t.void_reason : ""}`)}">voided</span>` : ""}</td><td>${esc(fmtDate(t.letter_date))}</td><td>${esc(t.route)}</td><td class="r" title="${esc(t.seqs)}">${esc(t.sr_count)}</td><td class="r num">${Number(t.total_area || 0).toFixed(4)}</td><td>${esc(signer(t.letter))}</td><td>${esc(t.printed_by)}</td>
-      <td class="tr-acts"><button class="btn small" data-trview="${esc(t.tr_id)}">View</button><button class="btn small" data-trreprint="${esc(t.tr_id)}">Print</button>${!v && mine(t) ? `<button class="btn small link armed" data-trvoid="${esc(t.tr_id)}">Void</button>` : ""}</td></tr>`; }).join("");
+      <td class="tr-acts"><button type="button" class="btn small" data-trview="${esc(t.tr_id)}">View</button><button type="button" class="btn small" data-trreprint="${esc(t.tr_id)}">Print</button>${!v && mine(t) ? `<button type="button" class="btn small link armed" data-trvoid="${esc(t.tr_id)}">Void</button>` : ""}</td></tr>`; }).join("");
   return `<section class="tr-log"><h3>Printed transmittals <span class="sub">${trLog.length} on the Sheet${trLog.filter(t => t.status === "Voided").length ? `, ${trLog.filter(t => t.status === "Voided").length} voided` : ""}. Shared by every verifier. Each letter gets its number, check code and QR code from the Sheet before it prints. View or print one again exactly as it went out (marked REPRINT n); Void cancels it (the Admin or whoever printed it), frees its SRs and makes its QR check page say VOIDED.</span></h3>
-    ${prob}${outProb.map((p, i) => `<div class="tr-prob"><b>${esc(p.what)}:</b> ${esc(p.error)} <span class="sub">${esc(fmtTime(p.at))}</span> <button class="btn small link" data-outdis="${i}">Dismiss</button></div>`).join("")}${wait || rows ? `<div class="tr-wrap"><table class="tr-t"><thead><tr><th>No.</th><th>Letter date</th><th>For</th><th class="r">SRs</th><th class="r">Area (has.)</th><th>Signed by</th><th>Printed by</th><th></th></tr></thead><tbody>${wait}${rows}</tbody></table></div>`
+    ${prob}${outProb.map((p, i) => `<div class="tr-prob"><b>${esc(p.what)}:</b> ${esc(p.error)} <span class="sub">${esc(fmtTime(p.at))}</span> <button type="button" class="btn small link" data-outdis="${i}">Dismiss</button></div>`).join("")}${wait || rows ? `<div class="tr-wrap"><table class="tr-t"><thead><tr><th>No.</th><th>Letter date</th><th>For</th><th class="r">SRs</th><th class="r">Area (has.)</th><th>Signed by</th><th>Printed by</th><th></th></tr></thead><tbody>${wait}${rows}</tbody></table></div>`
       : `<p class="sub" style="padding:0 16px">None yet. Each letter printed from here is listed, numbered by the Sheet (TR-${today().slice(0, 4)}-001, …).</p>`}</section>`; }
 function trViewer(snap, title, voided, rec) { const mark = voided ? OUT_MARKS.void : rec ? "" : OUT_MARKS.wait; let box = document.getElementById("tr-viewer"); if (box) box.remove();
   box = document.createElement("div"); box.id = "tr-viewer"; box.className = "tr-viewer"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", title);
-  box.innerHTML = `<div class="tr-vbar"><b>${esc(title)}</b><span class="grow"></span><button class="btn small primary" data-v="print">Print</button><button class="btn small" data-v="close">Close</button></div><iframe title="${esc(title)}" srcdoc="${esc(trDoc([{ L: snap, rec, mark }], true))}"></iframe>`;
+  box.innerHTML = `<div class="tr-vbar"><b>${esc(title)}</b><span class="grow"></span><button type="button" class="btn small primary" data-v="print">Print</button><button type="button" class="btn small" data-v="close">Close</button></div><iframe title="${esc(title)}" srcdoc="${esc(trDoc([{ L: snap, rec, mark }], true))}"></iframe>`;
   document.body.appendChild(box); const back = document.activeElement, close = () => { box.remove(); document.removeEventListener("keydown", esc_); if (back && back.focus) back.focus(); }, esc_ = e => { if (e.key === "Escape") close(); };
   box.querySelector('[data-v="close"]').onclick = close; box.querySelector('[data-v="print"]').onclick = () => rec ? outReprint(rec, r => trDoc([{ L: snap, rec: r, mark: r.status === "Voided" ? OUT_MARKS.void : "" }], false)) : trPrint([{ L: snap, mark }]); document.addEventListener("keydown", esc_); box.querySelector('[data-v="close"]').focus(); }
 /* ---------- QR code maker (byte mode, error correction M, versions 1-10) ----------
@@ -4290,10 +4328,10 @@ async function outVoid(rec, label, after) {
 // Printed NOF / AL list: one kind, optionally one SR. View, Print (reprint) and Void.
 function outListHtml(kind, seq) { const me = state.me || {}, mine = o => me.role === "admin" || o.printed_by === me.name;
   const list = outLog.filter(o => o.kind === kind && (!seq || String(o.seq) === String(seq))).sort((a, b) => String(b.printed_at).localeCompare(String(a.printed_at)));
-  const prob = outProb.map((p, i) => `<div class="tr-prob"><b>${esc(p.what)}:</b> ${esc(p.error)} <span class="sub">${esc(fmtTime(p.at))}</span> <button class="btn small link" data-outdis="${i}">Dismiss</button></div>`).join("");
+  const prob = outProb.map((p, i) => `<div class="tr-prob"><b>${esc(p.what)}:</b> ${esc(p.error)} <span class="sub">${esc(fmtTime(p.at))}</span> <button type="button" class="btn small link" data-outdis="${i}">Dismiss</button></div>`).join("");
   const rows = list.map(o => { const v = o.status === "Voided";
     return `<tr class="${v ? "tr-void" : ""}"><td class="num"><b>${esc(o.doc_id)}</b>${v ? ` <span class="pill st-returned" title="${esc(`Voided by ${o.voided_by} ${fmtTime(o.voided_at)}${o.void_reason ? ": " + o.void_reason : ""}`)}">voided</span>` : ""}</td>${seq ? "" : `<td class="num">${esc(o.seq)}</td>`}<td>${esc(fmtDate(o.doc_date) || "by hand")}</td><td>${esc(o.check)}</td><td>${esc(o.printed_by)}</td><td class="r">${Number(o.reprints) || ""}</td>
-      <td class="tr-acts"><button class="btn small" data-outview="${esc(o.doc_id)}">View</button><button class="btn small" data-outprint="${esc(o.doc_id)}">Print</button>${!v && mine(o) ? `<button class="btn small link armed" data-outvoid="${esc(o.doc_id)}">Void</button>` : ""}</td></tr>`; }).join("");
+      <td class="tr-acts"><button type="button" class="btn small" data-outview="${esc(o.doc_id)}">View</button><button type="button" class="btn small" data-outprint="${esc(o.doc_id)}">Print</button>${!v && mine(o) ? `<button type="button" class="btn small link armed" data-outvoid="${esc(o.doc_id)}">Void</button>` : ""}</td></tr>`; }).join("");
   return `<section class="tr-log"><h3>Printed ${kind === "NOF" ? "notices" : "certifications"} <span class="sub">${list.length} on the Sheet. Each has a number, a check code and a QR code; Print gives a reprint marked REPRINT n; Void makes its QR check page say VOIDED.</span></h3>${prob}
     ${rows ? `<div class="tr-wrap"><table class="tr-t"><thead><tr><th>No.</th>${seq ? "" : "<th>SR</th>"}<th>Date</th><th>Check code</th><th>Printed by</th><th class="r">Reprints</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="sub" style="padding:0 16px">None yet.</p>`}</section>`; }
 const outDocOf = (kind, o, m, prev) => kind === "NOF" ? nofDoc([{ S: o.snapshot, rec: o, mark: m }], prev) : kind === "JC" ? jcDoc([{ P: o.snapshot, rec: o, mark: m }], prev) : alDoc([{ P: o.snapshot, rec: o, mark: m }], prev);
@@ -4307,7 +4345,7 @@ function outBind(root, kind, rerender) { const byId = id => outLog.find(o => o.d
 // A document shown in a dialog; Print reprints it through the Sheet.
 function outViewer(html, title, onPrint) { let box = document.getElementById("tr-viewer"); if (box) box.remove();
   box = document.createElement("div"); box.id = "tr-viewer"; box.className = "tr-viewer"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", title);
-  box.innerHTML = `<div class="tr-vbar"><b>${esc(title)}</b><span class="grow"></span><button class="btn small primary" data-v="print">Print again</button><button class="btn small" data-v="close">Close</button></div><iframe title="${esc(title)}" srcdoc="${esc(html)}"></iframe>`;
+  box.innerHTML = `<div class="tr-vbar"><b>${esc(title)}</b><span class="grow"></span><button type="button" class="btn small primary" data-v="print">Print again</button><button type="button" class="btn small" data-v="close">Close</button></div><iframe title="${esc(title)}" srcdoc="${esc(html)}"></iframe>`;
   document.body.appendChild(box); const back = document.activeElement, close = () => { box.remove(); document.removeEventListener("keydown", esc_); if (back && back.focus) back.focus(); }, esc_ = e => { if (e.key === "Escape") close(); };
   box.querySelector('[data-v="close"]').onclick = close; box.querySelector('[data-v="print"]').onclick = onPrint; document.addEventListener("keydown", esc_); box.querySelector('[data-v="close"]').focus(); }
 // Issue numbers for new documents, then print them all in one window. items: [{change, build(record) -> section html}], doc(sections) -> html
@@ -4482,13 +4520,13 @@ function renderAward() {
     <tr><td></td><td class="r"><b>Total</b></td><td></td><td></td><td class="r num"><b>${a.total.toFixed(4)}</b></td><td></td></tr></tbody></table>
     ${a.notes.length ? `<ul class="al-notes">${a.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}</div>`;
   view.innerHTML = `<div class="panel tr" style="max-width:1100px"><div class="panel-head"><h2>Certification as to Award Limit</h2><span class="sub">The ARBs are the title owners (1.3 lead name and co-owners); the printed name, lot and area come from the profile entry (5), and each name is checked word for word against the title. A title owner not on the profile is replaced by a profile claimant, or by a name you type. One page per ticked SR.</span></div>
-    <div class="tr-tools no-print"><input type="search" id="al-q" class="al-q" placeholder="Find an SR: Seq. No., CCLOA No., claimant, municipality" aria-label="Find an SR" value="${esc(ui.alQ || "")}"><button class="btn small" id="al-none">Untick all</button></div>
+    <div class="tr-tools no-print"><input type="search" id="al-q" class="al-q" placeholder="Find an SR: Seq. No., CCLOA No., claimant, municipality" aria-label="Find an SR" value="${esc(ui.alQ || "")}"><button type="button" class="btn small" id="al-none">Untick all</button></div>
     ${show.length ? `<div class="tr-wrap"><table class="tr-t"><thead><tr><th><span class="sr-t">Ticked</span></th><th>Seq. No.</th><th>CCLOA No.</th><th>Claimant</th><th>Municipality</th><th class="r">Names</th><th class="r">Area (has.)</th><th>Notes</th></tr></thead><tbody>
       ${show.slice(0, 200).map(({ s, a }) => `<tr class="${alPick[s.seq] ? "on" : ""}"><td><input type="checkbox" data-als="${esc(s.seq)}" ${alPick[s.seq] ? "checked" : ""} aria-label="Include SR ${esc(s.seq)}"></td><td class="num"><button type="button" class="fx-go" data-alopen="${esc(s.seq)}" title="Open SR ${esc(s.seq)}">${esc(s.seq)}</button></td><td>${esc(s.title)}</td><td>${esc(s.claimant)}</td><td>${esc(s.mun || s.darmo)}</td><td class="r num">${a.rows.length}${a.rows.some(r => r.kind === "repl" || r.kind === "typed") ? ` <span class="pill" title="Title owners replaced by a profile claimant">${a.rows.filter(r => r.kind === "repl" || r.kind === "typed").length} repl.</span>` : ""}</td><td class="r num">${a.total ? a.total.toFixed(4) : ""}</td><td>${a.notes.length ? `<span class="tr-bad">${a.notes.length} to look at</span>` : '<span class="tr-ok">✓</span>'}</td></tr>`).join("")}</tbody></table>${show.length > 200 ? `<p class="sub">Showing 200 of ${show.length}. Type in Find to narrow the list.</p>` : ""}</div>`
       : `<p class="sub" style="padding:0 16px">${all.length ? "No SR matches." : "No SR has title owners (1.3) or profile lots (5) yet. Load the SR's JSON or type them in the Check tab."}</p>`}
     ${picked.length ? `<div class="al-list">${picked.map(detail).join("")}</div>` : ""}
     <div class="tr-sum"><b>${picked.length}</b> ticked
-      <button class="btn primary" id="al-print" ${picked.length ? "" : "disabled"}>Print the certification${picked.length > 1 ? `s (${picked.length})` : ""}</button></div>
+      <button type="button" class="btn primary" id="al-print" ${picked.length ? "" : "disabled"}>Print the certification${picked.length > 1 ? `s (${picked.length})` : ""}</button></div>
     ${outListHtml("AL")}
     <details class="tr-cfg" ${alCfg.sign ? "" : "open"}><summary>Certification details (kept on this PC only)</summary><div class="tr-grid">${fld("date", "Date issued (leave blank to fill in by hand)")}${fld("copies", "Copies of each")}${fld("place", "Issued at")}${fld("sign", "Signatory")}${fld("pos", "Position (one line each)", true, 2)}${fld("foot", "Footer (office and address)", true, 2)}</div></details>
     <div class="tr-prev">${picked.length ? `<iframe class="tr-frame" title="Preview of the certification" srcdoc="${esc(alDoc(picked.map(x => ({ P: alSnap(x.s, x.a), mark: OUT_MARKS.prev })), true))}"></iframe>` : '<p class="sub">Tick SRs to see the certification here.</p>'}</div></div>`;
@@ -4631,7 +4669,7 @@ table.sg .nmc { text-align: center; line-height: 1.25; } .nm { text-decoration: 
 table.sg td.st { vertical-align: bottom; padding-right: 0; } .jc .sdx { border-top: 0; margin-top: 0; padding-top: 0; } .jc .sdx-q svg { width: 19mm; height: 19mm; }`;
 // items: [{P, rec, mark}]; each prints in the number of copies set (a preview shows one).
 const jcDoc = (items, prev) => { const n = Math.max(1, Math.min(5, parseInt(jcGet("copies"), 10) || 1)), pages = items.flatMap(x => Array(prev ? 1 : n).fill(x));
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Joint PARPO-MARPO-GE Certification</title><style>${JC_CSS}${OUT_MARK_CSS(".jc")} ${prev ? " body { background: #e9ece8; padding: 12px 0; } .jc { background: #fff; padding: 0.6in 1in 0.5in; margin: 0 auto 12px; box-shadow: 0 1px 4px rgba(0,0,0,.25); box-sizing: content-box; }" : ""}</style></head><body>${pages.map(x => jcPage(x.P, x.rec, x.mark)).join("")}${JC_FIT}</body></html>`; };
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Joint PARPO-MARPO-GE Certification</title><style>${JC_CSS}${OUT_MARK_CSS(".jc")} ${prev ? " body { background: #e9ece8; padding: 12px 0; } .jc { background: #fff; padding: 0.5in 0.75in 0.45in; margin: 0 auto 12px; box-shadow: 0 1px 4px rgba(0,0,0,.25); box-sizing: border-box; } @media (max-width: 560px) { body { padding: 4px; font-size: 9pt; } .jc { padding: 14px 12px; max-width: 100%; } header { grid-template-columns: 44px 1fr 44px; gap: 4px; } .ll img, .rl img { height: 26px; } .dp { font-size: 10pt; white-space: normal; } .rp { font-size: 7.5pt; } .tg { font-size: 7pt; } h1 { font-size: 10pt; margin: 8px 0 10px; } p { text-indent: 18px; line-height: 1.3; } table.lh { margin: 4px 0 10px 4px; font-size: 8.5pt; } table.lh .k { width: auto; white-space: nowrap; } table.sg { font-size: 8.5pt; } }" : ""}</style></head><body>${pages.map(x => jcPage(x.P, x.rec, x.mark)).join("")}${JC_FIT}</body></html>`; };
 // One page each, like fill_template.py --fit-one-page: a certification taller than the page (long names or lots) is set in a
 // smaller type, half a point at a time, down to 10 pt. Page height: 11 in less the 0.6 in and 0.5 in margins.
 const JC_FIT = "<script>(function(){var L=9.9*96-14;[].forEach.call(document.querySelectorAll('.jc'),function(j){var f=12,h=function(){return j.lastElementChild.getBoundingClientRect().bottom-j.firstElementChild.getBoundingClientRect().top;};while(h()>L&&f>10){f-=0.5;j.style.fontSize=f+'pt';}});})();<\/script>";
@@ -4710,7 +4748,7 @@ function jcPaneHtml(s, canEd) {
             </label>
             <label style="display:flex;flex-direction:column;gap:2px">
               <span><b>GE (from Plan)</b></span>
-              <input type="text" id="jc-tab-ge" value="${esc(P.ge || "")}" ${dis} placeholder="Linked from Plan GE Name — type here to update both…" style="font:600 11.5px system-ui,sans-serif;text-transform:none;padding:3px 6px">
+              <input type="text" id="jc-tab-ge" value="${esc(P.ge || "")}" ${dis} placeholder="Linked from Plan — type to update both" style="font:600 11.5px system-ui,sans-serif;text-transform:none;padding:3px 6px">
             </label>
             <label style="display:flex;flex-direction:column;gap:2px">
               <span><b>PARPO</b></span>
@@ -4869,7 +4907,17 @@ function jcPaneBind(root, seq) {
         setActive(activeIdx === idx ? -1 : idx);
       });
     });
+    const fitJcFrame = () => {
+      try {
+        const fd = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
+        if (fd && fd.documentElement) {
+          const h = Math.max(620, fd.documentElement.scrollHeight + 16);
+          if (window.innerWidth > 980) frame.style.height = h + "px";
+        }
+      } catch (_) {}
+    };
     const bindFrame = () => {
+      fitJcFrame();
       requestAnimationFrame(drawJcArrows);
       try {
         if (frame.contentWindow) frame.contentWindow.addEventListener("scroll", () => requestAnimationFrame(drawJcArrows), { passive: true });
@@ -4877,7 +4925,7 @@ function jcPaneBind(root, seq) {
     };
     frame.addEventListener("load", bindFrame);
     if (frame.contentDocument && frame.contentDocument.readyState === "complete") bindFrame();
-    const onResize = () => { if (!document.body.contains(grid)) { window.removeEventListener("resize", onResize); return; } drawJcArrows(); };
+    const onResize = () => { if (!document.body.contains(grid)) { window.removeEventListener("resize", onResize); return; } fitJcFrame(); drawJcArrows(); };
     window.addEventListener("resize", onResize);
   }
 }
@@ -4996,7 +5044,7 @@ h1 { text-align: center; font: 700 13pt Arial, Helvetica, sans-serif; letter-spa
 .pf-hdr td.val { border-bottom: 1px solid #000; font-weight: 700; white-space: nowrap; padding-left: 3px; padding-right: 4px; text-transform: uppercase; }
 .pf-hdr td.gap { width: 8px; border: 0; }
 .pf-tbl { width: 100%; border-collapse: collapse; margin-bottom: 16px; table-layout: fixed; font-size: 8pt; }
-.pf-tbl th { border: 1.5px solid #000; padding: 5px 3px; text-align: center; font-weight: 700; font-size: 7.4pt; line-height: 1.25; white-space: nowrap; }
+.pf-tbl th { border: 1.5px solid #000; padding: 6px 5px; text-align: center; font-weight: 700; font-size: 7.1pt; line-height: 1.25; white-space: normal; word-break: normal; }
 .pf-tbl td { border: 1px solid #000; height: 22px; padding: 2px 4px; vertical-align: middle; word-break: break-word; }
 .pf-tbl td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pf-tbl tr.tot td { border-top: 1.5px solid #000; border-bottom: 1.5px solid #000; font-weight: 700; height: 24px; }
@@ -5042,7 +5090,7 @@ function profDoc(P, prev, canEd) {
     </tr>`;
   }).join("");
   const sumTxt = P.sumArea > 0 ? P.sumArea.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "";
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>CARP Survey Profile — SR ${esc(P.seqNo)}</title><style>${PROF_CSS}${prev ? " body { background:#e9ece8; padding:10px; } .pf { background:#fff; padding:0.3in 0.3in; box-shadow:0 1px 4px rgba(0,0,0,.25); }" : ""}</style></head><body>
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>CARP Survey Profile — SR ${esc(P.seqNo)}</title><style>${PROF_CSS}${prev ? " body { background:#e9ece8; padding:10px; } .pf { background:#fff; padding:0.28in 0.3in; box-shadow:0 1px 4px rgba(0,0,0,.25); } @media (max-width: 560px) { body { padding: 4px; } .pf { padding: 10px 8px; } .pf-hdr td { white-space: normal; font-size: 6.5pt; } .pf-tbl { font-size: 6.8pt; } .pf-tbl th { font-size: 6.2pt; padding: 4px 2px; } }" : ""}</style></head><body>
   <section class="pf">
     <h1>CARP SURVEY PROFILE</h1>
     <table class="pf-hdr"><tbody>
@@ -5064,7 +5112,7 @@ function profDoc(P, prev, canEd) {
       <tr>
         <td class="lbl">PROGRAM CLASS / LAND TYPE</td><td class="col">:</td><td class="val">${esc(P.progClass)}</td><td class="gap"></td>
         <td class="lbl">AREA (SQ. M.)</td><td class="col">:</td><td class="val">${esc(P.areaSqmText)}</td><td class="gap"></td>
-        <td class="lbl">(${P.isContract ? "X" : "&nbsp;&nbsp;"}) CONTRACT</td><td class="col"></td><td style="font-size:7.5pt;color:#333;padding-left:4px;width:62px">Module No.</td><td class="val">${esc(P.moduleNo)}</td>
+        <td class="lbl">(${P.isContract ? "X" : "&nbsp;&nbsp;"}) CONTRACT</td><td class="col"></td><td style="font-size:7.2pt;color:#333;padding-left:4px;width:1%;white-space:nowrap">Module No.</td><td class="val" style="min-width:48px${P.moduleNo ? "" : ";border-bottom-color:transparent"}">${esc(P.moduleNo)}</td>
       </tr>
       <tr>
         <td class="lbl">LAND SIZE</td><td class="col">:</td><td class="val">${esc(P.landSize)}</td><td class="gap"></td>
@@ -5073,7 +5121,7 @@ function profDoc(P, prev, canEd) {
       </tr>
     </tbody></table>
     <table class="pf-tbl">
-      <colgroup><col style="width:14.5%"><col style="width:12.5%"><col style="width:14%"><col style="width:11%"><col style="width:26%"><col style="width:22%"></colgroup>
+      <colgroup><col style="width:15.5%"><col style="width:13%"><col style="width:13.5%"><col style="width:11%"><col style="width:25%"><col style="width:22%"></colgroup>
       <thead><tr>
         <th>NEW LOT NUMBER<br>(1)</th><th>AREA (SQ. M.)<br>(2)</th><th>LAND USE<br>(3)</th><th>STATUS<br>(4)</th><th>CLAIMANTS<br>(5)</th><th>SIGNATURE<br>(6)</th>
       </tr></thead>
@@ -5394,7 +5442,16 @@ function profPaneBind(root, seq) {
         setActive(activeIdx === idx ? -1 : idx);
       });
     });
+    const fitPfFrame = () => {
+      try {
+        const fd = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
+        if (fd && fd.documentElement && window.innerWidth > 1120) {
+          frame.style.height = Math.max(660, fd.documentElement.scrollHeight + 18) + "px";
+        }
+      } catch (_) {}
+    };
     const bindFrame = () => {
+      fitPfFrame();
       requestAnimationFrame(drawPfArrows);
       try {
         if (frame.contentWindow) frame.contentWindow.addEventListener("scroll", () => requestAnimationFrame(drawPfArrows), { passive: true });
@@ -5435,7 +5492,7 @@ function profPaneBind(root, seq) {
     };
     frame.addEventListener("load", bindFrame);
     if (frame.contentDocument && frame.contentDocument.readyState === "complete") bindFrame();
-    const onResize = () => { if (!document.body.contains(grid)) { window.removeEventListener("resize", onResize); return; } drawPfArrows(); };
+    const onResize = () => { if (!document.body.contains(grid)) { window.removeEventListener("resize", onResize); return; } fitPfFrame(); drawPfArrows(); };
     window.addEventListener("resize", onResize);
   }
 }
@@ -5455,13 +5512,13 @@ function renderJoint() {
     ${[["owner", "Landowner"], ["loc", "Location"], ["lot", "Lot/Project No."], ["title", "Title No."], ["area", "Area (has.)"], ["mun", "DAR Municipal Office"], ["survey", "Survey by"], ["marpo", "MARPO"], ["ge", "Geodetic Engineer (A/B for two)"]].map(([k, l]) => rowIn(s, a, k, l)).join("")}</tbody></table>
     ${a.notes.length ? `<ul class="al-notes">${a.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}</div>`;
   view.innerHTML = `<div class="panel tr" style="max-width:1100px"><div class="panel-head"><h2>Joint PARPO-MARPO-GE Certification</h2><span class="sub">Landowner, location, lot, title and area come from the title (1), then the joint certification JSON (6), then the register. The GE is the transmittal's GE; the MARPO is typed once per municipality; "survey by" follows the batch (SBA: Administration, 2025-A: Contract). Change any value per SR below. One page per ticked SR.</span></div>
-    <div class="tr-tools no-print"><input type="search" id="jc-q" class="al-q" placeholder="Find an SR: Seq. No., CCLOA No., claimant, municipality, batch" aria-label="Find an SR" value="${esc(ui.jcQ || "")}"><button class="btn small" id="jc-none">Untick all</button></div>
+    <div class="tr-tools no-print"><input type="search" id="jc-q" class="al-q" placeholder="Find an SR: Seq. No., CCLOA No., claimant, municipality, batch" aria-label="Find an SR" value="${esc(ui.jcQ || "")}"><button type="button" class="btn small" id="jc-none">Untick all</button></div>
     ${show.length ? `<div class="tr-wrap"><table class="tr-t"><thead><tr><th><span class="sr-t">Ticked</span></th><th>Seq. No.</th><th>CCLOA No.</th><th>Claimant</th><th>Municipality</th><th>Batch</th><th class="r">Area (has.)</th><th>Notes</th></tr></thead><tbody>
       ${show.slice(0, 200).map(({ s, a }) => `<tr class="${jcPick[s.seq] ? "on" : ""}"><td><input type="checkbox" data-jcs="${esc(s.seq)}" ${jcPick[s.seq] ? "checked" : ""} aria-label="Include SR ${esc(s.seq)}"></td><td class="num"><button type="button" class="fx-go" data-jcopen="${esc(s.seq)}" title="Open SR ${esc(s.seq)}">${esc(s.seq)}</button></td><td>${esc(s.title)}</td><td>${esc(s.claimant)}</td><td>${esc(s.mun || s.darmo)}</td><td>${esc(s.kind || "")}</td><td class="r num">${esc(a.v.area)}</td><td>${a.notes.length ? `<span class="tr-bad">${a.notes.length} to look at</span>` : '<span class="tr-ok">✓</span>'}</td></tr>`).join("")}</tbody></table>${show.length > 200 ? `<p class="sub">Showing 200 of ${show.length}. Type in Find to narrow the list.</p>` : ""}</div>`
       : `<p class="sub" style="padding:0 16px">${all.length ? "No SR matches." : "No SRs on this PC yet."}</p>`}
     ${picked.length ? `<div class="al-list">${picked.map(detail).join("")}</div>` : ""}
     <div class="tr-sum"><b>${picked.length}</b> ticked
-      <button class="btn primary" id="jc-print" ${picked.length ? "" : "disabled"}>Print the certification${picked.length > 1 ? `s (${picked.length})` : ""}</button></div>
+      <button type="button" class="btn primary" id="jc-print" ${picked.length ? "" : "disabled"}>Print the certification${picked.length > 1 ? `s (${picked.length})` : ""}</button></div>
     ${outListHtml("JC")}
     <details class="tr-cfg" ${jcCfg.parpo ? "" : "open"}><summary>Certification details (kept on this PC only)</summary><div class="tr-grid">${fld("date", "Date issued (leave blank to fill in by hand)")}${fld("copies", "Copies of each")}${fld("parpo", "PARPO (Noted)")}${fld("pos", "PARPO position (one line each)", true)}${fld("prov", "Province (when the title gives none)")}${[...new Set(picked.map(x => x.a.v.munKey).concat(Object.keys(jcCfg.marpo || {})))].filter(Boolean).sort().map(mk => `<div class="field"><label for="jcm-${esc(mk)}">Default MARPO · ${esc(jcTitleCase(mk))}</label><input id="jcm-${esc(mk)}" data-jcmarpo="${esc(mk)}" value="${esc(jcMarpo(mk))}"></div>`).join("")}</div></details>
     <div class="tr-prev">${picked.length ? `<iframe class="tr-frame" title="Preview of the joint certification" srcdoc="${esc(jcDoc(picked.map(x => ({ P: jcSnap(x.s, x.a), mark: OUT_MARKS.prev })), true))}"></iframe>` : '<p class="sub">Tick SRs to see the certification here.</p>'}</div></div>`;
@@ -5492,15 +5549,15 @@ function renderTransmittal() {
   const st = s => { const t = tally(s); return t.total && !t.left && !t.fail ? `<span class="tr-ok">✓ checked</span>` : t.fail ? `<span class="tr-bad">${t.fail} finding${t.fail > 1 ? "s" : ""}</span>` : `<span class="sub">${t.left} of ${t.total} left</span>`; };
   const fld = (k, l, ta, rows = 5) => `<div class="field"><label for="tr-${k}">${l}</label>${ta ? `<textarea id="tr-${k}" data-tr="${k}" rows="${rows}">${esc(trGet(k))}</textarea>` : `<input id="tr-${k}" data-tr="${k}" ${k === "date" ? 'type="date"' : ""} value="${esc(trGet(k) || (k === "date" ? today() : ""))}">`}</div>`;
   const toMove = (ui.trJustPrinted && ui.trJustPrinted.seqs || []).map(sr).filter(s => s && s.survey === AT_DARPO && canEdit(s));
-  view.innerHTML = `<div class="panel tr" style="max-width:1100px"><div class="panel-head"><h2>Transmittal to DARRO</h2><span class="sub">SRs at DARPO with a "For approval by" route. One letter per route (LRA, DENR).</span></div>
+  view.innerHTML = `<div class="panel tr" style="max-width:1320px;width:100%;margin:0 auto"><div class="panel-head"><h2>Transmittal to DARRO</h2><span class="sub">SRs at DARPO with a "For approval by" route. One letter per route (LRA, DENR).</span></div>
     ${toMove.length ? `<div class="tr-prob no-print" id="tr-post-banner" style="background:var(--accent-bg);border-color:var(--accent);color:var(--ink);display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 16px"><span><b>Printed transmittal</b> covering <b>${toMove.length}</b> SR${toMove.length === 1 ? "" : "s"} still at DARPO.</span><button type="button" class="btn small primary" id="tr-to-rpmo">Move ${toMove.length} printed SR${toMove.length === 1 ? "" : "s"} to SR RECEIVED BY RPMO</button><button type="button" class="btn small link" id="tr-dismiss-post">Dismiss</button></div>` : ""}
     <div class="tr-tools no-print"><label class="toggle"><input type="checkbox" id="tr-all" ${ui.trAll ? "checked" : ""}> Show every SR at DARPO, not only the fully checked ones</label>
-      <button class="btn small" id="tr-full">Reset: tick the fully checked</button><button class="btn small" id="tr-none">Untick all</button></div>
+      <button type="button" class="btn small" id="tr-full">Reset: tick the fully checked</button><button type="button" class="btn small" id="tr-none">Untick all</button></div>
     ${show.length ? `<div class="tr-wrap"><table class="tr-t"><thead><tr><th><span class="sr-t">Ticked</span></th><th>Seq. No.</th><th>CCLOA No.</th><th>Claimant</th><th>Municipality</th>${ge ? "<th>GE</th>" : ""}<th class="r">Area (has.)</th><th>For</th><th>Checks</th></tr></thead><tbody>
       ${show.map(s => `<tr class="${trOn(s) ? "on" : ""}"><td><input type="checkbox" data-trs="${esc(s.seq)}" ${trOn(s) ? "checked" : ""} aria-label="Include SR ${esc(s.seq)}"><span class="sr-t">${trOn(s) ? "Ticked" : "Not ticked"}</span></td><td class="num"><button type="button" class="fx-go" data-tropen="${esc(s.seq)}" title="Open SR ${esc(s.seq)}: attachments, checks and findings">${esc(s.seq)}</button></td><td>${esc(s.title)}</td><td><button type="button" class="fx-go tr-cl" data-tropen="${esc(s.seq)}" title="Open SR ${esc(s.seq)}">${esc(s.claimant)}</button></td><td>${esc(s.mun || s.darmo)}</td>${ge ? `<td><input class="tr-ge" aria-label="GE for SR ${esc(s.seq)}" data-trge="${esc(s.seq)}" value="${esc(trGe(s))}" placeholder="GE"><span class="sr-t">${esc(trGe(s))}</span></td>` : ""}<td class="r num">${isNaN(trArea(s)) ? "" : trArea(s).toFixed(4)}</td><td>${esc(s.route)}</td><td>${st(s)}${trSent[s.seq] ? ` <span class="pill" title="Already on a printed transmittal; void it to send this SR again">On ${esc(trSent[s.seq])}</span>` : ""}</td></tr>`).join("")}</tbody></table></div>`
       : `<p class="sub" style="padding:0 16px">${cands.length ? "No SR is fully checked yet. Tick \"Show every SR at DARPO\" to pick from all of them." : "No SR at DARPO has a \"For approval by\" route yet."}</p>`}
     <div class="tr-sum"><b>${picked.length}</b> ticked${groups.length ? ": " + groups.map(g => `${g.list.length} for ${g.route} (${g.list.reduce((t, s) => t + (isNaN(trArea(s)) ? 0 : trArea(s)), 0).toFixed(4)} has.)`).join(" · ") : ""}
-      <button class="btn primary" id="tr-print" ${picked.length ? "" : "disabled"}>Print the transmittal${groups.length > 1 ? `s (${groups.length})` : ""}</button></div>
+      <button type="button" class="btn primary" id="tr-print" ${picked.length ? "" : "disabled"}>Print the transmittal${groups.length > 1 ? `s (${groups.length})` : ""}</button></div>
     ${trPrintedHtml()}
     <details class="tr-cfg" ${trCfg.sign ? "" : "open"}><summary>Letter details (kept on this PC only)</summary><div class="tr-grid">${fld("date", "Date")}${fld("salute", "Salutation")}${fld("to", "To (first line is printed in bold)", true)}${fld("attn", "Attention (first line in bold)", true, 3)}${fld("sign", "Signatory")}${fld("pos", "Position (one line each)", true, 2)}${fld("foot", "Footer lines (attachments, initials)", true, 3)}
       <div class="field"><label class="toggle"><input type="checkbox" data-tr="auth" ${trGet("auth") ? "checked" : ""}> The PARPO is not around: signed by authority</label></div>
@@ -5673,7 +5730,7 @@ function lkBarHtml(K, groups, nSR) { if (!K) return "";
   const box = (k, g, i) => `<label class="lk-f lk-wide">${K.id === "rod" ? "To (Register of Deeds)" : `${K.id === "ge" ? "To, GE" : "For, DARMO"} ${esc(g || "(not set)")} · ${groups[i].rows.length} SR${groups[i].rows.length === 1 ? "" : "s"}`}<textarea rows="4" data-lkto="${i}">${esc(lkTo(K.id, g))}</textarea></label>`;
   return `<div class="lk-bar no-print"><div class="lk-row"><b>${esc(K.label)}</b><span class="sub">${n ? `${n} ${K.one}${n === 1 ? "" : "s"} for the ${nSR} SR${nSR === 1 ? "" : "s"} ticked${K.id === "ge" ? ", one per GE" : K.id === "darmo" ? ", one per DARMO" : ""}.` : "Tick the LHs in the list that need a letter."}</span>
     ${K.id === "darmo" ? `<label class="sub">Memo for <select data-lkf="darmoFor"><option value="profile"${lkGet("darmoFor") === "spa" ? "" : " selected"}>CARP Survey Profile</option><option value="spa"${lkGet("darmoFor") === "spa" ? " selected" : ""}>SPA / Authorization (ARB represented)</option></select></label>` : ""}
-    <span class="grow"></span><button class="btn small" data-lk="prev"${n ? "" : " disabled"}>Preview</button><button class="btn small primary" data-lk="print"${n ? "" : " disabled"}>Print</button></div>
+    <span class="grow"></span><button type="button" class="btn small" data-lk="prev"${n ? "" : " disabled"}>Preview</button><button type="button" class="btn small primary" data-lk="print"${n ? "" : " disabled"}>Print</button></div>
     ${noGe ? `<p class="lk-warn">${noGe} SR${noGe === 1 ? " has" : "s have"} no GE on file; ${noGe === 1 ? "its letter goes" : "their letter goes"} to a placeholder. Type the GE in Letter details.</p>` : ""}${noDarmo ? `<p class="lk-warn">${noDarmo} SR${noDarmo === 1 ? " has" : "s have"} no DARMO in the tracker.</p>` : ""}
     <details${ui.lkOpen ? " open" : ""} data-lkdet><summary>Letter details</summary><p class="sub">Kept on this PC only. The signatory starts from the one typed for the transmittal.</p><div class="lk-grid">
       <label class="lk-f">Date<input type="date" data-lkf="date" value="${esc(lkGet("date"))}"><span class="sub">${lkGet("date") ? "" : "Blank prints today's date."}</span></label>
@@ -5704,7 +5761,7 @@ function renderLacking() {
   view.innerHTML = `<div class="panel">
     <h2>Lacking Documents</h2>
     <p class="lead">SRs whose attachment is marked <b>Missing</b> in the SR panel's Check tab, one list per attachment, with the remark typed on that row.</p>
-    <p class="no-print" style="margin:10px 0">${routes.map(rt => `<button class="btn${rt === R ? " primary" : ""}" data-lroute="${rt}">For ${esc(rt)} approval · ${routeTotal(rt)} SR${routeTotal(rt) === 1 ? "" : "s"}</button>`).join(" ")}</p>
+    <p class="no-print" style="margin:10px 0">${routes.map(rt => `<button type="button" class="btn${rt === R ? " primary" : ""}" data-lroute="${rt}">For ${esc(rt)} approval · ${routeTotal(rt)} SR${routeTotal(rt) === 1 ? "" : "s"}</button>`).join(" ")}</p>
     <div class="lack-tabs no-print" role="tablist" aria-label="Attachments">${docs.map((d, n) => `<button type="button" role="tab" class="lack-tab${d.dk === dk ? " on" : ""}${counts[d.dk] ? "" : " zero"}" aria-selected="${d.dk === dk}" data-ldoc="${d.dk}" title="${esc(d.text)}"><span class="lack-no">${n + 1}</span><span class="lack-tx">${esc(d.text)}</span><b>${counts[d.dk]}</b></button>`).join("")}</div>
     ${doc ? `<div class="list-head" style="margin:14px 0 8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">${esc(doc.text)}</h3>
       <span class="sub">${list.length} SR${list.length === 1 ? "" : "s"} lacking it${q ? ` · ${show.length} shown` : ""}</span>
@@ -5730,10 +5787,10 @@ function renderLacking() {
 function renderRurban() {
   const provs = [...new Set(RURBAN.map(r => r[1]))], p = ui.rurbanProv || "MASBATE";
   const list = p === "ALL" ? RURBAN : RURBAN.filter(r => r[1] === p);
-  view.innerHTML = `<div class="panel" style="max-width:960px">
+  view.innerHTML = `<div class="panel" style="max-width:1160px;width:100%;margin:0 auto">
     <h2>RURBAN Code</h2>
     <p class="lead">For the "RURBAN CODE" box in the upper right corner of the plan. Check that the code on the plan is the code of the lot's municipality.</p>
-    <p class="no-print" style="margin:10px 0">${["MASBATE", ...provs.filter(x => x !== "MASBATE"), "ALL"].map(x => `<button class="btn${x === p ? " primary" : ""}" data-rprov="${x}">${x === "ALL" ? "All Region V" : esc(x)}</button>`).join(" ")}</p>
+    <p class="no-print" style="margin:10px 0">${["MASBATE", ...provs.filter(x => x !== "MASBATE"), "ALL"].map(x => `<button type="button" class="btn${x === p ? " primary" : ""}" data-rprov="${x}">${x === "ALL" ? "All Region V" : esc(x)}</button>`).join(" ")}</p>
     <div class="table-scroll"><table class="gtable"><thead><tr><th>RURBAN code</th><th>Municipality / city</th>${p === "ALL" ? "<th>Province</th>" : ""}<th>Note</th></tr></thead>
       <tbody>${list.map(([c, pv, m, t]) => `<tr><td class="num"><b>${c}</b></td><td>${esc(m)}${t ? "…" : ""}</td>${p === "ALL" ? `<td>${esc(pv)}</td>` : ""}<td>${[t ? "Name cut off on the sheet." : "", RURBAN_NOTE[c] || ""].filter(Boolean).map(esc).join(" ")}</td></tr>`).join("")}</tbody></table></div>
     <h3>How the code is made</h3>
@@ -5996,7 +6053,7 @@ function renderChecklists() {
   </div></section>`; };
   view.innerHTML = `<div class="no-print" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
       <p class="sub" style="margin:0">From Checklist-of-SRs-07-28-2026.xlsx. If the PC or the app is down, print these and check on paper, then enter the result here later.</p>
-      <button class="btn" id="print">Print blank checklists</button></div>
+      <button type="button" class="btn" id="print">Print blank checklists</button></div>
     <div class="ref-cols">${col("DENR")}${col("LRA")}</div>`;
   view.querySelector("#print").onclick = () => window.print();
 }
@@ -6030,7 +6087,7 @@ function renderSettings() {
     <section class="panel"><div class="panel-head"><h2>Office letter defaults</h2><span class="sub">This PC only</span></div>
       <div class="panel-body"><p class="hint">Export or import saved signatories, addressees, and office footer details for Transmittal, Joint Certification, Lacking Documents letters, and Award Limit on this PC.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn small" id="def-exp">Export defaults (JSON)</button><button type="button" class="btn small" id="def-imp-btn">Import defaults (JSON)</button><input type="file" id="def-imp" accept="application\x2fjson,.json" hidden></div></div></section>
-    <p class="sub" style="margin:0">New here? The Guide tab explains how saving and sync work, and has a practice SR.</p>`;
+    <p class="sub" style="margin:0">Every change saves on this device first, then syncs to Google Sheets when online.</p>`;
   const shRun = view.querySelector("#sh-run");
   if (shRun) shRun.onclick = async () => {
     const msg = view.querySelector("#sh-msg"), out = view.querySelector("#sh-out");
@@ -7196,7 +7253,7 @@ function planPaneHtml(s, canEd) {
             ${sublots.map((x, i) => `<button type="button" class="vp-sub-tab ${i === sIdx ? "on" : ""}" data-vp-sub-pick="${i}">${esc(x.lot)}${x.td ? " ✓" : ""}</button>`).join("")}
           </div>
           ${curSub ? `
-            <div style="display:grid;grid-template-columns:1fr 1fr 1.3fr auto;gap:8px;align-items:end">
+            <div class="vp-sub-form">
               <div class="field" style="margin:0"><label for="vp-sub-lot">Sublot No.</label><input id="vp-sub-lot" type="text" value="${esc(curSub.lot)}" ${dis} placeholder="e.g. 105-A"></div>
               <div class="field" style="margin:0"><label for="vp-sub-area">Area (sq. m.)</label><input id="vp-sub-area" type="text" value="${esc(curSub.area)}" ${dis} placeholder="e.g. 24,460"></div>
               <div class="field" style="margin:0"><label for="vp-sub-tie">Sublot Tie Line (E2C)</label><input id="vp-sub-tie" type="text" data-vp-stie="${sIdx}" value="${esc(vtTieDisp(curSub.tie))}" ${dis} placeholder="E2C: 3 3959 306001" autocomplete="off"></div>
@@ -8657,6 +8714,14 @@ function nextStep(s) {
   const noNote = missing.filter(k => !(nt[k.key] || "").trim());
   if (noNote.length) return { step: "details", note: noNote[0].key, text: `Write a remark for ${noNote.length} lacking document${noNote.length > 1 ? "s" : ""} in Details.` };
   if (missing.length) return { step: "notice", text: `Review the notice of findings (${missing.length} lacking), then press Return for compliance.` };
+  const ps = planStats(s);
+  if (ps.diff) return { step: "plan", text: `Plan has ${ps.diff} mismatch${ps.diff > 1 ? "es" : ""} against Title. Review the Plan tab before endorsing.` };
+  const an = analysisCompute(s);
+  if (an.issues) return { step: "analysis", text: `Analysis found ${an.issues} TD or area issue${an.issues > 1 ? "s" : ""}. Review the Analysis tab before endorsing.` };
+  const jcm = jcMetaGet(s), jcBad = (jcm.detStatus === "findings" ? 1 : 0) + (jcm.dateStatus === "findings" ? 1 : 0) + (jcm.sigStatus === "lacking" ? 1 : 0);
+  if (jcBad) return { step: "joint", text: `Joint Cert has ${jcBad} finding${jcBad > 1 ? "s" : ""}. Review the Joint Cert tab before endorsing.` };
+  const pfm = profMetaGet(s), pfBad = (pfm.detStatus === "findings" ? 1 : 0) + (pfm.csigStatus === "lacking" ? 1 : 0) + (pfm.sigStatus === "lacking" ? 1 : 0);
+  if (pfBad) return { step: "profile", text: `Profile has ${pfBad} finding${pfBad > 1 ? "s" : ""}. Review the Profile tab before endorsing.` };
   return { step: "notice", text: `All ${docs.length} documents checked, none lacking. Press Endorse.` };
 }
 function showStep(step) {
@@ -8674,6 +8739,14 @@ function showStep(step) {
   } else if (step === "profile" && ui.open) {
     const root = document.getElementById("drawer-root"), pane = root && root.querySelector('.pane[data-pane="profile"]'), cur = sr(ui.open);
     if (pane && cur) { pane.innerHTML = profPaneHtml(cur, canEdit(cur)); profPaneBind(root, ui.open); }
+  } else if (step === "title" && ui.open) {
+    const root = document.getElementById("drawer-root"), pane = root && root.querySelector('.pane[data-pane="title"]'), cur = sr(ui.open);
+    if (pane && cur) { pane.innerHTML = titlePaneHtml(cur, canEdit(cur)); titlePaneBind(root, ui.open); }
+  } else if (step === "refldc" && ui.open) {
+    const root = document.getElementById("drawer-root"), pane = root && root.querySelector('.pane[data-pane="refldc"]'), cur = sr(ui.open);
+    if (pane && cur) { pane.innerHTML = refLdcPaneHtml(cur, canEdit(cur)); refLdcPaneBind(root, ui.open); }
+  } else if (step === "notice" && ui.open) {
+    refresh(ui.open);
   }
   document.querySelectorAll(".pane").forEach(p => p.hidden = p.dataset.pane !== step);
   document.querySelectorAll(".step").forEach(b => b.setAttribute("aria-selected", String(b.dataset.step === step)));
@@ -8726,16 +8799,16 @@ function openSR(seq) {
           <div class="meta"><span class="mono">SeqNo ${esc(s.seq)}</span>${s.lotTotal > 1 ? `<span class="pill">Lot ${s.lotIndex}/${s.lotTotal}</span>` : ""}${s.route ? `<span class="route">${s.route}</span>` : ""}<span class="pill st-survey ${s.survey ? "" : "st-unset"}" id="dw-survey-pill">${esc(s.survey || NOT_SET)}</span><span class="pill ${STATUS_CLASS[s.status] || ""}" id="dw-status" ${s.status ? "" : "hidden"}>${esc(STATUS_LABEL[s.status] || "")}</span>
             <span class="sub" id="dw-meta">${isOpen(s) ? (s.received ? `At DARPO since ${fmtDate(s.received)} · ${age(s)} days` : "At DARPO, date received not set") : ""}${s.round > 1 ? ` · Round ${s.round}` : ""}</span></div>
           <h2 id="dw-title">${esc(s.claimant)}</h2><div class="sub">Lot ${esc(s.lot)} · ${esc(s.title)}${c ? " · " + esc(c.name) : " · For approval by: not chosen"}</div></div>
-        <div style="display:flex;gap:6px;align-items:center;flex-shrink:0"><button class="btn small" id="dw-max" aria-pressed="${!!ui.dwMax}" title="Toggle full screen">${ui.dwMax ? "Restore" : "Full screen"}</button><button class="btn small" id="dw-close" aria-label="Close checklist">Close</button></div></header>
-      <div class="coach"><span class="k">Next step</span><span class="t" id="dw-coach"></span><button class="btn small" id="dw-coach-go">Show me</button></div>
-      <div class="steps" role="tablist" aria-label="Parts of the verification">${stepDefs.map(([id, l]) => `<button class="step" role="tab" data-step="${id}" aria-selected="${ui.step === id}">${l}<span class="n" id="st-n-${id}"></span></button>`).join("")}</div>
+        <div style="display:flex;gap:6px;align-items:center;flex-shrink:0"><button type="button" class="btn small" id="dw-max" aria-pressed="${!!ui.dwMax}" title="Toggle full screen">${ui.dwMax ? "Restore" : "Full screen"}</button><button type="button" class="btn small" id="dw-close" aria-label="Close checklist">Close</button></div></header>
+      <div class="coach"><span class="k">Next step</span><span class="t" id="dw-coach"></span><button type="button" class="btn small" id="dw-coach-go">Show me</button></div>
+      <div class="steps" role="tablist" aria-label="Parts of the verification">${stepDefs.map(([id, l]) => `<button type="button" class="step" role="tab" data-step="${id}" aria-selected="${ui.step === id}">${l}<span class="n" id="st-n-${id}"></span></button>`).join("")}</div>
       <div class="dw-body ${ui.guide ? "" : "guide-off"}">
-        ${isPractice(seq) ? `<div class="banner"><div><b>Practice SR.</b> Made up for learning. Nothing you do here is saved to the Sheet or the trackers.</div><div class="acts"><button class="btn small" id="dw-practice-reset">Start over</button></div></div>` : ""}
-        ${s.conflict ? `<div class="banner ${s.conflict.kind !== "conflict" ? "err" : ""}"><div><b>${s.conflict.kind === "conflict" ? "Your change from this PC was refused: someone saved this SR first." : s.conflict.kind === "unverified" ? "Saved, but the Google Sheet did not keep it: " + esc(s.conflict.error) : "Your change was refused: " + esc(s.conflict.error)}</b>
+        ${isPractice(seq) ? `<div class="banner"><div><b>Practice SR.</b> Made up for learning. Nothing you do here is saved to the Sheet or the trackers.</div><div class="acts"><button type="button" class="btn small" id="dw-practice-reset">Start over</button></div></div>` : ""}
+        ${s.conflict ? `<div class="banner ${s.conflict.kind !== "conflict" ? "err" : ""}" role="alert"><div><b>${s.conflict.kind === "conflict" ? "Your change from this PC was refused: someone saved this SR first." : s.conflict.kind === "unverified" ? "Saved, but the Google Sheet did not keep it: " + esc(s.conflict.error) : "Your change was refused: " + esc(s.conflict.error)}</b>
           ${s.conflict.kind === "unverified" ? "" : `${s.conflict.server ? ` The Sheet's copy (saved by ${esc(s.conflict.server.saved_by)}, ${fmtTime(s.conflict.server.server_time)}) is shown below.` : ""} Your refused version was not saved anywhere else.`}</div>
-          <div class="acts">${s.conflict.local ? `<button class="btn small" id="cf-copy">Copy my refused version as text</button>` : ""}<button class="btn small" id="cf-ok">I've checked it, dismiss</button></div></div>` : ""}
+          <div class="acts">${s.conflict.local ? `<button type="button" class="btn small" id="cf-copy">Copy my refused version as text</button>` : ""}<button type="button" class="btn small" id="cf-ok">I've checked it, dismiss</button></div></div>` : ""}
         ${s.flags ? `<div class="banner"><div><b>Check the trackers:</b> ${s.flags.map(esc).join(". ")}.</div></div>` : ""}
-        ${srPayloadSize(s) > 38000 ? `<div class="banner err"><div><b>Near the 45,000-character Sheet limit (${srPayloadSize(s).toLocaleString()} chars).</b> Trim long notes or extra boxes before syncing so the Sheet accepts the save.</div></div>` : ""}
+        ${srPayloadSize(s) > 38000 ? `<div class="banner err" role="alert"><div><b>Near the 45,000-character Sheet limit (${srPayloadSize(s).toLocaleString()} chars).</b> Trim long notes or extra boxes before syncing so the Sheet accepts the save.</div></div>` : ""}
         <div class="pane" data-pane="details" ${hid("details")}>
         <div class="v2-g2">
           <div class="v2-card">
@@ -8753,7 +8826,7 @@ function openSR(seq) {
           <div class="field"><label for="dw-route">Route</label><select id="dw-route" ${canEdit(s) ? "" : "disabled"}><option value="" ${s.route ? "" : "selected"}>Unassigned</option>${ROUTES.map(r => `<option ${s.route === r ? "selected" : ""}>${r}</option>`).join("")}</select></div>
           <div class="field"><label for="dw-ver">Verifier</label><select id="dw-ver" ${canEdit(s) ? "" : "disabled"}><option value="">Unassigned</option>${verOpts.map(v => `<option ${s.verifier === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></div>
         </div>
-        ${isOpen(s) && s.survey ? `<div class="v2-g2"><div class="field"><label for="dw-sdate">${esc(DATE_LABEL[s.survey] || "Date of this status")}</label><input type="date" id="dw-sdate" value="${esc(statusDateOf(s))}" ${canEdit(s) ? "" : "disabled"}></div><div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap">${canTakeOver(s) ? `<button class="btn" id="dw-take" title="Move SR ${esc(s.seq)} from ${esc(s.verifier)} to you">Take over from ${esc(s.verifier)}</button>` : ""}${s.status === "Compliance" && canEdit(s) ? `<button class="btn" id="dw-resub">Compliance submitted by DARMO</button>` : ""}</div></div>` : `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${canTakeOver(s) ? `<button class="btn" id="dw-take" title="Move SR ${esc(s.seq)} from ${esc(s.verifier)} to you">Take over from ${esc(s.verifier)}</button>` : ""}${s.status === "Compliance" && canEdit(s) ? `<button class="btn" id="dw-resub">Compliance submitted by DARMO</button>` : ""}</div>`}
+        ${isOpen(s) && s.survey ? `<div class="v2-g2"><div class="field"><label for="dw-sdate">${esc(DATE_LABEL[s.survey] || "Date of this status")}</label><input type="date" id="dw-sdate" value="${esc(statusDateOf(s))}" ${canEdit(s) ? "" : "disabled"}></div><div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap">${canTakeOver(s) ? `<button type="button" class="btn" id="dw-take" title="Move SR ${esc(s.seq)} from ${esc(s.verifier)} to you">Take over from ${esc(s.verifier)}</button>` : ""}${s.status === "Compliance" && canEdit(s) ? `<button type="button" class="btn" id="dw-resub">Compliance submitted by DARMO</button>` : ""}</div></div>` : `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${canTakeOver(s) ? `<button type="button" class="btn" id="dw-take" title="Move SR ${esc(s.seq)} from ${esc(s.verifier)} to you">Take over from ${esc(s.verifier)}</button>` : ""}${s.status === "Compliance" && canEdit(s) ? `<button type="button" class="btn" id="dw-resub">Compliance submitted by DARMO</button>` : ""}</div>`}
         ${s.survey && !statusDateOf(s) ? `<p class="readonly-note" style="color:var(--warn)">Enter the ${esc((DATE_LABEL[s.survey] || "Date of this status").replace(/^D/, "d"))}: the day it happened.</p>` : ""}
         ${trackerLine(s)}
         <div id="dw-takes">${takeHtml(s)}</div>
@@ -8794,7 +8867,7 @@ function openSR(seq) {
                 <p class="readonly-note">Saved in the SR Desk only; the source sheets are not changed.</p>`
               : `<dl class="hdr-form" style="margin:0">${dlRows(hdr)}</dl>
                 ${isPractice(seq) ? "" : `<details class="more"><summary>From the trackers (${hdr2.length} field${hdr2.length === 1 ? "" : "s"})</summary><dl class="hdr-form" style="margin:0">${dlRows(hdr2)}</dl></details>`}`}
-            ${admin && !isPractice(seq) ? `<div style="margin-top:10px"><button class="btn small" id="dw-editf">${ui.editFields ? "Done editing fields" : "Edit SR fields (Admin)"}</button></div>` : ""}
+            ${admin && !isPractice(seq) ? `<div style="margin-top:10px"><button type="button" class="btn small" id="dw-editf">${ui.editFields ? "Done editing fields" : "Edit SR fields (Admin)"}</button></div>` : ""}
           </section>
           <section class="sect"><h3>Status history <span id="hist-when"></span></h3><div id="hist-body">${histHtml(s)}</div></section>
           </div>
@@ -8808,7 +8881,7 @@ function openSR(seq) {
         <div class="pane" data-pane="profile" ${hid("profile")}>${profPaneHtml(s, canEdit(s))}</div>
         <div class="pane" data-pane="notice" ${hid("notice")}>
         ${!c ? `<div class="banner"><div>The notice of findings is written from the checklist. Choose <b>For approval by</b> in Details first.</div></div>` : `
-        <section class="sect"><h3>Notice of findings <button class="btn small" id="dw-copy">Copy</button> <button class="btn small" id="dw-nofprint" title="Numbered by the Sheet, with check code and QR code">Print</button></h3>
+        <section class="sect"><h3>Notice of findings <button type="button" class="btn small" id="dw-copy">Copy</button> <button type="button" class="btn small" id="dw-nofprint" title="Numbered by the Sheet, with check code and QR code">Print</button></h3>
           <p class="hint">Written from your Fail and Missing marks and their notes. Read it as the DARMO will: each line must say what to correct.</p>
           <pre class="findings" id="dw-findings"></pre></section>
         ${isPractice(s.seq) ? "" : outListHtml("NOF", s.seq)}
@@ -8819,7 +8892,7 @@ function openSR(seq) {
         </div>
       </div>
       <footer class="dw-foot"><div class="summary"><div class="bar" id="dw-bar"></div><span class="sub num" id="dw-sum"></span></div>
-        <div class="actions">${dis ? "" : `<button class="btn primary" id="dw-primary"></button>`}</div></footer>
+        <div class="actions">${dis ? "" : `<button type="button" class="btn primary" id="dw-primary"></button>`}</div></footer>
     </aside>`;
   const root = document.getElementById("drawer-root");
   root.querySelector("#dw-close").onclick = closeSR;
@@ -9031,7 +9104,7 @@ function trackerLine(s) {
   if (n.result === "same") return `<p class="readonly-note">Tracker ${where} already shows <b>${esc(n.value)}</b>.</p>`;
   if (n.result === "adopted") return `<p class="readonly-note">Changed by hand in tracker ${where} to <b>${esc(n.value)}</b>${n.was ? " (was " + esc(n.was) + ")" : ""}; the SR Desk followed it on the register read of ${fmtTime(n.at)}.</p>`;
   if (n.result === "changed") return `<div class="banner" style="margin-top:10px"><div><b>Not written to the tracker:</b> ${where} was changed by hand to <b>${esc(n.value || "blank")}</b> after the SR Desk last read it (${when}). Check with whoever changed it.</div>
-    ${canEdit(s) ? `<div class="acts"><button class="btn small" id="dw-track-ack" data-seen="${esc(n.value || "")}">Write ${esc(s.survey)} over it</button></div>` : ""}</div>`;
+    ${canEdit(s) ? `<div class="acts"><button type="button" class="btn small" id="dw-track-ack" data-seen="${esc(n.value || "")}">Write ${esc(s.survey)} over it</button></div>` : ""}</div>`;
   const why = { formula: "the status cell holds a formula", not_found: "this SeqNo is not in that tracker", no_tracker: "the SR is in no batch tracker", error: esc(n.error || "error") }[n.result] || esc(n.result);
   return `<div class="banner" style="margin-top:10px"><div><b>Not written to the tracker</b> (${where}): ${why}. (${when})</div></div>`;
 }
@@ -9178,8 +9251,8 @@ function docStatusHtml(seq) {
   if (!docShared(seq)) return "Practice SR: the files stay on this PC.";
   if (m.conflict) { const r = m.conflict.record || {};
     return `<div class="banner" style="margin:0"><div><b>Changed on another PC.</b> ${esc(r.saved_by || "Someone")} saved ${r.count || 0} document file${r.count === 1 ? "" : "s"} (version ${r.version || "?"}, ${esc(when(r.saved_at))}) after this PC's copy was taken. Yours are shown and not saved.
-      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" id="xc-theirs">Use the Sheet's copy</button><button class="btn small" id="xc-mine">Keep mine and save over it</button></div></div></div>`; }
-  const prob = m.prob ? `<div class="banner" style="margin:0 0 6px"><div><b>Document files not shared:</b> ${esc(m.prob)} <button class="btn small link" id="xc-retry">Try again</button> <button class="btn small link" id="xc-dismiss">Dismiss</button></div></div>` : "";
+      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn small" id="xc-theirs">Use the Sheet's copy</button><button type="button" class="btn small" id="xc-mine">Keep mine and save over it</button></div></div></div>`; }
+  const prob = m.prob ? `<div class="banner" style="margin:0 0 6px"><div><b>Document files not shared:</b> ${esc(m.prob)} <button type="button" class="btn small link" id="xc-retry">Try again</button> <button type="button" class="btn small link" id="xc-dismiss">Dismiss</button></div></div>` : "";
   if (!state.cfg.url || !state.cfg.key) return prob + "Not signed in: the files stay on this PC until you sign in.";
   if (m.out) return prob + "Saved on this PC; waiting to be shared to the Sheet.";
   if (docFetching[seq] || docStale(seq)) return prob + `Getting the Sheet's copy (version ${x.version}, saved by ${esc(x.saved_by)})…`;
@@ -9226,14 +9299,14 @@ function xcSection(s, editable) {
     <p class="readonly-note" style="margin:0 0 8px">Load one JSON per document, or one bundle file for the whole SR. Every document is compared against the title, and the computations are re-worked from their coordinates. </p>
     <div class="readonly-note" id="xc-share" style="margin:0 0 8px">${docStatusHtml(s.seq)}</div>
     <div class="xc-tools">${editable || !docs.length ? `<label class="btn small" for="xc-file">Load JSON files</label><input type="file" id="xc-file" accept=".json,application/json" multiple hidden>` : ""}
-      <button class="btn small" id="xc-tpl">Download the blank format</button>${docs.length ? `<button class="btn small link" id="xc-clear">Remove all files</button>` : ""}</div>
-    ${docs.length ? `<ul class="xc-files">${docs.map((d, i) => `<li><span><b>${esc(XC.label(d))}</b> <span class="sub">${esc(d.file)}${d.pages ? " · " + esc(d.pages) : ""}</span></span><button class="btn small link" data-xcdel="${i}" aria-label="Remove ${esc(XC.label(d))}">Remove</button></li>`).join("")}</ul>
+      <button type="button" class="btn small" id="xc-tpl">Download the blank format</button>${docs.length ? `<button type="button" class="btn small link" id="xc-clear">Remove all files</button>` : ""}</div>
+    ${docs.length ? `<ul class="xc-files">${docs.map((d, i) => `<li><span><b>${esc(XC.label(d))}</b> <span class="sub">${esc(d.file)}${d.pages ? " · " + esc(d.pages) : ""}</span></span><button type="button" class="btn small link" data-xcdel="${i}" aria-label="Remove ${esc(XC.label(d))}">Remove</button></li>`).join("")}</ul>
     <div class="xc-sum"><span class="pill st-returned">${fails.length} finding${fails.length === 1 ? "" : "s"}</span><span class="pill st-received">${warns.length} to check by hand</span><span class="pill" style="background:var(--pass-bg);color:var(--pass)">${passes.length} agree</span></div>
     ${fails.length + warns.length ? `<div class="xc-list">${rowsOf(fails)}${rowsOf(warns)}</div>` : ""}
     ${passes.length ? `<details class="xc-pass"><summary>Show the ${passes.length} that agree</summary><div class="xc-list">${rowsOf(passes)}</div></details>` : ""}
     ${!c ? `<p class="readonly-note">Choose <b>For approval by</b> to fill the checklist from these results.</p>` : p.differ.length ? `<div class="banner" style="margin-top:10px"><div><b>Your marks differ from the cross-check on ${p.differ.length} item${p.differ.length > 1 ? "s" : ""}</b> (kept as you marked them):
       <ul style="margin:6px 0 0;padding-left:18px">${p.differ.map(x => `<li>${esc(x.doc)}: ${esc(x.text)}: you marked ${esc(x.cur)}, cross-check says ${esc(x.auto.v)}${x.auto.note ? ` (${esc(x.auto.note)})` : ""}</li>`).join("")}</ul></div></div>` : ""}
-    ${c && editable ? `<div class="xc-apply"><button class="btn primary" id="xc-apply" ${nf ? "" : "disabled"}>${nf ? `Fill the checklist: ${nf} item${nf > 1 ? "s" : ""}` : "Nothing new to fill"}</button>
+    ${c && editable ? `<div class="xc-apply"><button type="button" class="btn primary" id="xc-apply" ${nf ? "" : "disabled"}>${nf ? `Fill the checklist: ${nf} item${nf > 1 ? "s" : ""}` : "Nothing new to fill"}</button>
       <span class="sub">${nf ? `${cnt("present")} documents Present, ${cnt("pass")} Pass, ${cnt("fail")} Fail with the finding as the note. ` : ""}Items you already marked are not changed; "Check by hand" items are left for you.</span></div>` : ""}` : ""}
   </section>`;
 }
@@ -9377,7 +9450,7 @@ function lbSection(s) {
   const n = lbBoxes(s).length;
   return `<section class="sect" id="lb-sect"><h3>Label scans <span>${n} box${n === 1 ? "" : "es"} labelled</span></h3>
     <p class="readonly-note" style="margin:0 0 8px">Open the SR's own scans or phone photos, box each field and type what it really says. Suggested boxes are placed for you: drag them into place and confirm. The scans stay on this device; only the values and box positions are saved with the SR, so the same field is cross-checked across documents on every device. The Document checks then show these scans in place of the reference copies.</p>
-    <div class="xc-tools"><button class="btn small primary" id="lb-open">Open the labeller</button><span class="sub" id="lb-local"></span></div></section>`; }
+    <div class="xc-tools"><button type="button" class="btn small primary" id="lb-open">Open the labeller</button><span class="sub" id="lb-local"></span></div></section>`; }
 function lbSectBind(seq, root) { const b = root.querySelector("#lb-open"); if (!b) return; b.onclick = () => lbOpen(seq);
   lbPagesOf(seq).then(l => { const el = root.querySelector("#lb-local"); if (el) el.textContent = l.length ? `${l.length} page${l.length === 1 ? "" : "s"} of scans on this device` : "No scans on this device yet"; })
     .catch(() => { const el = root.querySelector("#lb-local"); if (el) el.textContent = "This browser cannot keep scans (storage blocked)"; }); }
@@ -9410,12 +9483,12 @@ function lbRender() { const host = document.getElementById("lb-root"); if (!host
 function lbRender2(host) {
   const s = sr(lb.seq), pg = lbPg(), ed = lbCanEdit();
   host.innerHTML = `<div class="lb" role="dialog" aria-modal="true" aria-label="Label scans">
-    <header class="lb-top"><button class="btn small" data-lb="close">Close</button>
+    <header class="lb-top"><button type="button" class="btn small" data-lb="close">Close</button>
       <div class="lb-ttl"><b>Label scans</b><span class="sub">SeqNo ${esc(lb.seq)} · ${esc(s.title || "")}</span></div>
       <div class="seg lb-tabs" role="group"><button type="button" data-lbv="label" aria-pressed="${lb.view === "label"}">Label</button><button type="button" data-lbv="xc" aria-pressed="${lb.view === "xc"}">Cross-check</button></div>
       <span class="lb-acts"><label class="btn small">Add scans<input type="file" id="lb-file" accept="application/pdf,image/\x2a" multiple hidden></label>
       <label class="btn small lb-cam">Camera<input type="file" id="lb-cam" accept="image/\x2a" capture="environment" hidden></label>
-      <button class="btn small" data-lb="export">Export</button></span></header>
+      <button type="button" class="btn small" data-lb="export">Export</button></span></header>
     ${lb.busy ? `<div class="lb-busy">${esc(lb.busy)}</div>` : ""}
     ${lb.view === "xc" ? `<div class="lb-xc">${lbXcHtml(s)}</div>` : `<div class="lb-body">
       <aside class="lb-pages" aria-label="Pages">${lb.pages.length ? lb.pages.map((p, i) => `<div class="lb-pi${i === lb.cur ? " on" : ""}">

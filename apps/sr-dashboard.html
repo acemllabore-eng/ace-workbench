@@ -1429,7 +1429,7 @@ function exportExcel() {
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   return { srs: list.length, missing: missRows.length - 1, summary: sumRows.length - 1 };
 }
-$("export-xlsx").onclick = () => { try { exportExcel(); } catch (e) { alert("Could not make the Excel file: " + e.message); } };
+$("export-xlsx").onclick = () => { try { exportExcel(); } catch (e) { const b = $("banner"); if (b) { b.insertAdjacentHTML("beforeend", `<div class="banner" role="alert" style="margin-top:8px;border-color:var(--bad,#dc2626);display:flex;justify-content:space-between;gap:10px;align-items:center"><span><b>Excel export failed:</b> ${esc(e && e.message ? e.message : String(e))}</span><button type="button" class="btn" style="padding:4px 10px" onclick="this.parentElement.remove()">Dismiss</button></div>`); b.scrollIntoView({ behavior: "smooth", block: "nearest" }); } } };
 addEventListener("storage", e => { if (e.key === STORE || e.key === RCAT_STORE || e.key === ORDER_STORE) render(); }); // the SR Desk synced, or changed categories, in another tab
 render();
 </script>

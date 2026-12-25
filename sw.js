@@ -1,7 +1,7 @@
 /* ACE Workbench service worker: keeps the panel and every app page on the device so the Workbench opens with no signal.
    Only files from this site are kept. Google Sheet sync (script.google.com) and satellite tiles always go to the network.
    VERSION is stamped by build-pages.py from the files' content; a new VERSION makes phones fetch the new files. */
-const VERSION = "d94754f341ac";
+const VERSION = "4074e122a2e4";
 const CACHE = "aw-" + VERSION;
 const FILES = [
   "./", "index.html", "manifest.webmanifest",
@@ -16,6 +16,7 @@ const FILES = [
   "apps/dm/plan.jpg", "apps/dm/title1.jpg", "apps/dm/title2.jpg", "apps/dm/title3.jpg",
   "apps/dm/fnc1.jpg", "apps/dm/fnc2.jpg", "apps/dm/fnc3.jpg", "apps/dm/fnc4.jpg",
   "apps/dm/ldc.jpg", "apps/dm/profile.jpg", "apps/dm/joint.jpg", "apps/dm/award.jpg",
+  "apps/dm/sym_center_creek.png", "apps/dm/sym_river_easement.png", "apps/dm/sym_shoreline_easement.jpg",
 ];
 
 self.addEventListener("install", e => {

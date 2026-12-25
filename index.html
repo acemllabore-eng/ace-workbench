@@ -666,25 +666,38 @@ const DG = document.documentElement.classList.contains("dg");   // diagram look:
 function renderMap(){
   const el = $("hubmap"); if(!DG || !el) return;
   const SLOT = { unit:["time","scan","desk","dash","chat","db","claim","cal","log","al","att","guide"], verify:["sr","srdash","rss"], survey:["nl","td"] };
-  const BOX = { unit:{ x:16, w:500, cols:4, label:"SURVEY UNIT" }, verify:{ x:536, w:232, cols:1, label:"VERIFICATION" }, survey:{ x:788, w:156, cols:1, label:"SURVEY" } };
-  const NH = 56, H = 300, last = store("aw.last"), pos = {};
+  const BOX = { unit:{ x:16, w:626, cols:4, label:"SURVEY UNIT" }, verify:{ x:682, w:224, cols:1, label:"VERIFICATION" }, survey:{ x:926, w:168, cols:1, label:"SURVEY" } };
+  const NH = 60, H = 312, last = store("aw.last"), pos = {};
+  const wrapNode = (name, maxLen) => {
+    if(name.length <= maxLen) return [name];
+    const words = name.split(/\s+/);
+    let l1 = "", l2 = "";
+    words.forEach(w => { if(!l2 && (l1 ? l1.length + 1 : 0) + w.length <= maxLen) l1 = l1 ? l1 + " " + w : w; else l2 = l2 ? l2 + " " + w : w; });
+    return l2 ? [l1, l2] : [l1];
+  };
   let svg = Object.values(BOX).map(b => `<g class="cont"><rect x="${b.x}" y="16" width="${b.w}" height="${H - 32}" rx="8"/><text class="clabel" x="${b.x + 12}" y="36">${b.label}</text></g>`).join("");
   Object.entries(SLOT).forEach(([g, ids]) => ids.forEach((id, i) => {
-    const b = BOX[g], cw = (b.w - 24) / b.cols, a = APPS.find(x => x.id === id); if(!a) return;
-    const p = pos[id] = { x: b.x + 12 + (i % b.cols) * cw, y: 52 + Math.floor(i / b.cols) * 76, w: cw - 12 };
+    const b = BOX[g], gap = g === "unit" ? 38 : 12, cw = (b.w - 24 + gap) / b.cols, a = APPS.find(x => x.id === id); if(!a) return;
+    const p = pos[id] = { x: b.x + 12 + (i % b.cols) * cw, y: 50 + Math.floor(i / b.cols) * 78, w: cw - gap };
+    const maxCh = Math.max(10, Math.floor((p.w - 18) / 6.7));
+    const lines = wrapNode(a.name, maxCh);
+    const titleSvg = lines.length === 2
+      ? `<text class="nlabel" x="${p.x + 9}" y="${p.y + 19}" style="font-size:11px">${esc(lines[0])}</text><text class="nlabel" x="${p.x + 9}" y="${p.y + 32}" style="font-size:11px">${esc(lines[1])}</text>`
+      : `<text class="nlabel" x="${p.x + 9}" y="${p.y + 24}">${esc(lines[0])}</text>`;
+    const subY = lines.length === 2 ? p.y + 48 : p.y + 43;
     svg += `<a href="#${id}" aria-label="${esc(a.name)}"><g class="node${id === last ? " focal" : ""}"><rect x="${p.x}" y="${p.y}" width="${p.w}" height="${NH}" rx="6"/>
-      <text class="nlabel" x="${p.x + 10}" y="${p.y + 24}">${esc(a.name)}</text><text class="nsub" x="${p.x + 10}" y="${p.y + 42}">${esc((id === last ? "LAST OPENED" : a.tab).toUpperCase())}</text></g></a>`;
+      ${titleSvg}<text class="nsub" x="${p.x + 9}" y="${subY}">${esc((id === last ? "LAST OPENED" : a.tab).toUpperCase())}</text></g></a>`;
   }));
   const right = (f, t, lbl) => { const A = pos[f], B = pos[t]; if(!A || !B) return ""; const y = A.y + NH / 2;
-    return `<path class="edge" d="M${A.x + A.w} ${y}H${B.x - 5}" marker-end="url(#hm-ah)"/><text class="elabel" x="${(A.x + A.w + B.x) / 2}" y="${y - 5}" text-anchor="middle">${lbl}</text>`; };
+    return `<path class="edge" d="M${A.x + A.w} ${y}H${B.x - 5}" marker-end="url(#hm-ah)"/><text class="elabel" x="${(A.x + A.w + B.x) / 2}" y="${y - 7}" text-anchor="middle">${lbl}</text>`; };
   const up = (f, t, lbl) => { const A = pos[f], B = pos[t]; if(!A || !B) return ""; const x = A.x + A.w / 2;
     return `<path class="edge" d="M${x} ${A.y}V${B.y + NH + 5}" marker-end="url(#hm-ah)"/><text class="elabel" x="${x + 6}" y="${(A.y + B.y + NH) / 2 + 3}">${lbl}</text>`; };
   const down = (f, t, lbl) => { const A = pos[f], B = pos[t]; if(!A || !B) return ""; const x = A.x + 40;
     return `<path class="edge" d="M${x} ${A.y + NH}V${B.y - 5}" marker-end="url(#hm-ah)"/><text class="elabel" x="${x + 6}" y="${(A.y + NH + B.y) / 2 + 3}">${lbl}</text>`; };
   let edges = right("scan", "desk", "LINK") + right("desk", "dash", "COUNTS") + up("cal", "dash", "COUNTS") + down("sr", "srdash", "SR DATA");
-  if(pos.rss && pos.dash){ const R = pos.rss, D = pos.dash, gx = 526, y1 = R.y + NH / 2, y2 = D.y + 16;
-    edges += `<path class="edge" d="M${R.x} ${y1}H${gx}V${y2}H${D.x + D.w + 5}" marker-end="url(#hm-ah)"/><text class="elabel" x="${gx - 4}" y="${y1 - 5}" text-anchor="end">COUNTS</text>`; }
-  el.innerHTML = `<div class="sect">How work moves between the apps</div><svg viewBox="0 0 960 ${H}" role="img" aria-label="Map of the Survey Unit apps and how their data flows"><defs><marker id="hm-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="ahead"/></marker></defs>${edges}${svg}</svg>`;
+  if(pos.rss && pos.dash){ const R = pos.rss, D = pos.dash, gx = 662, y1 = R.y + NH / 2, y2 = D.y + 16;
+    edges += `<path class="edge" d="M${R.x} ${y1}H${gx}V${y2}H${D.x + D.w + 5}" marker-end="url(#hm-ah)"/><text class="elabel" x="${gx - 6}" y="${(y1 + y2) / 2}" text-anchor="middle" transform="rotate(-90 ${gx - 6} ${(y1 + y2) / 2})">COUNTS</text>`; }
+  el.innerHTML = `<div class="sect">How work moves between the apps</div><svg viewBox="0 0 1110 ${H}" role="img" aria-label="Map of the Survey Unit apps and how their data flows"><defs><marker id="hm-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="ahead"/></marker></defs>${edges}${svg}</svg>`;
 }
 
 // Greeting resolves out of scrambled characters, left to right.

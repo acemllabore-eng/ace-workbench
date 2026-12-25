@@ -373,7 +373,7 @@ async function api(method, params) {
   if (!url || !key) throw new Error("Not signed in");
   if (method === "GET") {
     const qs = new URLSearchParams(Object.assign({ app: APP, key }, params || {}));
-    const r = await fetch(url + "?" + qs.toString(), { cache: "no-store" });
+    const r = await fetch(url + "?" + qs.toString(), { redirect: "follow" });
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || "Request failed");
     return j;
