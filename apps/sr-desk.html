@@ -2606,6 +2606,7 @@ if (!/github\.io$/.test(location.hostname)) document.write('<script src="vendor/
     padding: 2px 0;
   }
   .tabs::-webkit-scrollbar { display: none; }
+  @media (max-width: 600px) { .tabs, .steps { padding-right: 0; scroll-padding-right: 28px; } .tabs::after, .steps::after { content: ""; flex: 0 0 28px; } }
 
   .tab {
     border: 0;
@@ -9530,10 +9531,6 @@ function vpCrossCheck(f, pVal, tMeta) {
     : { st: "diff", msg: `Differs from Title — Plan: "${pv}" vs Title: "${tv}"` };
 }
 const VP_LRA_CHECKS = [
-  { k: "lraSig1", lbl: "LRA Signatory 1", title: "RECTO N. TAGACAY", sub: "CHIEF, SUBDIVISION AND CONSOLIDATION DIVISION", target: 67.1, band: 2.6, ph: "Note finding on Signatory 1…" },
-  { k: "lraSig2", lbl: "LRA Signatory 2", title: "MA. MARILYN E. BALACUIT", sub: "DIRECTOR, LAND REGISTRATION OPERATIONS SERVICE", target: 70.9, band: 2.6, ph: "Note finding on Signatory 2…" },
-  { k: "lraAuth", lbl: "By Authority Line", title: "BY AUTHORITY PURSUANT TO A.O NO. 2026-166 DATED JUNE 17, 2026", sub: "Verify exact A.O. No. & date", target: 74.6, band: 2.2, ph: "Note finding on By Authority line…" },
-  { k: "lraSig3", lbl: "LRA Signatory 3", title: "JAIME JUANITO P. PORTUGAL", sub: "DEPUTY ADMINISTRATOR FOR OPERATIONS", target: 77.8, band: 2.6, ph: "Note finding on Signatory 3…" },
   { k: "lraEnc", lbl: "Encumbrances Note", title: "SUBJECT TO WHATEVER SUBSISTING ENCUMBRANCES…", sub: 'Check spelling: "subsisting" (often "subsiting") & "imposed" (often "inposed")', target: 87.2, band: 2.6, ph: 'e.g. Misspelled "subsiting" or "inposed"…' },
   { k: "lraAddDoc", lbl: "Additional Documents", title: "ADDITIONAL DOCUMENTS: DAR MEMORANDUM", sub: "Must read ADDITIONAL DOCUMENTS (not SUBMITTED DOCUMENT)", target: 88.9, band: 2.2, ph: "Note finding on Additional Documents…" },
 ];

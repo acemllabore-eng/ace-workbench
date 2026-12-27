@@ -6,30 +6,30 @@
    the page's orange accent (--cyan, kept under that name by the page) becomes burnt tangerine. */
 /* Light: html:root:not([data-theme="dark"]) to outrank the page's own light rule (:root:not([data-theme="dark"])). */
 @media screen{ html:root:not([data-theme="dark"]){
-  --bg:#f5f5f5; --surface:#ffffff; --surface-2:#ececec; --line:#dcdcde; --line-soft:rgba(45,49,66,.08); --line-input:rgba(45,49,66,.30); --grid:#e6e6e8;
-  --fg:#2d3142; --muted:#4f5d75; --faint:#5a6580;
-  --cyan:#bf4520; --in:#5e7a9b; --out:#c0643a; --endorse:#5f8a6e; --comply:#b8915a; --days:#6e6479;
-  --good:#3d6b4f; --warn:#a87b1c; --crit:#a8443c;
+  --bg:#F6F5F0; --surface:#FFFFFF; --surface-2:#ECEAE2; --line:rgba(22,27,24,.12); --line-soft:rgba(22,27,24,.07); --line-input:rgba(22,27,24,.26); --grid:#E5E3DA;
+  --fg:#161B18; --muted:#5A625C; --faint:#5E6660;
+  --cyan:#184E3B; --in:#5e7a9b; --out:#c0643a; --endorse:#5f8a6e; --comply:#b8915a; --days:#6e6479;
+  --good:#1B6A42; --warn:#915B08; --crit:#B43225;
   --mono:"Geist Mono","Cascadia Mono",Consolas,monospace; --body:"Geist","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
-  --panel-bg:#ffffff; --ctrl-bg:#ffffff; --chip-bg:#f5f5f5; --tip-bg:rgba(255,255,255,.98); --sunk:#f5f5f5; --banner-fg:#8a5a14;
-  --hi:rgba(45,49,66,.05); --hi-2:rgba(191,69,32,.08); --grid-line:transparent; --glow-a:transparent; --glow-b:transparent;
+  --panel-bg:#FFFFFF; --ctrl-bg:#FFFFFF; --chip-bg:#F6F5F0; --tip-bg:rgba(255,255,255,.98); --sunk:#F6F5F0; --banner-fg:#915B08;
+  --hi:rgba(22,27,24,.05); --hi-2:#E6F0EC; --grid-line:transparent; --glow-a:transparent; --glow-b:transparent;
   color-scheme:light;
 } }
 @media screen and (prefers-color-scheme: dark){ html:root:not([data-theme="light"]){
-  --bg:#2a2e3d; --surface:#313649; --surface-2:#393e53; --line:#444a60; --line-soft:rgba(245,245,245,.08); --line-input:rgba(245,245,245,.28); --grid:#3a4054;
-  --fg:#f5f5f5; --muted:#bfc0c0; --faint:#949eb2;
-  --cyan:#f08a59; --in:#82a0c0; --out:#e08a62; --endorse:#8fb59c; --comply:#d3ad7a; --days:#8d8298;
-  --good:#8fc0a0; --warn:#d9b45a; --crit:#e0827a;
-  --panel-bg:#313649; --ctrl-bg:#313649; --chip-bg:#393e53; --tip-bg:rgba(42,46,61,.98); --sunk:#262a38; --banner-fg:#d3ad7a;
-  --hi:rgba(245,245,245,.05); --hi-2:rgba(240,138,89,.12); --glow-a:transparent; --glow-b:transparent;
+  --bg:#121513; --surface:#191D1A; --surface-2:#222724; --line:rgba(238,237,232,.11); --line-soft:rgba(238,237,232,.07); --line-input:rgba(238,237,232,.25); --grid:#2A302C;
+  --fg:#EEEDE8; --muted:#98A09A; --faint:#8B948E;
+  --cyan:#6DC29C; --in:#82a0c0; --out:#e08a62; --endorse:#8fb59c; --comply:#d3ad7a; --days:#8d8298;
+  --good:#6DC29C; --warn:#E2B459; --crit:#F08578;
+  --panel-bg:#191D1A; --ctrl-bg:#191D1A; --chip-bg:#222724; --tip-bg:rgba(18,21,19,.98); --sunk:#151916; --banner-fg:#E2B459;
+  --hi:rgba(238,237,232,.05); --hi-2:rgba(109,194,156,.14); --glow-a:transparent; --glow-b:transparent;
   color-scheme:dark; } }
 @media screen{ html:root[data-theme="dark"]{
-  --bg:#2a2e3d; --surface:#313649; --surface-2:#393e53; --line:#444a60; --line-soft:rgba(245,245,245,.08); --line-input:rgba(245,245,245,.28); --grid:#3a4054;
-  --fg:#f5f5f5; --muted:#bfc0c0; --faint:#949eb2;
-  --cyan:#f08a59; --in:#82a0c0; --out:#e08a62; --endorse:#8fb59c; --comply:#d3ad7a; --days:#8d8298;
-  --good:#8fc0a0; --warn:#d9b45a; --crit:#e0827a;
-  --panel-bg:#313649; --ctrl-bg:#313649; --chip-bg:#393e53; --tip-bg:rgba(42,46,61,.98); --sunk:#262a38; --banner-fg:#d3ad7a;
-  --hi:rgba(245,245,245,.05); --hi-2:rgba(240,138,89,.12); --glow-a:transparent; --glow-b:transparent;
+  --bg:#121513; --surface:#191D1A; --surface-2:#222724; --line:rgba(238,237,232,.11); --line-soft:rgba(238,237,232,.07); --line-input:rgba(238,237,232,.25); --grid:#2A302C;
+  --fg:#EEEDE8; --muted:#98A09A; --faint:#8B948E;
+  --cyan:#6DC29C; --in:#82a0c0; --out:#e08a62; --endorse:#8fb59c; --comply:#d3ad7a; --days:#8d8298;
+  --good:#6DC29C; --warn:#E2B459; --crit:#F08578;
+  --panel-bg:#191D1A; --ctrl-bg:#191D1A; --chip-bg:#222724; --tip-bg:rgba(18,21,19,.98); --sunk:#151916; --banner-fg:#E2B459;
+  --hi:rgba(238,237,232,.05); --hi-2:rgba(109,194,156,.14); --glow-a:transparent; --glow-b:transparent;
   color-scheme:dark; } }
 
 @media screen{

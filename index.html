@@ -235,7 +235,8 @@ iframe.peek{z-index:5;background:transparent !important;animation:none}
   .item[aria-current="page"] .tab{color:var(--accent)}
   .item[aria-current="page"]::before{left:22%;right:22%;top:-1px;bottom:auto;width:auto;height:3px;border-radius:0 0 3px 3px}
   .ico{width:28px;height:28px}
-  .bar{padding:0 10px;padding-top:env(safe-area-inset-top);height:calc(52px + env(safe-area-inset-top))}
+  .bar{padding:0 8px;gap:6px;padding-top:env(safe-area-inset-top);height:calc(52px + env(safe-area-inset-top));overflow:hidden}
+  .bar .ibtn,.bar .search,.bar .net,.bar .who{min-width:30px;padding:0 7px}
   #themeTop{display:inline-grid}
   body.at-home .mbrand{display:flex}
   body.at-home .crumbs{display:none}
@@ -288,20 +289,20 @@ iframe.peek{z-index:5;background:transparent !important;animation:none}
    decorative motion. System fonts (the panel works offline): Geist / Instrument Serif when installed. The apps get the same
    tokens from apps/fx/diagram.css. */
 html.dg{
-  --bg:#f5f5f5; --rail:#f5f5f5; --panel:#ffffff; --ink:#2d3142; --muted:#4f5d75; --soft:#5a6580; --line:#dcdcde; --hover:#ececec;
-  --accent:#2d3142; --accent-ink:#f5f5f5; --accent-soft:rgba(45,49,66,.07); --focal:#bf4520; --focal-tint:rgba(191,69,32,.08);
-  --ok:#3d6b4f; --bad:#bf4520; --shadow:none; --shadow-lg:0 12px 32px rgba(45,49,66,.16);
+  --bg:#F6F5F0; --rail:#F6F5F0; --panel:#FFFFFF; --ink:#161B18; --muted:#5A625C; --soft:#5E6660; --line:rgba(22,27,24,.12); --hover:#ECEAE2;
+  --accent:#184E3B; --accent-ink:#FFFFFF; --accent-soft:#E6F0EC; --focal:#184E3B; --focal-tint:#E6F0EC;
+  --ok:#1B6A42; --bad:#B43225; --shadow:none; --shadow-lg:0 20px 56px rgba(18,24,20,.14);
   --font:"Geist","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --mono:"Geist Mono","Cascadia Mono",Consolas,monospace;
-  --serif:"Instrument Serif","Iowan Old Style",Georgia,serif; --r:6px; --glass:var(--panel); --accent-rgb:45,49,66;
+  --serif:"Instrument Serif","Iowan Old Style",Georgia,serif; --r:6px; --glass:var(--panel); --accent-rgb:24,78,59;
 }
 @media (prefers-color-scheme: dark){ html.dg:not([data-theme="light"]){
-  --bg:#2a2e3d; --rail:#2a2e3d; --panel:#313649; --ink:#f5f5f5; --muted:#bfc0c0; --soft:#949eb2; --line:#444a60; --hover:#393e53;
-  --accent:#f5f5f5; --accent-ink:#2d3142; --accent-soft:rgba(245,245,245,.08); --focal:#f08a59; --focal-tint:rgba(240,138,89,.12);
-  --ok:#8fc0a0; --bad:#f08a59; --shadow-lg:0 12px 32px rgba(0,0,0,.45); --accent-rgb:245,245,245; } }
+  --bg:#121513; --rail:#121513; --panel:#191D1A; --ink:#EEEDE8; --muted:#98A09A; --soft:#8B948E; --line:rgba(238,237,232,.11); --hover:#222724;
+  --accent:#6DC29C; --accent-ink:#0D1B14; --accent-soft:rgba(109,194,156,.14); --focal:#6DC29C; --focal-tint:rgba(109,194,156,.14);
+  --ok:#6DC29C; --bad:#F08578; --shadow-lg:0 24px 64px rgba(0,0,0,.52); --accent-rgb:109,194,156; } }
 html.dg[data-theme="dark"]{
-  --bg:#2a2e3d; --rail:#2a2e3d; --panel:#313649; --ink:#f5f5f5; --muted:#bfc0c0; --soft:#949eb2; --line:#444a60; --hover:#393e53;
-  --accent:#f5f5f5; --accent-ink:#2d3142; --accent-soft:rgba(245,245,245,.08); --focal:#f08a59; --focal-tint:rgba(240,138,89,.12);
-  --ok:#8fc0a0; --bad:#f08a59; --shadow-lg:0 12px 32px rgba(0,0,0,.45); --accent-rgb:245,245,245; }
+  --bg:#121513; --rail:#121513; --panel:#191D1A; --ink:#EEEDE8; --muted:#98A09A; --soft:#8B948E; --line:rgba(238,237,232,.11); --hover:#222724;
+  --accent:#6DC29C; --accent-ink:#0D1B14; --accent-soft:rgba(109,194,156,.14); --focal:#6DC29C; --focal-tint:rgba(109,194,156,.14);
+  --ok:#6DC29C; --bad:#F08578; --shadow-lg:0 24px 64px rgba(0,0,0,.52); --accent-rgb:109,194,156; }
 html.dg ::selection{background:var(--focal-tint)}
 html.dg body{font-variant-numeric:tabular-nums}
 html.dg #field,html.dg #fxBtn,html.dg .bar::after,html.dg .card::before,html.dg .card::after,html.dg .fig::before,html.dg .fig::after{display:none}
@@ -870,12 +871,24 @@ function makeFrame(app){
 }
 async function openView(id){
   const app = APPS.find(a => a.id === id);
+  const blocked = !app && ALL_APPS.find(a => a.id === id && a.admin);
   if(frames.sr && frames.sr.classList.contains("peek")){ frames.sr.classList.remove("peek"); try{ frames.sr.contentWindow.postMessage({ type:"aw-peek", on:false }, location.origin); }catch(e){} }
   current = app ? id : "";
   document.querySelectorAll(".item[data-app]").forEach(el => el.dataset.app === current ? el.setAttribute("aria-current", "page") : el.removeAttribute("aria-current"));
+  const actNav = document.querySelector(".item[aria-current='page']");
+  if(actNav && actNav.scrollIntoView && window.innerWidth <= 720) actNav.scrollIntoView({ inline:"center", block:"nearest" });
   Object.values(frames).forEach(f => f.hidden = true);
   $("down").hidden = true;
-  crumbs(app);
+  crumbs(app || (blocked ? blocked : null));
+  if(blocked){
+    $("home").hidden = true; $("reload").hidden = $("popout").hidden = true;
+    $("downTitle").textContent = blocked.name + " requires Admin sign-in";
+    $("downText").textContent = "Sign in using an Admin key in the top bar to open " + blocked.name + ".";
+    $("downCmd").textContent = ""; $("down").hidden = false;
+    $("retry").textContent = "Go to Home"; $("retry").onclick = () => { location.hash = ""; };
+    return;
+  }
+  if($("retry").textContent !== "Try again") $("retry").textContent = "Try again";
   if(!app){
     $("home").hidden = false; $("reload").hidden = $("popout").hidden = true; document.title = "Survey Unit – Masbate"; document.body.classList.add("at-home");
     renderHomeHead(); renderFigs(); renderMap(); APPS.forEach(ping); return;
