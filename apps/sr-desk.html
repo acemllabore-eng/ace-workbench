@@ -8,7 +8,7 @@
 :root {
   --bg: #F3F5F2; --surface: #FFFFFF; --surface-2: #EBEEE9; --line: #D6DBD3; --fg: #18201B; --muted: #5B675F;
   --accent: #1E4E8C; --accent-fg: #FFFFFF; --accent-bg: #E3ECF8;
-  --pass: #1D7343; --pass-bg: #E2F2E8; --fail: #B0261C; --fail-bg: #FBE6E3; --warn: #8F5B00; --warn-bg: #FBF0D9; --na: #6F7A72; --na-bg: #ECEFEB;
+  --pass: #1D7343; --pass-bg: #E2F2E8; --fail: #B0261C; --fail-bg: #FBE6E3; --warn: #8F5B00; --warn-bg: #FBF0D9; --na: #6F7A72; --na-bg: #ECEFEB; --fortr: #0F6466; --fortr-bg: #DFF2F1; --withtr: #4B2E94; --withtr-bg: #EFEAFA;
   --shadow: 0 10px 40px rgba(20, 30, 25, .18);
   --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", Consolas, "Courier New", monospace;
@@ -17,12 +17,12 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #111513; --surface: #181D1A; --surface-2: #20261F; --line: #313A34; --fg: #E4E9E5; --muted: #98A39C;
   --accent: #8FB5EE; --accent-fg: #0D1A2C; --accent-bg: #1C2B40;
-  --pass: #6BCB93; --pass-bg: #17301F; --fail: #F28C82; --fail-bg: #3A1B18; --warn: #E3B24F; --warn-bg: #352812; --na: #8E9890; --na-bg: #232924;
+  --pass: #6BCB93; --pass-bg: #17301F; --fail: #F28C82; --fail-bg: #3A1B18; --warn: #E3B24F; --warn-bg: #352812; --na: #8E9890; --na-bg: #232924; --fortr: #6AD1CD; --fortr-bg: #123334; --withtr: #C4B5FD; --withtr-bg: #282141;
   --shadow: 0 10px 40px rgba(0, 0, 0, .5); color-scheme: dark; } }
 :root[data-theme="dark"] {
   --bg: #111513; --surface: #181D1A; --surface-2: #20261F; --line: #313A34; --fg: #E4E9E5; --muted: #98A39C;
   --accent: #8FB5EE; --accent-fg: #0D1A2C; --accent-bg: #1C2B40;
-  --pass: #6BCB93; --pass-bg: #17301F; --fail: #F28C82; --fail-bg: #3A1B18; --warn: #E3B24F; --warn-bg: #352812; --na: #8E9890; --na-bg: #232924;
+  --pass: #6BCB93; --pass-bg: #17301F; --fail: #F28C82; --fail-bg: #3A1B18; --warn: #E3B24F; --warn-bg: #352812; --na: #8E9890; --na-bg: #232924; --fortr: #6AD1CD; --fortr-bg: #123334; --withtr: #C4B5FD; --withtr-bg: #282141;
   --shadow: 0 10px 40px rgba(0, 0, 0, .5); color-scheme: dark; }
 
 * { box-sizing: border-box; }
@@ -78,6 +78,8 @@ main .wrap { padding-block: var(--gap-l) 48px; display: grid; gap: var(--gap-l);
 .reg-tbl .st-pill.st-inprog { background: var(--accent-bg); color: var(--accent); }
 .reg-tbl .st-pill.st-returned { background: var(--fail-bg); color: var(--fail); }
 .reg-tbl .st-pill.st-endorsed { background: var(--pass-bg); color: var(--pass); }
+.reg-tbl .st-pill.st-fortr { background: var(--fortr-bg); color: var(--fortr); }
+.reg-tbl .st-pill.st-withtr { background: var(--withtr-bg); color: var(--withtr); }
 /* v2-adapted LH row drawer details & paired Pass/Lacking checklist (2026-12-17) */
 .v2-g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
 .v2-g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -115,6 +117,23 @@ td.who { min-width: 160px; }
 .st-inprog { background: var(--accent-bg); color: var(--accent); }
 .st-returned { background: var(--fail-bg); color: var(--fail); }
 .st-endorsed { background: var(--pass-bg); color: var(--pass); }
+.st-fortr { background: var(--fortr-bg); color: var(--fortr); }
+.st-withtr { background: var(--withtr-bg); color: var(--withtr); }
+.srd-rcv-bg { position: fixed; inset: 0; z-index: 9999; background: var(--bg); color: var(--fg); overflow-y: auto; padding: 20px 14px 40px; }
+.srd-rcv-card { max-width: 460px; margin: 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; box-shadow: var(--shadow); }
+.srd-rcv-hdr { border-radius: 8px; padding: 13px 15px; color: #fff; font-weight: 700; font-size: 18px; margin-bottom: 14px; }
+.srd-rcv-hdr.ok { background: #1d6b3a; } .srd-rcv-hdr.go { background: #184E3B; } .srd-rcv-hdr.bad { background: #a61b1b; }
+.srd-rcv-dl { margin: 0 0 14px; padding: 12px 14px; background: var(--surface-2); border-radius: 8px; border: 1px solid var(--line); }
+.srd-rcv-dl dt { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-top: 8px; }
+.srd-rcv-dl dt:first-child { margin-top: 0; } .srd-rcv-dl dd { margin: 2px 0 0; font-weight: 600; word-break: break-word; }
+.srd-rcv-who { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 7px; background: var(--pass-bg); color: var(--pass); font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+.srd-rcv-lbl { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 10px; }
+.srd-rcv-lbl input[type="date"], .srd-rcv-lbl input[type="password"] { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; font-size: 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); }
+.srd-rcv-rem { display: flex; gap: 8px; align-items: center; font-size: 13px; margin: 0 0 14px; cursor: pointer; }
+.srd-rcv-btn { width: 100%; padding: 12px; font-size: 16px; font-weight: 700; border: 0; border-radius: 7px; background: #184E3B; color: #fff; cursor: pointer; }
+.srd-rcv-btn:disabled { opacity: .55; cursor: default; }
+.srd-rcv-msg { margin-top: 10px; font-size: 14px; font-weight: 600; } .srd-rcv-msg.ok { color: var(--pass); } .srd-rcv-msg.bad { color: var(--fail); }
+.srd-rcv-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-size: 12px; color: var(--muted); }
 .prog { display: grid; gap: 4px; min-width: 88px; }
 .bar { height: 5px; background: var(--surface-2); border-radius: 3px; overflow: hidden; display: flex; }
 .bar i { display: block; height: 100%; }
@@ -5149,9 +5168,9 @@ const LEGACY_SURVEY = {
   "ASP FROM LRA RECEIVED BY PPMO": "ASP FROM LRA RECEIVED BY DARPO"
 };
 const AT_DARPO = "SR AT DARPO", AT_RPMO = "SR RECEIVED BY DARRO", NOT_SET = "Not set";
-const SUBS = ["Pending", "Ongoing Verification", "Compliance"];
-const STATUS_CLASS = { "Pending": "st-received", "Ongoing Verification": "st-inprog", "Compliance": "st-returned" };
-const STATUS_LABEL = { "Pending": "Pending", "Ongoing Verification": "Ongoing Verification", "Compliance": "Compliance" };
+const SUBS = ["Pending", "Ongoing Verification", "Compliance", "For Transmittal", "With Transmittal"];
+const STATUS_CLASS = { "Pending": "st-received", "Ongoing Verification": "st-inprog", "Compliance": "st-returned", "For Transmittal": "st-fortr", "With Transmittal": "st-withtr" };
+const STATUS_LABEL = { "Pending": "Pending", "Ongoing Verification": "Ongoing Verification", "Compliance": "Compliance", "For Transmittal": "For Transmittal", "With Transmittal": "With Transmittal" };
 const OLD_STATUS = { "Received": "Pending", "Awaiting SR": "Pending", "In verification": "Ongoing Verification", "Returned": "Compliance", "Endorsed": "" };
 // Register fields the Admin may correct (kept in the app; the source sheets are never changed).
 const EDITABLE = [["title", "Title No."], ["claimant", "LO/Claimant (name in title)"], ["lo", "Name of LO"], ["lot", "Lot No."], ["area", "Area (has.)"],
@@ -5919,7 +5938,9 @@ function renderGuide() {
         <div class="table-scroll"><table class="gtable"><tbody>
           <tr><td><span class="pill st-received">Pending</span></td><td>Received, checking not yet started.</td></tr>
           <tr><td><span class="pill st-inprog">Ongoing Verification</span></td><td>Set by the app when the first item is marked.</td></tr>
-          <tr><td><span class="pill st-returned">Compliance</span></td><td>Returned to the DARMO with findings. The checklist is locked until the corrected SR comes back.</td></tr></tbody></table></div>
+          <tr><td><span class="pill st-returned">Compliance</span></td><td>Returned to the DARMO with findings. The checklist is locked until the corrected SR comes back.</td></tr>
+          <tr><td><span class="pill st-fortr">For Transmittal</span></td><td>Finalized at DARPO, waiting for other LHs to be grouped into a transmittal.</td></tr>
+          <tr><td><span class="pill st-withtr">With Transmittal</span></td><td>Set automatically when a printed transmittal with QR code covers this SR.</td></tr></tbody></table></div>
         <p class="sub">A change of survey status is also written to the SR's batch tracker. MASBATE CCLOA ACCOUNTING is never written.</p>
       </section>
       <section class="panel" id="g-steps"><h2>Verifying, step by step</h2>
@@ -5937,7 +5958,7 @@ function renderGuide() {
         <h3>3. Notice</h3>
         <ul class="tips"><li>Read the notice of findings as the DARMO will read it. Each line must say what to correct. Print (numbered by the Sheet) or copy it.</li>
           <li><b>Return for compliance:</b> copy or print the notice and send it to the DARMO. The SR waits at "Compliance".</li>
-          <li><b>Endorse:</b> the SR moves to SR RECEIVED BY RPMO. Enter that date when RPMO receives the transmittal.</li></ul>
+          <li><b>Finalize (no findings):</b> marks the SR <b>For Transmittal</b> while waiting for other LHs. Printing a transmittal sets it to <b>With Transmittal</b>; scanning the letter's Receive by DARRO QR moves it to <b>SR RECEIVED BY DARRO</b>.</li></ul>
         <h3>When the corrected SR comes back</h3>
         <ul class="tips"><li>Press <b>Compliance submitted by DARMO</b>. The failed and missing items are cleared and the round number goes up.</li>
           <li>Re-check the cleared items against the new papers, then decide again.</li></ul>
@@ -6061,7 +6082,7 @@ let trPick = {}; try { trPick = JSON.parse(localStorage.getItem(TR_STORE + "-pic
 const trSaveSel = () => { try { localStorage.setItem(TR_STORE + "-pick", JSON.stringify(trPick)); } catch (e) {} };
 // Not ticked by default once it is on a printed transmittal that is not voided (trSent, refreshed at each render of the tab)
 let trSent = {};
-const trDefault = s => trFull(s) && !trSent[s.seq];
+const trDefault = s => (s.status === "For Transmittal" || trFull(s)) && s.status !== "Compliance" && !trSent[s.seq];
 const trOn = s => trPick[s.seq] !== undefined ? trPick[s.seq] : trDefault(s);
 const TR_ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"],
   TR_TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
@@ -6139,6 +6160,7 @@ async function trFlush() { if (!trOut.length || !state.cfg.url || !state.cfg.key
   const sent = trOut.slice(), j = await api("POST", { changes: sent });
   (j.results || []).forEach((res, i) => { const c = sent[i];
     if (res.result === "saved" && res.record) { trLog = trLog.filter(t => t.tr_id !== res.record.tr_id).concat([res.record]);
+      if (Array.isArray(res.updated_srs) && res.updated_srs.length) { res.updated_srs.forEach(u => { if (u && u.seq) state.records[u.seq] = u; }); save(); }
       if (res.check_error) trProb.push({ at: new Date().toISOString(), what: (c.type === "transmittal" ? "Transmittal " : "Void ") + res.record.tr_id, error: res.check_error }); }
     else trProb.push({ at: new Date().toISOString(), what: c.type === "transmittal" ? `Transmittal for ${c.letter.route} (${c.letter.rows.length} SRs, ${c.letter.date})` : "Void " + c.tr_id,
       // a web app older than this answers as if it were an SR save ("SeqNo  is not in …") or saved with no record
@@ -6151,7 +6173,8 @@ function trPrintedHtml() { const me = state.me || {}, mine = t => me.role === "a
   const wait = trOut.map((c, i) => c.type === "transmittal" ? `<tr><td><span class="pill st-received">waiting to log</span></td><td>${esc(fmtDate(c.letter.date))}</td><td>${esc(c.letter.route)}</td><td class="r">${c.letter.rows.length}</td><td class="r num">${c.letter.rows.reduce((t, r) => t + (+r.area || 0), 0).toFixed(4)}</td><td>${esc(signer(c.letter))}</td><td>${esc(me.name || "")}</td><td class="tr-acts"><button type="button" class="btn small" data-trwview="${i}">View</button><button type="button" class="btn small" data-trwprint="${i}">Print</button></td></tr>`
     : `<tr><td colspan="7"><span class="pill st-received">waiting</span> Void ${esc(c.tr_id)}</td><td></td></tr>`).join("");
   const rows = sorted.map(t => { const v = t.status === "Voided";
-    return `<tr class="${v ? "tr-void" : ""}"><td class="num"><b>${esc(t.tr_id)}</b>${v ? ` <span class="pill st-returned" title="${esc(`Voided by ${t.voided_by} ${fmtTime(t.voided_at)}${t.void_reason ? ": " + t.void_reason : ""}`)}">voided</span>` : ""}</td><td>${esc(fmtDate(t.letter_date))}</td><td>${esc(t.route)}</td><td class="r" title="${esc(t.seqs)}">${esc(t.sr_count)}</td><td class="r num">${Number(t.total_area || 0).toFixed(4)}</td><td>${esc(signer(t.letter))}</td><td>${esc(t.printed_by)}</td>
+    const rcv = t.received_at ? ` <span class="pill st-endorsed" title="${esc(`Received by DARRO on ${t.received_date || String(t.received_at).slice(0, 10)}${t.received_by ? " · logged by " + t.received_by : ""}`)}">Received ${esc(t.received_date || String(t.received_at).slice(0, 10))}</span>` : "";
+    return `<tr class="${v ? "tr-void" : ""}"><td class="num"><b>${esc(t.tr_id)}</b>${v ? ` <span class="pill st-returned" title="${esc(`Voided by ${t.voided_by} ${fmtTime(t.voided_at)}${t.void_reason ? ": " + t.void_reason : ""}`)}">voided</span>` : rcv}</td><td>${esc(fmtDate(t.letter_date))}</td><td>${esc(t.route)}</td><td class="r" title="${esc(t.seqs)}">${esc(t.sr_count)}</td><td class="r num">${Number(t.total_area || 0).toFixed(4)}</td><td>${esc(signer(t.letter))}</td><td>${esc(t.printed_by)}</td>
       <td class="tr-acts"><button type="button" class="btn small" data-trview="${esc(t.tr_id)}">View</button><button type="button" class="btn small" data-trreprint="${esc(t.tr_id)}">Print</button>${!v && mine(t) ? `<button type="button" class="btn small link armed" data-trvoid="${esc(t.tr_id)}">Void</button>` : ""}</td></tr>`; }).join("");
   return `<section class="tr-log"><h3>Printed transmittals <span class="sub">${trLog.length} on the Sheet${trLog.filter(t => t.status === "Voided").length ? `, ${trLog.filter(t => t.status === "Voided").length} voided` : ""}. Shared by every verifier. Each letter gets its number, check code and QR code from the Sheet before it prints. View or print one again exactly as it went out (marked REPRINT n); Void cancels it (the Admin or whoever printed it), frees its SRs and makes its QR check page say VOIDED.</span></h3>
     ${prob}${outProb.map((p, i) => `<div class="tr-prob"><b>${esc(p.what)}:</b> ${esc(p.error)} <span class="sub">${esc(fmtTime(p.at))}</span> <button type="button" class="btn small link" data-outdis="${i}">Dismiss</button></div>`).join("")}${wait || rows ? `<div class="tr-wrap"><table class="tr-t"><thead><tr><th>No.</th><th>Letter date</th><th>For</th><th class="r">SRs</th><th class="r">Area (has.)</th><th>Signed by</th><th>Printed by</th><th></th></tr></thead><tbody>${wait}${rows}</tbody></table></div>`
@@ -6287,17 +6310,21 @@ let outLog = trLoad(OUT_LOG), outProb = [];
 const OUT_KIND = { NOF: "Notice of Findings", AL: "Certification as to Award Limit", JC: "Joint PARPO-MARPO-GE Certification", TR: "Transmittal to DARRO" };
 const recNo = r => r ? r.tr_id || r.doc_id || "" : "";
 const verifyUrl = r => state.cfg.url && r && r.check ? state.cfg.url + "?verify=" + encodeURIComponent(recNo(r)) + "&code=" + encodeURIComponent(r.check) : "";
+const SRD_PAGES_URL = "https:\x2f\x2facemllabore-eng.github.io/ace-workbench/apps/sr-desk.html";
+const receiveUrl = r => r && r.check && /^TR-/.test(recNo(r)) ? SRD_PAGES_URL + "?receive=" + encodeURIComponent(recNo(r)) + "&code=" + encodeURIComponent(r.check) : "";
 // The number under the letterhead, on the right.
 const outNoHtml = r => recNo(r) ? `<div class="sdx-no">No. ${esc(recNo(r))}</div>` : "";
 // The stamp at the foot of the document: QR, number, check code, who printed it and when, reprint count.
 function outStamp(r) { if (!recNo(r)) return "";
-  const u = verifyUrl(r), n = Number(r.reprints) || 0, when = r.reprinted_at && n ? r.reprinted_at : r.printed_at, by = r.reprinted_by && n ? r.reprinted_by : r.printed_by;
-  let q = ""; try { q = u ? qrSvg(u) : ""; } catch (e) { q = ""; }
-  return `<div class="sdx">${q ? `<div class="sdx-q">${q}</div>` : ""}<div class="sdx-t"><b>${esc(recNo(r))}</b> · Check code <b>${esc(r.check || "none")}</b>${n ? ` · <b>REPRINT ${n}</b>` : ""}<br>Produced by the SR Desk · Printed by ${esc(by || "")} · ${esc(fmtStamp(when))}<br>${q ? "Scan the QR code to confirm this document with the SR Desk." : "Confirm this number and check code with the DAR Provincial Office."}</div></div>`; }
+  const u = verifyUrl(r), ru = receiveUrl(r), n = Number(r.reprints) || 0, when = r.reprinted_at && n ? r.reprinted_at : r.printed_at, by = r.reprinted_by && n ? r.reprinted_by : r.printed_by;
+  let q = "", rq = ""; try { q = u ? qrSvg(u) : ""; } catch (e) { q = ""; } try { rq = ru ? qrSvg(ru) : ""; } catch (e) { rq = ""; }
+  const qHtml = q && rq ? `<div class="sdx-qs"><div class="sdx-qb">${q}<span>Confirm doc</span></div><div class="sdx-qb">${rq}<span>Receive DARRO</span></div></div>` : q ? `<div class="sdx-q">${q}</div>` : "";
+  const note = q && rq ? "Scan Confirm doc to verify this letter, or Receive DARRO when received by DARRO." : q ? "Scan the QR code to confirm this document with the SR Desk." : "Confirm this number and check code with the DAR Provincial Office.";
+  return `<div class="sdx">${qHtml}<div class="sdx-t"><b>${esc(recNo(r))}</b> · Check code <b>${esc(r.check || "none")}</b>${n ? ` · <b>REPRINT ${n}</b>` : ""}<br>Produced by the SR Desk · Printed by ${esc(by || "")} · ${esc(fmtStamp(when))}<br>${note}</div></div>`; }
 const fmtStamp = t => { const d = new Date(t); return t && !isNaN(d) ? d.toLocaleString("en-PH", { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""; };
 // Mark across an unofficial print: preview, practice, waiting to log, voided.
 const OUT_MARK_CSS = sel => ` ${sel} { position: relative; } ${sel}[data-mark]::after { content: attr(data-mark); position: absolute; top: 34%; left: -4%; right: -4%; text-align: center; font: 700 40pt Arial, sans-serif; color: rgba(190,0,0,.26); transform: rotate(-24deg); pointer-events: none; white-space: pre-line; }`
-  + ` .sdx { display: flex; gap: 10px; align-items: center; border-top: 1px solid #888; margin-top: 10px; padding-top: 4px; font: 8pt/1.35 Arial, sans-serif; color: #222; page-break-inside: avoid; break-inside: avoid; } .sdx-q svg { width: 21mm; height: 21mm; display: block; } .sdx-t { flex: 1; }`
+  + ` .sdx { display: flex; gap: 10px; align-items: center; border-top: 1px solid #888; margin-top: 10px; padding-top: 4px; font: 8pt/1.35 Arial, sans-serif; color: #222; page-break-inside: avoid; break-inside: avoid; } .sdx-q svg { width: 21mm; height: 21mm; display: block; } .sdx-qs { display: flex; gap: 10px; align-items: flex-start; flex-shrink: 0; } .sdx-qb { text-align: center; width: 22mm; } .sdx-qb svg { width: 21mm; height: 21mm; display: block; margin: 0 auto; } .sdx-qb span { display: block; font: 700 6pt/1.2 Arial, sans-serif; color: #222; margin-top: 2px; text-transform: uppercase; letter-spacing: .02em; } .sdx-t { flex: 1; }`
   + ` .sdx-no { text-align: right; font: 700 9pt Arial, sans-serif; margin: -10px 0 8px; letter-spacing: .02em; }`;
 const outMarkAttr = m => m ? ` data-mark="${esc(m)}"` : "";
 const OUT_MARKS = { prev: "PREVIEW\nnot numbered yet", practice: "PRACTICE SR\nnot an official copy", wait: "NOT LOGGED\nno number", void: "VOIDED" };
@@ -6314,7 +6341,8 @@ async function outSend(changes, what) { const j = await api("POST", { changes })
     else if (r.check_error) outProb.push({ at: new Date().toISOString(), what: what(changes[i]) + " " + recNo(r.record), error: r.check_error });
     if (r.result === "saved" && r.record && !r.record.check) outProb.push({ at: new Date().toISOString(), what: what(changes[i]), error: "No check code came back: the SR Desk web app (Apps Script) needs the update that numbers printed documents." });
     if (r.result === "saved" && r.record) { if (r.record.tr_id) { trLog = trLog.filter(t => t.tr_id !== r.record.tr_id).concat([r.record]); trKeep(TR_LOG, trLog); }
-      else { outLog = outLog.filter(o => o.doc_id !== r.record.doc_id).concat([r.record]); trKeep(OUT_LOG, outLog); } } });
+      else { outLog = outLog.filter(o => o.doc_id !== r.record.doc_id).concat([r.record]); trKeep(OUT_LOG, outLog); } }
+    if (r.result === "saved" && Array.isArray(r.updated_srs) && r.updated_srs.length) { r.updated_srs.forEach(u => { if (u && u.seq) state.records[u.seq] = u; }); save(); } });
   return res; }
 // Reprint any number: the Sheet counts it, then the document prints with REPRINT n.
 async function outReprint(rec, build) { if (!outCan()) { toast(OUT_NEED); return; } const w = outWin(); if (!w) return;
@@ -7555,13 +7583,13 @@ function renderJoint() {
 function renderTransmittal() {
   trSent = trSentMap();
   const cands = trCands();
-  const show = ui.trAll ? cands : cands.filter(s => trFull(s) || trOn(s)), picked = cands.filter(trOn), ge = true;
+  const show = ui.trAll ? cands : cands.filter(s => trFull(s) || s.status === "For Transmittal" || trOn(s)), picked = cands.filter(trOn), ge = true;
   const groups = ROUTES.map(r => ({ route: r, list: picked.filter(s => s.route === r) })).filter(g => g.list.length);
   const st = s => { const t = tally(s); return t.total && !t.left && !t.fail ? `<span class="tr-ok">✓ checked</span>` : t.fail ? `<span class="tr-bad">${t.fail} finding${t.fail > 1 ? "s" : ""}</span>` : `<span class="sub">${t.left} of ${t.total} left</span>`; };
   const fld = (k, l, ta, rows = 5) => `<div class="field"><label for="tr-${k}">${l}</label>${ta ? `<textarea id="tr-${k}" data-tr="${k}" rows="${rows}">${esc(trGet(k))}</textarea>` : `<input id="tr-${k}" data-tr="${k}" ${k === "date" ? 'type="date"' : ""} value="${esc(trGet(k) || (k === "date" ? today() : ""))}">`}</div>`;
   const toMove = (ui.trJustPrinted && ui.trJustPrinted.seqs || []).map(sr).filter(s => s && s.survey === AT_DARPO && canEdit(s));
   view.innerHTML = `<div class="panel tr" style="max-width:1320px;width:100%;margin:0 auto"><div class="panel-head"><h2>Transmittal to DARRO</h2><span class="sub">SRs at DARPO with a "For approval by" route. One letter per route (LRA, DENR).</span></div>
-    ${toMove.length ? `<div class="tr-prob no-print" id="tr-post-banner" style="background:var(--accent-bg);border-color:var(--accent);color:var(--ink);display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 16px"><span><b>Printed transmittal</b> covering <b>${toMove.length}</b> SR${toMove.length === 1 ? "" : "s"} still at DARPO.</span><button type="button" class="btn small primary" id="tr-to-rpmo">Move ${toMove.length} printed SR${toMove.length === 1 ? "" : "s"} to SR RECEIVED BY RPMO</button><button type="button" class="btn small link" id="tr-dismiss-post">Dismiss</button></div>` : ""}
+    ${toMove.length ? `<div class="tr-prob no-print" id="tr-post-banner" style="background:var(--accent-bg);border-color:var(--accent);color:var(--ink);display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 16px"><span><b>Printed transmittal</b> covering <b>${toMove.length}</b> SR${toMove.length === 1 ? "" : "s"} (marked <b>With Transmittal</b>). Scan the letter's <b>Receive DARRO</b> QR when DARRO receives it, or update manually:</span><button type="button" class="btn small primary" id="tr-to-rpmo">Move ${toMove.length} printed SR${toMove.length === 1 ? "" : "s"} to SR RECEIVED BY DARRO</button><button type="button" class="btn small link" id="tr-dismiss-post">Dismiss</button></div>` : ""}
     <div class="tr-tools no-print"><label class="toggle"><input type="checkbox" id="tr-all" ${ui.trAll ? "checked" : ""}> Show every SR at DARPO, not only the fully checked ones</label>
       <button type="button" class="btn small" id="tr-full">Reset: tick the fully checked</button><button type="button" class="btn small" id="tr-none">Untick all</button></div>
     ${show.length ? `<div class="tr-wrap"><table class="tr-t"><thead><tr><th><span class="sr-t">Ticked</span></th><th>Seq. No.</th><th>CCLOA No.</th><th>Claimant</th><th>Municipality</th>${ge ? "<th>GE</th>" : ""}<th class="r">Area (has.)</th><th>For</th><th>Checks</th></tr></thead><tbody>
@@ -7991,7 +8019,7 @@ function renderDashboard() {
     <div class="sdk-notes"><b>How these are counted</b><ul>
       <li><b>Commitment</b> marks the ${COMMIT.size.toLocaleString()} LHs committed for registration in ${esc(COMMIT_SRC)} (by Seq No, with the New Milestone quarter). <b>Commitment</b> / <b>Not commitment</b> limits both pies to them; with <b>All LHs</b>, each status's tooltip and the SR lists still show which are committed.</li>
       <li><b>ODC status</b> and <b>ALI case status</b> come from MASBATE CCLOA ACCOUNTING › MASBATE, columns P (ODC Status) and CA (OnALI 1), as of the last register rebuild. They limit the pies, together with the commitment switch; the numbers in each list are SRs within the commitment choice.</li>
-      <li>The outer ring splits <b>SR AT DARPO</b> by DARPO status (Pending, Ongoing Verification, Compliance).</li>
+      <li>The outer ring splits <b>SR AT DARPO</b> by DARPO status (Pending, Ongoing Verification, Compliance, For Transmittal, With Transmittal).</li>
       <li><b>Area</b> is the register's Area Validated, in hectares (an Admin's correction is used); an SR with no area adds 0 ha. The tables show both; <b>SRs</b> / <b>Area (ha)</b> picks what the pie and Share measure.</li>
       <li>Click a status (or a DARPO status in the outer ring) to open the <b>survey matrix</b> of its SRs: the SURVEY MATRIX column of the 2025-A and SBA 2026 trackers, as of the last register rebuild (every 15 minutes). Click a slice to list its SRs.</li></ul></div></div>`;
   activeKinds.forEach((k, i) => sdKind(k, i, every.filter(s => s.kind === k), SER, AREA));
@@ -8011,9 +8039,9 @@ function sdKind(kind, i, srs, SER, AREA) {
   $i("sd-kl-").innerHTML = present.map(x => `<button type="button" aria-pressed="${!sd.hidden.has(x.key)}" data-k="${esc(x.key)}" title="${esc(x.members ? x.members.join(", ") : x.key)}"><i style="background:${x.color}"></i>${esc(x.name)}</button>`).join("");
   $i("sd-kl-").querySelectorAll("button").forEach(b => b.onclick = () => { const k = b.dataset.k; sd.hidden.has(k) ? sd.hidden.delete(k) : sd.hidden.add(k); sdSave("-dash-hidden", [...sd.hidden]); sdRedraw(); });
   const show = present.filter(x => !sd.hidden.has(x.key)).map(x => Object.assign({}, x, { key: AREA ? x.key + SD_HA : x.key, status: x.key }));
-  const DARPO_SUBS = ["Pending", "Ongoing Verification", "Compliance"], darpo = {};
+  const DARPO_SUBS = ["Pending", "Ongoing Verification", "Compliance", "For Transmittal", "With Transmittal"], darpo = {};
   srs.forEach(s => { if (sdStatusOf(s) !== AT_DARPO) return; const k = s.status || NOT_SET, o = darpo[k] || (darpo[k] = { n: 0, ha: 0 }); o.n++; o.ha += sdHa(s.area) || 0; });
-  const subRank = k => DARPO_SUBS.includes(k) ? DARPO_SUBS.indexOf(k) : 3;
+  const subRank = k => DARPO_SUBS.includes(k) ? DARPO_SUBS.indexOf(k) : DARPO_SUBS.length;
   const parts = Object.keys(darpo).sort((p, q) => subRank(p) - subRank(q)).map(k => ({ name: k, rank: subRank(k), n: darpo[k].n, ha: darpo[k].ha, v: AREA ? darpo[k].ha : darpo[k].n }));
   let pick = sd.pick[kind];
   if (pick && !show.some(x => x.status === pick.st)) pick = null;
@@ -11975,6 +12003,8 @@ function nextStep(s) {
   }
   if (!isOpen(s)) return { step: "details", text: `Nothing to verify now. The checklist is used while the survey status is ${AT_DARPO}.` };
   if (s.status === "Compliance") return { step: "details", focus: "dw-resub", text: 'Waiting for the DARMO. When the corrected SR comes back, press "Compliance submitted by DARMO".' };
+  if (s.status === "With Transmittal") return { step: "details", text: "On a printed transmittal. Scan the Receive DARRO QR on the letter once DARRO receives it." };
+  if (s.status === "For Transmittal") return { step: "details", text: "Finalized and waiting for other LHs to create a transmittal. Open the Transmittal tab when ready to print." };
   if (!c) return { step: "details", focus: "dw-route", text: "Choose who approves this SR, DENR or LRA. Its document checklist opens below." };
   const docs = activeKeys(s.route, a).filter(k => k.kind === "doc");
   const nextDoc = docs.find(k => !a[k.key]), left = docs.filter(k => !a[k.key]).length;
@@ -12156,7 +12186,7 @@ function openSR(seq) {
         ${isPractice(s.seq) ? "" : outListHtml("NOF", s.seq)}
         <section class="sect hint"><h3>What the decision does</h3><ul class="tips">
           <li><b>Return for compliance:</b> the DARPO status becomes Compliance and the checklist locks. Copy the notice and send it to the DARMO.</li>
-          <li><b>Endorse:</b> the survey status becomes ${AT_RPMO}. Enter the date when RPMO receives the transmittal.</li>
+          <li><b>Finalize (For Transmittal):</b> marks the SR For Transmittal while waiting for other LHs. Printing a transmittal sets it to With Transmittal; scanning the Receive DARRO QR moves it to ${AT_RPMO}.</li>
           <li>The button stays off until every item is marked and every finding has a note.</li></ul></section>`}
         </div>
       </div>
@@ -12437,7 +12467,7 @@ function refresh(seq) {
     const blocked = docLeft > 0 || (docMiss > 0 && missingNotes > 0);
     p.classList.toggle("return", !docLeft && docMiss > 0);
     p.disabled = blocked;
-    p.textContent = docLeft ? `Check ${docLeft} more document${docLeft === 1 ? "" : "s"}` : docMiss ? (missingNotes ? `Add ${missingNotes} remark${missingNotes === 1 ? "" : "s"} to return` : "Return for compliance") : `Endorse: move to ${AT_RPMO}`;
+    p.textContent = docLeft ? `Check ${docLeft} more document${docLeft === 1 ? "" : "s"}` : docMiss ? (missingNotes ? `Add ${missingNotes} remark${missingNotes === 1 ? "" : "s"} to return` : "Return for compliance") : "Finalize: mark For Transmittal";
   }
   document.getElementById("dw-findings").textContent = findingsText(s);
 }
@@ -13070,9 +13100,9 @@ window.addEventListener("keydown", async e => { if (!lb || document.querySelecto
 window.addEventListener("resize", () => { if (lb && lb.view === "label") lbXf(); });
 function decide(seq) {
   const s = sr(seq), t = tally(s); if (!CL[s.route] || t.left) return;
-  edit(seq, d => { if (t.fail) d.status = "Compliance"; else { d.survey = AT_RPMO; d.status = ""; d.statusDate = ""; d.rpmoReceived = ""; } d.decided = today(); if (!d.verifier && state.me && state.me.role !== "admin") d.verifier = state.me.name; });
+  edit(seq, d => { if (t.fail) d.status = "Compliance"; else { d.survey = AT_DARPO; d.status = "For Transmittal"; } d.decided = today(); if (!d.verifier && state.me && state.me.role !== "admin") d.verifier = state.me.name; });
   if (t.fail) { toast(`SR ${seq} returned to DARMO for compliance, ${t.fail} finding${t.fail > 1 ? "s" : ""}`); closeSR(); }
-  else { toast(`SR ${seq} moved to ${AT_RPMO}. Enter the date RPMO received the transmittal.`); ui.step = "details"; openSR(seq); const el = document.getElementById("dw-sdate"); if (el) el.focus(); }
+  else { toast(`SR ${seq} finalized and marked For Transmittal. Print it in the Transmittal tab when ready.`); ui.step = "details"; openSR(seq); }
 }
 function closeSR() { document.getElementById("drawer-root").innerHTML = ""; ui.open = null; ui.step = null; render(); if (lastFocus && lastFocus.isConnected) lastFocus.focus();
   if (document.documentElement.classList.contains("peek") && window.parent !== window) window.parent.postMessage({ type: "aw-peek-closed" }, location.origin); } // back to the panel's app
@@ -13224,12 +13254,129 @@ async function idbHydrate() {
   if (ds && typeof ds === "object" && !dirtyCache.has(DOCS_STORE) && !Object.keys(docStore).length) { docStore = ds; changed = true; }
   if (changed) { if (ui.open) rerender(ui.open); else render(); }
 }
+/* ---------- Receive-by-DARRO QR mode (2026-12-27): detects existing SR Desk / Workbench login on this phone ---------- */
+async function handleReceiveMode(overrideUrl, overrideKey) {
+  const qs = new URLSearchParams(location.search);
+  const trId = (qs.get("receive") || "").trim().toUpperCase();
+  const code = (qs.get("code") || "").trim().toUpperCase();
+  if (!trId || !code) return false;
+  await adoptSignin().catch(() => false);
+  let aw = null, awSr = "", rcvKey = "";
+  try { aw = JSON.parse(localStorage.getItem("aw.signin") || "null"); } catch (e) {}
+  try { awSr = localStorage.getItem("aw.sr") || ""; } catch (e) {}
+  try { rcvKey = localStorage.getItem("srd_rcv_key") || ""; } catch (e) {}
+  let cfgUrl = overrideUrl || state.cfg.url || (okAddr(awSr) ? awSr : "") || "";
+  let savedKey = overrideKey || state.cfg.key || (aw && aw.key) || rcvKey || "";
+  const whoName = (state.me && state.me.name) || (aw && aw.name) || "";
+  const wrap = document.createElement("div");
+  wrap.className = "srd-rcv-bg";
+  wrap.id = "srd-rcv-overlay";
+  wrap.setAttribute("role", "dialog");
+  wrap.setAttribute("aria-modal", "true");
+  wrap.setAttribute("aria-label", "Receive Transmittal at DARRO");
+  wrap.innerHTML = `<div class="srd-rcv-card"><div class="srd-rcv-hdr go">Loading transmittal…</div><p class="sub">Checking ${esc(trId)} with the SR Desk.</p></div>`;
+  document.body.appendChild(wrap);
+  const card = wrap.firstElementChild;
+  const openDesk = `<button type="button" class="btn small link" id="srd-rcv-open">Open SR Desk</button>`;
+  const foot = `<div class="srd-rcv-foot"><span>DARPO Masbate · SR Desk</span>${openDesk}</div>`;
+  const bindOpen = () => { const b = card.querySelector("#srd-rcv-open"); if (b) b.onclick = () => { location.href = location.pathname; }; };
+  if (!okAddr(cfgUrl)) {
+    card.innerHTML = `<div class="srd-rcv-hdr go">Mark Received by DARRO</div>`
+      + `<dl class="srd-rcv-dl"><dt>Transmittal</dt><dd>${esc(trId)}</dd></dl>`
+      + `<p class="sub" style="margin:0 0 12px">This phone is not signed in to SR Desk yet. Enter the SR Desk web app address and your key once — next time will be 1 tap.</p>`
+      + `<form id="srd-rcv-setup"><label class="srd-rcv-lbl">SR Desk web app address<input id="srd-rcv-url" type="url" placeholder="https:\x2f\x2fscript.google.com/macros/s/…/exec" required></label>`
+      + `<label class="srd-rcv-lbl">Your SR Desk / Survey Unit Key<input id="srd-rcv-key0" type="password" placeholder="Enter key once" autocomplete="off" required></label>`
+      + `<label class="srd-rcv-rem"><input id="srd-rcv-rem0" type="checkbox" checked> Remember me on this phone (1-tap next time)</label>`
+      + `<button type="submit" class="srd-rcv-btn">Continue</button><div class="srd-rcv-msg bad" id="srd-rcv-msg0"></div></form>${foot}`;
+    bindOpen();
+    card.querySelector("#srd-rcv-setup").onsubmit = ev => {
+      ev.preventDefault();
+      const u = card.querySelector("#srd-rcv-url").value.trim(), k = card.querySelector("#srd-rcv-key0").value.trim().toUpperCase(), rem = card.querySelector("#srd-rcv-rem0").checked;
+      if (!okAddr(u)) { card.querySelector("#srd-rcv-msg0").textContent = "Enter a valid Google Apps Script web app address."; return; }
+      if (rem) { try { localStorage.setItem("srd_rcv_key", k); } catch (e) {} state.cfg.url = u; state.cfg.key = k; save(); }
+      wrap.remove(); handleReceiveMode(u, k);
+    };
+    return true;
+  }
+  let v = null;
+  try {
+    const r = await fetch(cfgUrl + (cfgUrl.includes("?") ? "&" : "?") + new URLSearchParams({ action: "verify", id: trId, code }), { redirect: "follow" });
+    v = await r.json();
+  } catch (e) {
+    card.innerHTML = `<div class="srd-rcv-hdr bad">Could not reach SR Desk</div><p>${esc(e.message || "Check your internet connection and try again.")}</p>${foot}`;
+    bindOpen(); return true;
+  }
+  if (!v || !v.ok || v.state === "nomatch" || v.state === "bad" || v.state === "altered") {
+    card.innerHTML = `<div class="srd-rcv-hdr bad">Not a valid Transmittal QR</div><p>The number <b>${esc(trId)}</b> and check code do not match in the SR Desk.</p>${foot}`;
+    bindOpen(); return true;
+  }
+  if (v.state === "voided") {
+    card.innerHTML = `<div class="srd-rcv-hdr bad">VOIDED: do not receive</div><p><b>${esc(v.id)}</b> was voided on ${esc(v.voided || "")}${v.reason ? ": " + esc(v.reason) : ""}.</p>${foot}`;
+    bindOpen(); return true;
+  }
+  if (v.received_at) {
+    card.innerHTML = `<div class="srd-rcv-hdr ok">Already Received by DARRO</div><dl class="srd-rcv-dl"><dt>Transmittal</dt><dd>${esc(v.id)}</dd><dt>Details</dt><dd>${esc(v.facts)}</dd><dt>Date Received</dt><dd>${esc(v.received_date || String(v.received_at).slice(0, 10))}</dd><dt>Logged by</dt><dd>${esc(v.received_by || "—")}</dd></dl>${foot}`;
+    bindOpen(); return true;
+  }
+  let askKey = !savedKey;
+  const drawForm = (msgText, msgCls) => {
+    const whoRow = !askKey
+      ? `<div class="srd-rcv-who"><span>✓ ${whoName ? "Signed in as " + esc(whoName) : "Using saved key on this phone"}</span><button type="button" class="btn small link" id="srd-rcv-swap" style="color:inherit">Change</button></div>`
+      : `<label class="srd-rcv-lbl">Your SR Desk / Survey Unit Key<input id="srd-rcv-key" type="password" placeholder="Enter key once" autocomplete="off" value="${esc(savedKey)}" required></label>`
+        + `<label class="srd-rcv-rem"><input id="srd-rcv-rem" type="checkbox" checked> Remember me on this phone (1-tap next time)</label>`;
+    card.innerHTML = `<div class="srd-rcv-hdr go">Mark Received by DARRO</div>`
+      + `<dl class="srd-rcv-dl"><dt>Transmittal</dt><dd>${esc(v.id)}</dd><dt>Details</dt><dd>${esc(v.facts)}</dd></dl>`
+      + `<form id="srd-rcv-form"><label class="srd-rcv-lbl">Date Received at DARRO<input id="srd-rcv-date" type="date" value="${esc(today())}" required></label>${whoRow}`
+      + `<button type="submit" class="srd-rcv-btn" id="srd-rcv-go">Confirm Received by DARRO</button>`
+      + `<div class="srd-rcv-msg ${msgCls || ""}" id="srd-rcv-msg">${esc(msgText || "")}</div></form>${foot}`;
+    bindOpen();
+    const sw = card.querySelector("#srd-rcv-swap");
+    if (sw) sw.onclick = () => { askKey = true; drawForm("", ""); };
+    const fm = card.querySelector("#srd-rcv-form");
+    fm.onsubmit = async ev => {
+      ev.preventDefault();
+      const btn = card.querySelector("#srd-rcv-go"), msg = card.querySelector("#srd-rcv-msg");
+      const recDate = card.querySelector("#srd-rcv-date").value || today();
+      const keyEl = card.querySelector("#srd-rcv-key");
+      const remEl = card.querySelector("#srd-rcv-rem");
+      const useKey = (keyEl ? keyEl.value : savedKey).trim().toUpperCase();
+      const remember = remEl ? remEl.checked : true;
+      if (!useKey) { msg.className = "srd-rcv-msg bad"; msg.textContent = "Enter your key to confirm."; return; }
+      btn.disabled = true; msg.className = "srd-rcv-msg"; msg.textContent = "Updating SRs…";
+      try {
+        const res = await fetch(cfgUrl, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "receiveTransmittal", key: useKey, tr_id: v.id, code, received_date: recDate, device: "QR-RECEIVE" }) });
+        const j = await res.json();
+        if (!j || !j.ok) { msg.className = "srd-rcv-msg bad"; msg.textContent = (j && j.error) || "Refused"; btn.disabled = false; return; }
+        if (remember) {
+          try { localStorage.setItem("srd_rcv_key", useKey); } catch (e) {}
+          if (!state.cfg.key || state.cfg.key === useKey || !Object.keys(state.queue || {}).length) {
+            state.cfg.url = cfgUrl; state.cfg.key = useKey; save();
+          }
+        }
+        if (Array.isArray(j.updated_srs) && j.updated_srs.length) {
+          j.updated_srs.forEach(u => { if (u && u.seq) state.records[u.seq] = u; }); save();
+        }
+        const summary = j.already
+          ? `Already received on ${j.received_date || ""} by ${j.received_by || ""}.`
+          : `Done! Marked ${j.updated_count} SR${j.updated_count === 1 ? "" : "s"} as SR RECEIVED BY DARRO (${j.received_date}).${j.skipped && j.skipped.length ? " Skipped: " + j.skipped.join(", ") : ""}${j.warnings && j.warnings.length ? " Warnings: " + j.warnings.join("; ") : ""}`;
+        card.innerHTML = `<div class="srd-rcv-hdr ok">${j.already ? "Already Received by DARRO" : "Received by DARRO"}</div>`
+          + `<dl class="srd-rcv-dl"><dt>Transmittal</dt><dd>${esc(v.id)}</dd><dt>Date Received</dt><dd>${esc(j.received_date || recDate)}</dd><dt>Logged by</dt><dd>${esc(j.received_by || whoName || "—")}</dd></dl>`
+          + `<p class="srd-rcv-msg ok">${esc(summary)}</p>${foot}`;
+        bindOpen();
+      } catch (err) {
+        msg.className = "srd-rcv-msg bad"; msg.textContent = String(err && err.message || err); btn.disabled = false;
+      }
+    };
+  };
+  drawForm("", "");
+  return true;
+}
 renderSyncbar();
 render();
 idbHydrate();
 takeOpenRequest();
-adoptSignin().catch(() => false).then(fresh => { if (fresh && ui.view === "settings") ui.view = "register"; // the first draw sent an unconnected page to Settings
-  renderSyncbar(); render(); if (state.cfg.url && state.cfg.key) syncNow(); });
+handleReceiveMode().catch(() => false).then(rcvActive => { if (rcvActive) return; adoptSignin().catch(() => false).then(fresh => { if (fresh && ui.view === "settings") ui.view = "register"; // the first draw sent an unconnected page to Settings
+  renderSyncbar(); render(); if (state.cfg.url && state.cfg.key) syncNow(); }); });
 
 
 /* Survey Ledger table density control (2026-12-26) — independent of global light/dark theme */
