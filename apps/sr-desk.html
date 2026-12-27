@@ -2357,6 +2357,16 @@ dialog.srd-dlg textarea, dialog.srd-dlg input[type="text"] {
 }
 dialog.srd-dlg .srd-dlg-err { margin: 6px 0 0; color: var(--fail); font-size: 12.5px; font-weight: 500; min-height: 0; }
 dialog.srd-dlg .srd-dlg-acts { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.qr-td-wrap { display: grid; grid-template-columns: 204px 1fr; gap: 14px; align-items: start; margin-top: 8px; }
+@media (max-width: 560px) { .qr-td-wrap { grid-template-columns: 1fr; } }
+.qr-td-box { background: #fff; padding: 8px; border-radius: 8px; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; width: 204px; height: 204px; }
+.qr-td-box svg { width: 100%; height: 100%; display: block; }
+.qr-td-st { font-size: 12.5px; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-2); margin-top: 8px; }
+.qr-td-st.ok { border-color: var(--pass); color: var(--pass); background: var(--pass-bg); }
+.qr-td-st.bad { border-color: var(--fail); color: var(--fail); background: var(--fail-bg); }
+.qr-td-st.wait { border-color: var(--warn); color: var(--warn); background: var(--warn-bg); }
+.qr-td-cf { display: grid; grid-template-columns: 110px 1fr auto; gap: 6px 8px; align-items: center; font-size: 12px; padding: 6px 0; border-bottom: 1px solid var(--line-soft); }
+.qr-td-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 11px; margin: 4px 0 6px; border-radius: 6px; border: 1.5px solid var(--warn); background: var(--warn-bg); color: var(--warn); font-size: 12px; font-weight: 600; }
 dialog.srd-dlg .btn.danger { background: var(--fail); border-color: var(--fail); color: var(--surface); font-weight: 600; }
 dialog.srd-dlg.plc-dlg { width: min(820px, calc(100vw - 24px)); max-height: calc(100vh - 36px); overflow: auto; }
 .plc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; margin: 10px 0 12px; }
@@ -5482,6 +5492,162 @@ function render() {
   else if (ui.view === "lacking") renderLackingLettersV2();
   else if (ui.view === "settings") renderSettings();
   else renderRegister();
+}
+
+
+/* ---------- QR TD Bridge: phone camera -> OCR Station -> SR DESK DOCS -> safe auto-fill (2026-12-27) ---------- */
+const QR_OCR_STORE = STORE + "-ocr-url";
+const qrOcrUrlGet = () => { try { return (localStorage.getItem(QR_OCR_STORE) || "").trim() || "http:\x2f\x2fDESKTOP-RI3V4MS:8797"; } catch (e) { return "http:\x2f\x2fDESKTOP-RI3V4MS:8797"; } };
+const qrOcrUrlSet = u => { try { localStorage.setItem(QR_OCR_STORE, String(u || "").trim().replace(/\/+$/, "")); } catch (e) {} };
+const qrRandTok = () => {
+  const a = new Uint8Array(10);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a);
+  else for (let i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256);
+  return Array.from(a, x => x.toString(16).padStart(2, "0")).join("");
+};
+function qrExtractFields(docObj, docType) {
+  const parsed = vpParseImportJson(JSON.stringify(docObj || {}));
+  const f = Object.assign({}, parsed.fields || {});
+  if (docType === "title") {
+    if (f.surveyed && !f.survDate) { f.survDate = f.surveyed; delete f.surveyed; }
+    if (f.ge && !f.geName) { f.geName = f.ge; delete f.ge; }
+  }
+  return { fields: f, sublots: parsed.sublots || [] };
+}
+function qrApplyField(seq, docType, k, val) {
+  if (docType === "plan") planFieldSet(seq, k, val);
+  else titleFieldSet(seq, k, val);
+}
+function qrCurrentMeta(s, docType) {
+  return docType === "plan" ? planMetaGet(s) : titleMetaGet(s);
+}
+function openQrTdDialog(seq, docType, root) {
+  const lbl = docType === "plan" ? "Plan TD" : "Title TD";
+  const dlg = document.createElement("dialog");
+  dlg.className = "srd-dlg";
+  dlg.style.maxWidth = "560px";
+  dlg.setAttribute("aria-label", "Scan " + lbl + " with phone QR");
+  let timer = null, closed = false, tok = qrRandTok();
+  const stop = () => { closed = true; if (timer) { clearInterval(timer); timer = null; } };
+  const closeDlg = () => { stop(); try { dlg.close(); } catch (e) {} dlg.remove(); };
+  dlg.addEventListener("cancel", e => { e.preventDefault(); closeDlg(); });
+  dlg.addEventListener("click", e => { if (e.target === dlg) closeDlg(); });
+  const rerenderDoc = () => {
+    const cur = sr(seq); if (!cur) return;
+    const pSel = docType === "plan" ? '.pane[data-pane="plan"]' : '.pane[data-pane="title"]';
+    const pane = root && root.querySelector(pSel);
+    if (pane) {
+      if (docType === "plan") { pane.innerHTML = planPaneHtml(cur, canEdit(cur)); planPaneBind(root, seq); }
+      else { pane.innerHTML = titlePaneHtml(cur, canEdit(cur)); titlePaneBind(root, seq); }
+    }
+    const ap = root && root.querySelector('.pane[data-pane="analysis"]');
+    if (ap) { ap.innerHTML = analysisPaneHtml(cur); analysisPaneBind(root, seq); }
+    refresh(seq);
+  };
+  if (!state.cfg.url || !state.cfg.key) {
+    dlg.innerHTML = `<h3>Scan ${esc(lbl)} with Phone</h3>
+      <p class="sub" style="margin:6px 0 10px">Sign in to the Survey Unit panel first so the OCR Station can sync the extracted ${esc(lbl)} back to Seq ${esc(seq)}.</p>
+      <div class="srd-dlg-acts"><button type="button" class="btn primary small" data-qr="close">Close</button></div>`;
+    dlg.querySelector('[data-qr="close"]').onclick = closeDlg;
+    document.body.appendChild(dlg); dlg.showModal();
+    return;
+  }
+  const renderWait = (errMsg) => {
+    const base = qrOcrUrlGet().replace(/\/+$/, "");
+    const snapUrl = `${base}/snap?seq=${encodeURIComponent(seq)}&doc=${encodeURIComponent(docType)}&tok=${encodeURIComponent(tok)}`;
+    let svgHtml = "";
+    try { svgHtml = qrSvg(snapUrl); } catch (e) { svgHtml = `<span class="sub">URL too long for QR</span>`; }
+    dlg.innerHTML = `<h3>Scan ${esc(lbl)} with Phone — Seq ${esc(seq)}</h3>
+      <div class="qr-td-wrap">
+        <div class="qr-td-box" aria-label="QR code for phone camera">${svgHtml}</div>
+        <div>
+          <ol style="margin:0 0 8px 18px;padding:0;font-size:12.5px;line-height:1.5">
+            <li>Connect your phone to the <b>office Wi-Fi</b>.</li>
+            <li>Scan this QR code with the phone camera.</li>
+            <li>Take a clear photo of the ${esc(lbl)} and tap <b>Send &amp; Extract</b>.</li>
+          </ol>
+          <label style="display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--muted)">
+            OCR Station address (this PC only)
+            <input type="text" id="qr-ocr-url" value="${esc(base)}" style="font:600 11.5px ui-monospace,Consolas,monospace">
+          </label>
+          <div class="qr-td-st ${errMsg ? "bad" : "wait"}" id="qr-st" role="status">${esc(errMsg || "Waiting for phone photo… (checks Google Sheet every 3 s)")}</div>
+        </div>
+      </div>
+      <div class="srd-dlg-acts">
+        <button type="button" class="btn small" id="qr-check-now">Check now</button>
+        <button type="button" class="btn small" id="qr-new">New QR</button>
+        <button type="button" class="btn small" data-qr="close">Close</button>
+      </div>`;
+    dlg.querySelector('[data-qr="close"]').onclick = closeDlg;
+    dlg.querySelector("#qr-ocr-url").onchange = e => { qrOcrUrlSet(e.target.value); renderWait(""); };
+    dlg.querySelector("#qr-new").onclick = () => { tok = qrRandTok(); renderWait(""); };
+    dlg.querySelector("#qr-check-now").onclick = () => pollOnce();
+  };
+  const showResult = (docObj) => {
+    stop();
+    const s = sr(seq); if (!s) return;
+    const { fields, sublots } = qrExtractFields(docObj, docType);
+    const meta = qrCurrentMeta(s, docType);
+    const filled = [], conflicts = [];
+    Object.keys(fields).forEach(k => {
+      const nv = String(fields[k] || "").trim(); if (!nv) return;
+      const ov = String(meta[k] || "").trim();
+      if (!ov) { qrApplyField(seq, docType, k, nv); filled.push(k); }
+      else if (ov !== nv) conflicts.push({ k, ov, nv });
+    });
+    if (docType === "plan" && sublots.length && !(planMetaGet(sr(seq)).sublots && planMetaGet(sr(seq)).sublots.length)) {
+      planFieldSet(seq, "sublots", sublots);
+      filled.push("sublots (" + sublots.length + ")");
+    }
+    ui.qrNotice = ui.qrNotice || {};
+    ui.qrNotice[seq + "|" + docType] = `Filled ${filled.length} empty field${filled.length === 1 ? "" : "s"} from phone photo — verify every line against the paper.`;
+    rerenderDoc();
+    if (!conflicts.length) {
+      dlg.innerHTML = `<h3>${esc(lbl)} Filled from Phone Photo</h3>
+        <div class="qr-td-st ok" role="status">Auto-filled <b>${filled.length}</b> empty field${filled.length === 1 ? "" : "s"}${filled.length ? ": " + esc(filled.join(", ")) : " (no new empty fields)"}. Always verify every line against the paper.</div>
+        <div class="srd-dlg-acts"><button type="button" class="btn primary small" data-qr="close">Review on ${docType === "plan" ? "Plan" : "Title"}</button></div>`;
+      dlg.querySelector('[data-qr="close"]').onclick = closeDlg;
+      return;
+    }
+    const rowsHtml = conflicts.map((c, i) => `<div class="qr-td-cf">
+      <b>${esc(c.k)}</b>
+      <div style="min-width:0"><div class="sub">Mine: ${esc(c.ov.slice(0, 70))}</div><div><b>OCR:</b> ${esc(c.nv.slice(0, 70))}</div></div>
+      <div style="display:flex;gap:4px"><button type="button" class="btn small" data-qr-pick="${i}|keep">Keep mine</button><button type="button" class="btn primary small" data-qr-pick="${i}|ocr">Use OCR</button></div>
+    </div>`).join("");
+    dlg.innerHTML = `<h3>Review Differences — ${esc(lbl)}</h3>
+      <div class="qr-td-st ok" role="status">Auto-filled <b>${filled.length}</b> empty field${filled.length === 1 ? "" : "s"}. Choose which value to keep for ${conflicts.length} field${conflicts.length === 1 ? "" : "s"} you already typed:</div>
+      <div style="max-height:260px;overflow-y:auto;margin-top:8px">${rowsHtml}</div>
+      <div class="srd-dlg-acts"><button type="button" class="btn primary small" data-qr="close">Done</button></div>`;
+    dlg.querySelectorAll("[data-qr-pick]").forEach(b => b.onclick = () => {
+      const [idxStr, mode] = b.dataset.qrPick.split("|");
+      const c = conflicts[+idxStr];
+      if (mode === "ocr" && c) { qrApplyField(seq, docType, c.k, c.nv); rerenderDoc(); }
+      b.closest(".qr-td-cf").style.opacity = "0.45";
+      b.parentElement.innerHTML = `<span class="sub">${mode === "ocr" ? "Used OCR" : "Kept mine"}</span>`;
+    });
+    dlg.querySelector('[data-qr="close"]').onclick = closeDlg;
+  };
+  let polling = false;
+  const pollOnce = async () => {
+    if (closed || polling) return;
+    polling = true;
+    try {
+      const res = await api("GET", "docs&seq=" + encodeURIComponent(seq));
+      if (closed) return;
+      const docs = (res && res.docs) || [];
+      const hit = docs.find(d => d && d.snap_token === tok);
+      if (hit) { showResult(hit); return; }
+      const stEl = dlg.querySelector("#qr-st");
+      if (stEl) { stEl.className = "qr-td-st wait"; stEl.textContent = "Waiting for phone photo… checked " + new Date().toLocaleTimeString(); }
+    } catch (e) {
+      const stEl = dlg.querySelector("#qr-st");
+      if (stEl) { stEl.className = "qr-td-st bad"; stEl.textContent = "Check failed: " + (e.message || e); }
+    } finally { polling = false; }
+  };
+  renderWait("");
+  document.body.appendChild(dlg);
+  dlg.showModal();
+  timer = setInterval(pollOnce, 3000);
 }
 
 /* ---------- v2-Adapted Secured Outputs & Lacking Letters (2026-12-17) ---------- */
@@ -9097,9 +9263,11 @@ function titlePaneHtml(s, canEd) {
           </div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          ${canEd ? `<button type="button" class="btn small" id="vt-qr-btn" title="Generate QR code to scan paper Title TD with a phone camera">Scan TD (QR)</button>` : ""}
           <span class="sub" style="font-size:12px">${!canEd ? "Read only" : "Scroll = Zoom · Drag = Pan"}</span>
         </div>
       </div>
+      ${ui.qrNotice && ui.qrNotice[s.seq + "|title"] ? `<div class="qr-td-banner" role="alert"><span>${esc(ui.qrNotice[s.seq + "|title"])}</span><button type="button" class="btn small" data-qr-dismiss="title">Dismiss</button></div>` : ""}
       <div class="vt-guide" id="vt-guide">${esc(defaultHint)}</div>
     </div>
     <div class="vt-zp-viewport" id="vt-vp">
@@ -9140,6 +9308,13 @@ function titlePaneHtml(s, canEd) {
 }
 function titlePaneBind(root, seq) {
   const s = sr(seq); if (!s) return;
+  const qrb = root.querySelector("#vt-qr-btn");
+  if (qrb) qrb.onclick = () => openQrTdDialog(seq, "title", root);
+  root.querySelectorAll('[data-qr-dismiss="title"]').forEach(b => b.onclick = () => {
+    if (ui.qrNotice) delete ui.qrNotice[seq + "|title"];
+    const pane = root.querySelector('.pane[data-pane="title"]'), cur = sr(seq);
+    if (pane && cur) { pane.innerHTML = titlePaneHtml(cur, canEdit(cur)); titlePaneBind(root, seq); }
+  });
   const rerenderTitle = focusId => {
     const pane = root.querySelector('.pane[data-pane="title"]');
     const cur = sr(seq); if (!pane || !cur) return;
@@ -10147,6 +10322,7 @@ function planPaneHtml(s, canEd) {
             <button type="button" id="vp-zrst" title="Reset zoom to fit"><span id="vp-zpct">100%</span></button>
             <button type="button" id="vp-zin" title="Zoom in">+</button>
           </div>` : ""}
+          ${canEd ? `<button type="button" class="btn small" id="vp-qr-btn" title="Generate QR code to scan paper Plan TD with a phone camera">Scan TD (QR)</button>` : ""}
           <button type="button" class="btn small" id="vp-copy-prompt" title="Copy extraction prompt for Microsoft Copilot">Copy Copilot Prompt</button>
           ${canEd ? `<button type="button" class="btn small" id="vp-imp-toggle" aria-expanded="${impOpen}">${impOpen ? "Hide Import" : "Import JSON"}</button>` : ""}
         </div>
@@ -10167,6 +10343,7 @@ function planPaneHtml(s, canEd) {
           <button type="button" class="btn small" id="vp-imp-cancel">Cancel</button>
         </div>
       </div>` : ""}
+      ${ui.qrNotice && ui.qrNotice[s.seq + "|plan"] ? `<div class="qr-td-banner" role="alert"><span>${esc(ui.qrNotice[s.seq + "|plan"])}</span><button type="button" class="btn small" data-qr-dismiss="plan">Dismiss</button></div>` : ""}
       <div class="vt-guide" id="vp-guide">${esc(defaultHint)}</div>
       <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:12px;padding:4px 9px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line)">
         <span class="sub"><b>From Title (Page A):</b></span>
@@ -10524,6 +10701,12 @@ function planPaneBind(root, seq) {
     const sc = dwScroller(); if (sc) sc.scrollTop = 0;
   });
   // Copy Copilot Prompt + Import JSON (file or pasted text)
+  const qrp = root.querySelector("#vp-qr-btn");
+  if (qrp) qrp.onclick = () => openQrTdDialog(seq, "plan", root);
+  root.querySelectorAll('[data-qr-dismiss="plan"]').forEach(b => b.onclick = () => {
+    if (ui.qrNotice) delete ui.qrNotice[seq + "|plan"];
+    rerenderPlan();
+  });
   const cpPrompt = root.querySelector("#vp-copy-prompt");
   if (cpPrompt) cpPrompt.onclick = () => { copyText(VP_COPILOT_PROMPT); toast("Copilot prompt copied — paste it in Copilot with your Plan scan"); };
   const impTog = root.querySelector("#vp-imp-toggle"), impCan = root.querySelector("#vp-imp-cancel");
