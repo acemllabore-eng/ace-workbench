@@ -1224,7 +1224,7 @@ details.cf-auto .checks { margin: 0 8px 8px; }
 .vp-lc-box .lc-pill span { font: 700 9px/1.1 system-ui, sans-serif; text-transform: uppercase; color: #475569; }
 .vp-lc-box .lc-sub { font: 600 9.5px/1.2 system-ui, sans-serif; color: #475569; }
 .vp-diag-col { position: absolute; display: flex; flex-direction: column; gap: 5px; box-sizing: border-box; z-index: 20; }
-.vp-notes-grid { position: absolute; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; box-sizing: border-box; z-index: 20; align-items: start; }
+.vp-notes-grid { position: absolute; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; box-sizing: border-box; z-index: 20; align-items: stretch; }
 .vp-notes-grid .vp-diag-hdr { grid-column: 1 / -1; }
 .vp-diag-hdr { font: 800 10px/1.2 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .04em; color: #334155; background: rgba(241, 245, 249, .95); border: 1px solid #cbd5e1; border-radius: 4px; padding: 3px 6px; display: flex; justify-content: space-between; align-items: center; gap: 4px; }
 .vp-sym-btn { border: 1px solid #0284c7; background: #e0f2fe; color: #0369a1; border-radius: 4px; padding: 3px 6px; font: 700 10px/1.15 system-ui, sans-serif; cursor: pointer; width: 100%; text-align: center; }
@@ -2159,7 +2159,8 @@ details.cf-auto .checks { margin: 0 8px 8px; }
 }
 .vp-vec-root .vp-tb-btns button[data-v="pass"][aria-pressed="true"] { background: var(--vp-ok-soft); border-color: var(--vp-ok); color: var(--vp-ok); }
 .vp-vec-root .vp-tb-btns button[data-v="findings"][aria-pressed="true"] { background: var(--vp-bad-soft); border-color: var(--vp-bad); color: var(--vp-bad); }
-.vp-vec-root .vp-notes-grid .vp-tb-btns button { font-size: 9.5px; padding: 2px 4px; }
+.vp-vec-root .vp-notes-grid .vp-tb-btns button { font-size: 9.2px; padding: 2px 4px; white-space: nowrap; }
+.vp-vec-root .vp-notes-grid .vp-call { justify-content: space-between; }
 
 
 /* Inline editable/linked details placed directly inside the Plan Title Block (2026-12-25) */
@@ -9855,7 +9856,6 @@ function vpCrossCheck(f, pVal, tMeta) {
 }
 const VP_LRA_CHECKS = [
   { k: "lraEnc", lbl: "Encumbrances Note", title: "SUBJECT TO WHATEVER SUBSISTING ENCUMBRANCES…", sub: 'Check spelling: "subsisting" (often "subsiting") & "imposed" (often "inposed")', target: 89.0, band: 1.9, ph: 'e.g. Misspelled "subsiting" or "inposed"…' },
-  { k: "lraAddDoc", lbl: "Additional Documents", title: "ADDITIONAL DOCUMENTS: DAR MEMORANDUM", sub: "Must read ADDITIONAL DOCUMENTS (not SUBMITTED DOCUMENT)", target: 90.3, band: 1.3, ph: "Note finding on Additional Documents…" },
 ];
 const VP_DIAG_CHECKS = [
   { k: "diagAdj", lbl: "Adjoining Lots", sub: "All adjoining lot nos. & cadastre match", ph: "Note missing/wrong adjoining lot…" },
@@ -10239,7 +10239,6 @@ function vpPlanTemplateSvg(tm, pm) {
       <text x="208" y="25" font-size="9.5">LRA Form No. PIA</text>
       <text x="208" y="36" font-size="9.5">30 March 1978</text>
       <text x="210" y="1214" font-size="8.5" letter-spacing="0.4" fill="var(--vp-muted)">CERTIFICATION</text>
-      <text x="1584" y="1218" font-size="14" font-weight="600">(LRA) P</text>
     </g>
     <rect x="148" y="42" width="1478" height="1158" fill="none" stroke="var(--vp-ink)" stroke-width="2.2"/>
     <rect x="155" y="49" width="1464" height="1144" fill="none" stroke="var(--vp-ink)" stroke-width="1"/>
@@ -10249,7 +10248,7 @@ function vpPlanTemplateSvg(tm, pm) {
     <line x1="155" y1="622" x2="195" y2="622" stroke="var(--vp-ink)" stroke-width="1"/>
     <text x="160" y="618" font-family="var(--font-body)" font-size="9.5" fill="var(--vp-ink)">17,770 N</text>
     <line x1="712" y1="1148" x2="712" y2="1193" stroke="var(--vp-ink)" stroke-width="1"/>
-    <text x="708" y="1186" text-anchor="end" font-family="var(--font-body)" font-size="9.5" fill="var(--vp-ink)" transform="rotate(-90 708 1186)">22,062 E</text>
+    <text x="708" y="1186" text-anchor="start" font-family="var(--font-body)" font-size="9.5" fill="var(--vp-ink)" transform="rotate(-90 708 1186)">22,062 E</text>
     <text x="1283.5" y="65" text-anchor="middle" font-family="Georgia,serif" font-size="17" font-weight="600" fill="var(--vp-ink)">N</text>
     <line x1="1283.5" y1="69" x2="1283.5" y2="116" stroke="var(--vp-ink)" stroke-width="1"/>
     <text x="1283.5" y="1187" text-anchor="middle" font-family="Georgia,serif" font-size="19" font-weight="600" fill="var(--vp-ink)">S</text>
@@ -10280,7 +10279,8 @@ function vpPlanTemplateSvg(tm, pm) {
       </g>
     </g>
 
-    <!-- Exact Slanted Subdivided Lot Diagram (dm/plan.jpg 1:1) -->
+    <!-- Exact Slanted Subdivided Lot Diagram (centered clear of Diagram/Notes Checks and y=450 divider) -->
+    <g transform="translate(830, 694) scale(0.73) translate(-695, -735)">
     <g stroke="var(--vp-ink)" stroke-linejoin="round" stroke-linecap="round">
       <polygon points="472,812 784,476 865,561 575,922" fill="var(--vp-ok)" fill-opacity="0.045" stroke="none"/>
       <polygon points="865,561 950,650 809,809 644,996 575,922" fill="var(--vp-brass)" fill-opacity="0.055" stroke="none"/>
@@ -10325,13 +10325,16 @@ function vpPlanTemplateSvg(tm, pm) {
         <text x="414" y="994" font-size="15.5" transform="rotate(43 414 994)">BALUD CADASTRE</text>
       </g>
     </g>
+    </g>
 
     <!-- Bottom-left NOTES -->
     <g font-family="var(--font-body)" fill="var(--vp-ink)">
       <text x="184" y="1068" font-size="13" font-weight="700">NOTES:</text>
-      <text x="195" y="1084" font-size="9.8">All corners are P.S. cyl. conc. mons. 15x40 cm.</text>
-      <text x="195" y="1097" font-size="9.8">All corners not otherwise described are A.R. cyl. conc. mons. 15x40 cms.</text>
-      <text x="195" y="1110" font-size="9.8">This plan is facilitated by government under DAR SPLIT Project.</text>
+      <text x="184" y="1084" font-size="8.6">All corners are P.S. cyl. conc. mons. 15x40 cm.</text>
+      <text x="184" y="1097" font-size="8.6">All corners not otherwise described are A.R.</text>
+      <text x="184" y="1108" font-size="8.6">cyl. conc. mons. 15x40 cms.</text>
+      <text x="184" y="1121" font-size="8.6">This plan is facilitated by government under</text>
+      <text x="184" y="1132" font-size="8.6">DAR SPLIT Project.</text>
     </g>
 
     <!-- Bottom-right VERIFICATION FEE -->
@@ -10423,7 +10426,7 @@ function vpPlanTemplateSvg(tm, pm) {
       <g font-size="9.5" font-weight="500">
         <text x="1300" y="1129">Subject to whatever subsisting encumbrances to the conformity</text>
         <text x="1300" y="1139">of co-owners and condition imposed on CLOA title</text>
-        <text x="1300" y="1150" font-size="9.2">SUBMITTED DOCUMENT: DAR MEMORANDUM</text>
+        <text x="1300" y="1150" font-size="9.2">ADDITIONAL DOCUMENTS: DAR MEMORANDUM</text>
       </g>
     </g>
   </svg>`;
@@ -10562,7 +10565,7 @@ function planPaneHtml(s, canEd) {
   const bdryRowCls = bdryTieXc.st === "diff" ? "is-diff" : bdryTieXc.st === "ok" || bdryTieRaw.trim() ? "is-ok" : "";
   const bdryTieHint = bdryTieXc.msg ? `${bdryTieXc.st === "diff" ? "✗ " : bdryTieXc.st === "ok" ? "✓ " : ""}${bdryTieXc.msg}` : bdryTieField.hint;
   const tiePtDisp = String(tm.tiePt || pm.tiePt || "").trim();
-  const tieCardHtml = `<div class="vp-tie-card" style="left:55.0%;top:4.3%;width:14.8%">
+  const tieCardHtml = `<div class="vp-tie-card" style="left:55.2%;top:4.4%;width:14.6%">
     <div class="vp-tie-hdr" title="Tie Point (connected from Title Page A)">
       <div class="th-k"><span>Tie Point (From Title)</span>${canEd ? `<button type="button" class="vp-sub-tab" id="vp-sub-add2" style="padding:1px 5px;font-size:9.5px">+ Sublot</button>` : ""}</div>
       <div class="th-v">${esc(tiePtDisp || "Fill Tie Point on Title Page A")}</div>
@@ -10606,7 +10609,7 @@ function planPaneHtml(s, canEd) {
   const totalLots = sublots.length;
   const totalCorners = subCornerCounts.reduce((a, x) => a + x.c, 0);
   const lcBreak = subCornerCounts.map(x => `${x.lot} (${x.c})`).join(" + ");
-  const lotsCornersBox = `<div class="vp-lc-box ${totalLots ? "" : "is-empty"}" style="left:58.2%;top:74.0%;width:12.2%" title="${totalLots ? `Auto-counted from Sublots TD: ${lcBreak}` : "Add sublots and their TD courses in Boundary & Sublots TD to auto-count Lots & Corners"}">
+  const lotsCornersBox = `<div class="vp-lc-box ${totalLots ? "" : "is-empty"}" style="left:59.6%;top:73.8%;width:10.6%;padding:4px 6px" title="${totalLots ? `Auto-counted from Sublots TD: ${lcBreak}` : "Add sublots and their TD courses in Boundary & Sublots TD to auto-count Lots & Corners"}">
     <div class="lc-hdr">Lots &amp; Corners (Check ↓)</div>
     <div class="lc-nums">
       <div class="lc-pill"><b>${totalLots}</b><span>Lots</span></div>
@@ -10634,7 +10637,7 @@ function planPaneHtml(s, canEd) {
   </div>`;
 
   const notesDone = VP_NOTES_CHECKS.filter(c => pm[c.k] === "pass" || pm[c.k] === "findings").length;
-  const notesBox = `<div class="vp-notes-grid" style="left:26.2%;top:73.2%;width:31.0%">
+  const notesBox = `<div class="vp-notes-grid" style="left:27.4%;top:76.2%;width:31.4%">
     <div class="vp-diag-hdr"><span>Notes Checks</span><span>${notesDone}/${VP_NOTES_CHECKS.length}</span></div>
     ${VP_NOTES_CHECKS.map(c => {
       const st = pm[c.k] || "", note = String(pm[c.k + "Note"] || "");
@@ -10652,7 +10655,7 @@ function planPaneHtml(s, canEd) {
 
   const planOwners = titleAllOwners(s);
   const tabOwnersBox = planOwners.length >= 4
-    ? `<div class="vp-own-box" style="left:24.8%;top:4.8%;width:30.2%;max-height:22%">
+    ? `<div class="vp-own-box" style="left:24.7%;top:4.4%;width:29.5%;max-height:22%">
         <div class="vp-own-hdr"><span>TABULATED REGISTERED OWNERS (${planOwners.length})</span><span style="font-weight:600;color:var(--vp-muted)">4 or more registered owners are tabulated on plan</span></div>
         <div class="vp-own-scroll"><table class="vp-own-tbl" data-tt="off">
           <thead><tr><th class="n">#</th><th>Registered Owner</th></tr></thead>
