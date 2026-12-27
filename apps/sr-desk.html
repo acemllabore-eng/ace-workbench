@@ -5791,7 +5791,9 @@ function renderLackingLettersV2() {
       else { lkCfg[kind + "To"] = lkCfg[kind + "To"] || {}; lkCfg[kind + "To"][to] = to; }
     }
     try {
-      return groups.map(grp => lkLetter(kind, grp, route, ""));
+      const secs = groups.map(grp => lkLetter(kind, grp, route, ""));
+      secs._udEntries = groups.map(grp => udFromLacking(kind, grp, selKind === "DARMO-SPA" ? "spa" : "profile", to));
+      return secs;
     } finally {
       lkCfg.darmoFor = prevDarmoFor;
       if (to) {
@@ -5803,12 +5805,12 @@ function renderLackingLettersV2() {
   };
   view.querySelector("#lt-prev").onclick = () => {
     const secs = buildSections(); if (!secs || !secs.length) return;
-    outViewer(lkDoc(secs, true), `Lacking letter preview · ${secs.length} letter${secs.length === 1 ? "" : "s"}`, () => lkPrint(secs));
+    outViewer(lkDoc(secs, true), `Lacking letter preview · ${secs.length} letter${secs.length === 1 ? "" : "s"}`, () => { if (lkPrint(secs) !== false && secs._udEntries) udLogOutgoing(secs._udEntries); });
     const p = document.querySelector('#tr-viewer [data-v="print"]'); if (p) p.textContent = "Print";
   };
   view.querySelector("#lt-print").onclick = () => {
     const secs = buildSections(); if (!secs || !secs.length) return;
-    lkPrint(secs);
+    if (lkPrint(secs) !== false && secs._udEntries) udLogOutgoing(secs._udEntries);
   };
 }
 
@@ -6311,15 +6313,16 @@ const OUT_KIND = { NOF: "Notice of Findings", AL: "Certification as to Award Lim
 const recNo = r => r ? r.tr_id || r.doc_id || "" : "";
 const verifyUrl = r => state.cfg.url && r && r.check ? state.cfg.url + "?verify=" + encodeURIComponent(recNo(r)) + "&code=" + encodeURIComponent(r.check) : "";
 const SRD_PAGES_URL = "https:\x2f\x2facemllabore-eng.github.io/ace-workbench/apps/sr-desk.html";
-const receiveUrl = r => r && r.check && /^TR-/.test(recNo(r)) ? SRD_PAGES_URL + "?receive=" + encodeURIComponent(recNo(r)) + "&code=" + encodeURIComponent(r.check) : "";
+const receiveUrl = r => { const no = recNo(r); if (!r || !r.check) return ""; if (/^TR-/.test(no)) return SRD_PAGES_URL + "?receive=" + encodeURIComponent(no) + "&code=" + encodeURIComponent(r.check); if (/^NOF-/.test(no)) return SRD_PAGES_URL + "?rcvdoc=NOF&ref=" + encodeURIComponent(no) + "&code=" + encodeURIComponent(r.check); return ""; };
 // The number under the letterhead, on the right.
 const outNoHtml = r => recNo(r) ? `<div class="sdx-no">No. ${esc(recNo(r))}</div>` : "";
 // The stamp at the foot of the document: QR, number, check code, who printed it and when, reprint count.
 function outStamp(r) { if (!recNo(r)) return "";
   const u = verifyUrl(r), ru = receiveUrl(r), n = Number(r.reprints) || 0, when = r.reprinted_at && n ? r.reprinted_at : r.printed_at, by = r.reprinted_by && n ? r.reprinted_by : r.printed_by;
   let q = "", rq = ""; try { q = u ? qrSvg(u) : ""; } catch (e) { q = ""; } try { rq = ru ? qrSvg(ru) : ""; } catch (e) { rq = ""; }
-  const qHtml = q && rq ? `<div class="sdx-qs"><div class="sdx-qb">${q}<span>Confirm doc</span></div><div class="sdx-qb">${rq}<span>Receive DARRO</span></div></div>` : q ? `<div class="sdx-q">${q}</div>` : "";
-  const note = q && rq ? "Scan Confirm doc to verify this letter, or Receive DARRO when received by DARRO." : q ? "Scan the QR code to confirm this document with the SR Desk." : "Confirm this number and check code with the DAR Provincial Office.";
+  const isTr = /^TR-/.test(recNo(r)), rLbl = isTr ? "Receive DARRO" : "Receive Copy";
+  const qHtml = q && rq ? `<div class="sdx-qs"><div class="sdx-qb">${q}<span>Confirm doc</span></div><div class="sdx-qb">${rq}<span>${rLbl}</span></div></div>` : q ? `<div class="sdx-q">${q}</div>` : "";
+  const note = q && rq ? (isTr ? "Scan Confirm doc to verify this letter, or Receive DARRO (upload receiving copy) when received by DARRO." : "Scan Confirm doc to verify this notice, or Receive Copy (upload receiving copy) to mark Done.") : q ? "Scan the QR code to confirm this document with the SR Desk." : "Confirm this number and check code with the DAR Provincial Office.";
   return `<div class="sdx">${qHtml}<div class="sdx-t"><b>${esc(recNo(r))}</b> · Check code <b>${esc(r.check || "none")}</b>${n ? ` · <b>REPRINT ${n}</b>` : ""}<br>Produced by the SR Desk · Printed by ${esc(by || "")} · ${esc(fmtStamp(when))}<br>${note}</div></div>`; }
 const fmtStamp = t => { const d = new Date(t); return t && !isNaN(d) ? d.toLocaleString("en-PH", { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""; };
 // Mark across an unofficial print: preview, practice, waiting to log, voided.
@@ -6384,11 +6387,117 @@ function outViewer(html, title, onPrint) { let box = document.getElementById("tr
   document.body.appendChild(box); const back = document.activeElement, close = () => { box.remove(); document.removeEventListener("keydown", esc_); if (back && back.focus) back.focus(); }, esc_ = e => { if (e.key === "Escape") close(); };
   box.querySelector('[data-v="close"]').onclick = close; box.querySelector('[data-v="print"]').onclick = onPrint; document.addEventListener("keydown", esc_); box.querySelector('[data-v="close"]').focus(); }
 // Issue numbers for new documents, then print them all in one window. items: [{change, build(record) -> section html}], doc(sections) -> html
+/* ---------- Auto-log Outgoing in Unit Desk (2026-12-27): TR-, NOF-, and Lacking Letters (skips AL- and JC-). ---------- */
+function udHashStr(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+function udFromTransmittal(rec) {
+  const L = rec.letter || {}, cfg = L.cfg || {}, rows = Array.isArray(L.rows) ? L.rows : [];
+  const seqs = String(rec.seqs || rows.map(x => x.seq).join(", "));
+  const toFirst = String(cfg.to || TR_DEF.to || "DARRO").split("\n").map(x => x.trim()).filter(Boolean)[0] || "DARRO";
+  const area = Number(rec.total_area || 0).toFixed(4);
+  return { tmp: "srd-tr-" + rec.tr_id, date: isIso(rec.letter_date) ? rec.letter_date : today(), party: toFirst, ref_no: rec.tr_id,
+    subject: `Transmittal to DARRO (${rec.route || L.route || ""}) — ${rows.length || rec.sr_count || 0} SR${(rows.length || rec.sr_count || 0) === 1 ? "" : "s"}`,
+    details: `Auto-logged from SR Desk.\nRef: ${rec.tr_id}\nRoute: ${rec.route || L.route || ""}\nSeq. No.: ${seqs}\nTotal area: ${area} has.\nCheck code: ${rec.check || ""}` };
+}
+function udFromNof(rec) {
+  const S = rec.snapshot || {}, m = Number(S.missing) || 0, f = Number(S.failed) || 0;
+  const s = sr(rec.seq), party = (s && s.darmo) ? `DARMO ${s.darmo}` : "DARMO";
+  return { tmp: "srd-nof-" + rec.doc_id, date: isIso(rec.doc_date || S.date) ? (rec.doc_date || S.date) : today(), party, ref_no: rec.doc_id,
+    subject: `Notice of Findings — SR ${rec.seq}${S.route ? " (" + S.route + ")" : ""}`,
+    details: `Auto-logged from SR Desk.\nRef: ${rec.doc_id}\nSeq. No.: ${rec.seq}\nMissing docs: ${m}; Validation findings: ${f}${S.round > 1 ? "\nReview round: " + S.round : ""}\nCheck code: ${rec.check || ""}` };
+}
+function udFromLacking(kind, grp, darmoFor, toOverride) {
+  const rows = (grp && grp.rows) || [], seqs = rows.map(x => String(x.seq)).sort(), d = isIso(lkGet("date")) ? lkGet("date") : today();
+  const label = kind === "ge" ? "Letter to GE (lacking documents)" : kind === "rod" ? "Letter to Register of Deeds (lacking documents)" : (darmoFor === "spa" ? "Memo to DARMO (SPA)" : "Memo to DARMO (Profile)");
+  const toRaw = toOverride || lkTo(kind, grp && grp.g);
+  const party = String(toRaw || (kind === "ge" ? grp.g : kind === "rod" ? "Register of Deeds" : ("DARMO " + (grp.g || "")))).split("\n").map(x => x.trim()).filter(Boolean)[0] || "DARMO";
+  const key = `${kind}:${darmoFor || ""}:${party}:${d}:${seqs.join(",")}`;
+  return { tmp: "srd-lk-" + udHashStr(key), date: d, party, ref_no: "",
+    subject: `${label} — ${rows.length} SR${rows.length === 1 ? "" : "s"}`,
+    details: `Auto-logged from SR Desk.\nType: ${label}\nSeq. No.: ${seqs.join(", ")}` };
+}
+async function udLogOutgoing(entries) {
+  const list = (entries || []).filter(Boolean);
+  if (!list.length) return { ok: false, skipped: "empty" };
+  let aw = null; try { aw = JSON.parse(localStorage.getItem("aw.signin") || "null"); } catch (e) {}
+  if (!aw || !okAddr(aw.url) || !aw.key) {
+    toast("Printed. Sign in through the Workbench to auto-log Outgoing in Unit Desk.");
+    return { ok: false, skipped: "not_signed_in" };
+  }
+  const changes = list.map(e => ({ type: "save", id: "", baseVersion: 0, tmp: e.tmp, data: {
+    direction: "Outgoing", kind: "Document", channel: "Formal letter",
+    date: isIso(e.date) ? e.date : today(),
+    party: String(e.party || "").slice(0, 200),
+    ref_no: String(e.ref_no || "").slice(0, 120),
+    subject: String(e.subject || "").slice(0, 240),
+    details: String(e.details || "").slice(0, 3800),
+    assigned_to: "", priority: "Normal", due: "", status: "Waiting",
+    action_taken: "", done_date: "", filed_at: "", file_link: "", linked_id: ""
+  } }));
+  try {
+    const r = await fetch(aw.url, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ app: "desk", key: aw.key, device: "SR-DESK", changes }) });
+    const j = await r.json();
+    if (!j || !j.ok) { toast("Unit Desk Outgoing not logged: " + ((j && j.error) || "refused")); return { ok: false, error: (j && j.error) || "refused" }; }
+    const ids = (j.results || []).filter(x => x.result === "saved" && x.id).map(x => x.id);
+    const bad = (j.results || []).filter(x => x.result !== "saved");
+    if (ids.length) toast(`Logged Outgoing in Unit Desk: ${ids.join(", ")}`);
+    else if (bad.length) toast("Unit Desk Outgoing not logged: " + (bad[0].error || bad[0].result));
+    return { ok: !bad.length, ids, bad };
+  } catch (err) {
+    toast("Unit Desk Outgoing not logged (offline or unreachable).");
+    return { ok: false, error: String(err && err.message || err) };
+  }
+}
+async function udMarkDoneFromReceipt(opts) {
+  let aw = null; try { aw = JSON.parse(localStorage.getItem("aw.signin") || "null"); } catch (e) {}
+  const url = (aw && okAddr(aw.url) ? aw.url : "") || "";
+  const key = opts.key || (aw && aw.key) || "";
+  if (!url || !key) return { ok: false, skipped: "not_signed_in" };
+  const recDate = isIso(opts.recDate) ? opts.recDate : today();
+  const evText = opts.evidence ? ("C:\\Scans\\" + String(opts.evidence).replace(/^C:\\Scans\\/i, "")) : "";
+  const note = `Received on ${recDate}.${evText ? " Receiving copy: " + evText : ""}`;
+  try {
+    const pull = await fetch(url + (url.includes("?") ? "&" : "?") + new URLSearchParams({ app: "desk", action: "pull", key }), { redirect: "follow" });
+    const pj = await pull.json();
+    const rows = (pj && pj.ok && Array.isArray(pj.items)) ? pj.items : (pj && pj.ok && Array.isArray(pj.records)) ? pj.records : [];
+    const hit = rows.find(r => (opts.tmp && r.client_ref === opts.tmp) || (opts.ref_no && r.ref_no === opts.ref_no));
+    let change;
+    if (hit) {
+      const prevAct = String(hit.action_taken || "").trim();
+      const nextAct = prevAct.includes(note) ? prevAct : (prevAct ? prevAct + "\n" + note : note);
+      const data = {
+        direction: hit.direction || "Outgoing", kind: hit.kind || "Document", channel: hit.channel || "Formal letter",
+        date: hit.date || recDate, party: hit.party || "", ref_no: hit.ref_no || opts.ref_no || "",
+        subject: hit.subject || opts.subject || "Outgoing letter", details: hit.details || "",
+        assigned_to: hit.assigned_to || "", priority: hit.priority || "Normal", due: hit.due || "",
+        status: "Done", action_taken: nextAct.slice(0, 3800), done_date: recDate,
+        filed_at: hit.filed_at || "", file_link: hit.file_link || evText, linked_id: hit.linked_id || ""
+      };
+      change = { type: "save", id: hit.id, baseVersion: Number(hit.version) || 1, data };
+    } else {
+      change = { type: "save", id: "", baseVersion: 0, tmp: opts.tmp || ("srd-rcpt-" + udHashStr((opts.ref_no || "") + recDate)), data: {
+        direction: "Outgoing", kind: "Document", channel: "Formal letter", date: opts.date || recDate,
+        party: opts.party || "", ref_no: opts.ref_no || "", subject: opts.subject || "Outgoing letter (received)",
+        details: opts.details || "Logged upon receipt confirmation in SR Desk.", assigned_to: "", priority: "Normal",
+        due: "", status: "Done", action_taken: note, done_date: recDate, filed_at: "", file_link: evText, linked_id: ""
+      } };
+    }
+    const pr = await fetch(url, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ app: "desk", key, device: "QR-RECEIVE", changes: [change] }) });
+    const res = await pr.json();
+    const r0 = (res && res.results && res.results[0]) || {};
+    return { ok: !!(res && res.ok && (r0.result === "saved" || r0.result === "same")), id: r0.id || (hit && hit.id) || "", error: r0.error || (res && res.error) || "" };
+  } catch (err) {
+    return { ok: false, error: String(err && err.message || err) };
+  }
+}
+
 async function outIssuePrint(items, doc, what) { if (!outCan()) { toast(OUT_NEED); return false; } const w = outWin(); if (!w) return false;
   try { const res = await outSend(items.map(x => x.change), what), ok = [];
-    res.forEach((r, i) => { if (r.result === "saved" && r.record && r.record.check) ok.push(items[i].build(r.record)); });
+    const udQueue = [];
+    res.forEach((r, i) => { if (r.result === "saved" && r.record && r.record.check) { ok.push(items[i].build(r.record)); if (r.record.tr_id) udQueue.push(udFromTransmittal(r.record)); else if (r.record.kind === "NOF") udQueue.push(udFromNof(r.record)); } });
     if (!ok.length) { w.close(); toast("Nothing printed: the Sheet gave no number. See the problem shown in the list."); return false; }
-    outWrite(w, doc(ok)); if (ok.length < items.length) toast(`${items.length - ok.length} not printed: see the problem shown in the list.`); return true; }
+    outWrite(w, doc(ok)); if (udQueue.length) udLogOutgoing(udQueue); if (ok.length < items.length) toast(`${items.length - ok.length} not printed: see the problem shown in the list.`); return true; }
   catch (e) { w.close(); toast("Not printed: the Sheet could not be reached (" + (e.message || e) + "). Official prints need it for their number and QR code."); return false; } }
 const outCid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
@@ -7706,6 +7815,12 @@ const lkBuildInitials = (signatory, rawInit, staffName) => {
   if (uInit && !raw.toLowerCase().endsWith("/" + uInit) && raw.toLowerCase() !== uInit) return `${raw}/${uInit}`;
   return raw;
 };
+function lkReceiptStamp(kind, grp, d) {
+  const e = udFromLacking(kind, grp, lkGet("darmoFor"));
+  const u = SRD_PAGES_URL + "?rcvdoc=LK&ref=" + encodeURIComponent(e.tmp) + "&k=" + encodeURIComponent(kind) + "&d=" + encodeURIComponent(isIso(d) ? d : today());
+  let q = ""; try { q = qrSvg(u); } catch (err) { q = ""; }
+  return q ? `<div class="sdx"><div class="sdx-qb">${q}<span>Receive Copy</span></div><div class="sdx-t"><b>Lacking Letter</b> · Ref <b>${esc(e.tmp)}</b><br>Scan <b>Receive Copy</b> when received by the recipient (upload the signed receiving copy to mark Done in Unit Desk).</div></div>` : "";
+}
 function lkLetter(kind, grp, R, dk) {
   const lines = t => esc(t).split("\n"), to = lines(lkTo(kind, grp.g)), d = lkGet("date") || today(), n = grp.rows.length;
   const sign =`<p class="sg"><b>${esc(lkGet("sign"))}</b>${lines(lkGet("pos")).map(x => "<br>" + x).join("")}</p>`;
@@ -7723,13 +7838,13 @@ function lkLetter(kind, grp, R, dk) {
   <p>The plan${n === 1 ? "" : "s"}, marked with the findings, ${n === 1 ? "is" : "are"} attached herewith for your reference.</p>
   <p>In this regard, may we request your good office to correct and reprint the said plan${n === 1 ? "" : "s"} and submit the same to this Office at the soonest possible time, so that the Survey Return${n === 1 ? "" : "s"} may be forwarded for approval.</p>
   ${verContact}
-  <p>Thank you and we look forward to your usual cooperation.</p><p>Very truly yours,</p>${sign}${foot}</section>`;
+  <p>Thank you and we look forward to your usual cooperation.</p><p>Very truly yours,</p>${sign}${foot}${lkReceiptStamp(kind, grp, d)}</section>`;
   if (kind === "rod") return `<section class="letter">${lkHead()}${addr}
   <p>In connection with the implementation of the Support to Parcelization of Lands for Individual Titling (SPLIT) Project, may we respectfully request from your good office the Certified True Copy of the following ${words} title${n === 1 ? "" : "s"}, needed to complete the Survey Return${n === 1 ? "" : "s"} for approval at ${lkRouteName(R)}, to wit:</p>
   <table><thead><tr><th></th><th>Title No.</th><th>Registered owner / LO</th><th>Lot No.</th><th>Municipality / Barangay</th></tr></thead>
   <tbody>${grp.rows.map((s, i) => `<tr><td class="c">${i + 1}</td><td class="c">${esc(s.title)}</td><td>${esc(s.claimant)}</td><td class="c">${esc(s.lot)}</td><td>${esc(lkPlace(s))}</td></tr>`).join("")}</tbody></table>
   ${verContact}
-  <p>Your favorable action on this request is highly appreciated.</p><p>Very truly yours,</p>${sign}${foot}</section>`;
+  <p>Your favorable action on this request is highly appreciated.</p><p>Very truly yours,</p>${sign}${foot}${lkReceiptStamp(kind, grp, d)}</section>`;
   // Memo for (2026-12-07, user: "add an option for profile then another for SPA/Authorization for the ARBs did not sign to the
   // profile and represented by other people"): lkCfg.darmoFor, "profile" (default) or "spa", kept on this PC.
   const spa = lkGet("darmoFor") === "spa", sL = n === 1 ? "" : "s";
@@ -7748,9 +7863,9 @@ function lkLetter(kind, grp, R, dk) {
   <tbody>${grp.rows.map((s, i) => `<tr><td class="c">${i + 1}</td><td class="c">${esc(s.seq)}</td><td class="c">${esc(s.title)}</td><td>${esc(s.claimant)}</td><td class="c">${esc(s.lot)}</td><td>${esc(s.brgy || "")}</td></tr>`).join("")}</tbody></table>
   ${ask}
   ${verContact}
-  <p>For your immediate compliance.</p>${foot}</section>`; }
+  <p>For your immediate compliance.</p>${foot}${lkReceiptStamp(kind, grp, d)}</section>`; }
 const LK_CSS = ` .memo h1 { font: 700 14pt Arial, sans-serif; text-align: center; margin: 4px 0 16px; letter-spacing: .04em; } .mm { display: grid; grid-template-columns: 90px 18px 1fr; row-gap: 8px; margin-bottom: 10px; } .memo hr { border: 0; border-top: 1.5px solid #000; margin: 4px 0 16px; } .letter td { vertical-align: top; }`;
-const lkDoc = (sections, prev) => `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Lacking documents letters</title><style>${TR_CSS}${LK_CSS}${prev ? " body { background: #e9ece8; padding: 12px 0; } .letter { background: #fff; padding: 14mm 16mm; margin: 0 auto 12px; box-shadow: 0 1px 4px rgba(0,0,0,.25); }" : ""}</style></head><body>${sections.join("")}</body></html>`;
+const lkDoc = (sections, prev) => `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Lacking documents letters</title><style>${TR_CSS}${LK_CSS}${OUT_MARK_CSS(".letter")}${prev ? " body { background: #e9ece8; padding: 12px 0; } .letter { background: #fff; padding: 14mm 16mm; margin: 0 auto 12px; box-shadow: 0 1px 4px rgba(0,0,0,.25); }" : ""}</style></head><body>${sections.join("")}</body></html>`;
 function lkPrint(sections) { const w = window.open("", "_blank"); if (!w) { toast("The print window was blocked. Allow pop-ups for this page."); return false; }
   w.document.write(lkDoc(sections, false)); w.document.close(); const go = () => { try { w.focus(); w.print(); } catch (e) {} }; if (w.document.readyState === "complete") setTimeout(go, 300); else w.onload = go; return true; }
 function lkStampPrinted(K, groups, R, dk) {
@@ -7765,6 +7880,7 @@ function lkStampPrinted(K, groups, R, dk) {
     stamped++;
   }));
   if (stamped) toast(`Stamped "${stamp}" on ${stamped} SR${stamped === 1 ? "" : "s"}`);
+  if (groups && groups.length) udLogOutgoing(groups.map(grp => udFromLacking(K.id, grp, lkGet("darmoFor"))));
   if (ui.view === "lacking") renderLacking();
 }
 // The letter box above the list: what will be made, Preview, Print, and the details (date, signatory, addressees).
@@ -13254,12 +13370,28 @@ async function idbHydrate() {
   if (ds && typeof ds === "object" && !dirtyCache.has(DOCS_STORE) && !Object.keys(docStore).length) { docStore = ds; changed = true; }
   if (changed) { if (ui.open) rerender(ui.open); else render(); }
 }
-/* ---------- Receive-by-DARRO QR mode (2026-12-27): detects existing SR Desk / Workbench login on this phone ---------- */
+/* ---------- Receive QR mode (2026-12-27): TR-, NOF-, and Lacking Letters with required receiving-copy upload + auto-login ---------- */
+function srdCleanBackUrl() {
+  const qs = new URLSearchParams(location.search);
+  qs.delete("evidence"); qs.delete("rdate"); qs.delete("rfile");
+  return location.origin + location.pathname + "?" + qs.toString();
+}
+function srdOcrBase() {
+  let u = ""; try { u = localStorage.getItem("srdesk-v1-ocr-url") || ""; } catch (e) {}
+  return (u || "http:\x2f\x2fDESKTOP-RI3V4MS:8797").replace(/\/+$/, "");
+}
 async function handleReceiveMode(overrideUrl, overrideKey) {
   const qs = new URLSearchParams(location.search);
   const trId = (qs.get("receive") || "").trim().toUpperCase();
+  const rcvDoc = (qs.get("rcvdoc") || "").trim().toUpperCase();
+  const docRef = (qs.get("ref") || "").trim();
   const code = (qs.get("code") || "").trim().toUpperCase();
-  if (!trId || !code) return false;
+  const lkKindRaw = (qs.get("k") || "darmo").trim().toLowerCase();
+  const lkDate = (qs.get("d") || today()).trim();
+  const evidence = (qs.get("evidence") || "").trim();
+  const rdateParam = (qs.get("rdate") || "").trim();
+  const mode = (trId && code) ? "TR" : (rcvDoc === "NOF" && docRef && code) ? "NOF" : (rcvDoc === "LK" && docRef) ? "LK" : "";
+  if (!mode) return false;
   await adoptSignin().catch(() => false);
   let aw = null, awSr = "", rcvKey = "";
   try { aw = JSON.parse(localStorage.getItem("aw.signin") || "null"); } catch (e) {}
@@ -13269,20 +13401,18 @@ async function handleReceiveMode(overrideUrl, overrideKey) {
   let savedKey = overrideKey || state.cfg.key || (aw && aw.key) || rcvKey || "";
   const whoName = (state.me && state.me.name) || (aw && aw.name) || "";
   const wrap = document.createElement("div");
-  wrap.className = "srd-rcv-bg";
-  wrap.id = "srd-rcv-overlay";
-  wrap.setAttribute("role", "dialog");
-  wrap.setAttribute("aria-modal", "true");
-  wrap.setAttribute("aria-label", "Receive Transmittal at DARRO");
-  wrap.innerHTML = `<div class="srd-rcv-card"><div class="srd-rcv-hdr go">Loading transmittal…</div><p class="sub">Checking ${esc(trId)} with the SR Desk.</p></div>`;
+  wrap.className = "srd-rcv-bg"; wrap.id = "srd-rcv-overlay";
+  wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-label", "Confirm Receipt");
+  const refLabel = mode === "TR" ? trId : docRef;
+  wrap.innerHTML = `<div class="srd-rcv-card"><div class="srd-rcv-hdr go">Loading document…</div><p class="sub">Checking ${esc(refLabel)}…</p></div>`;
   document.body.appendChild(wrap);
   const card = wrap.firstElementChild;
-  const openDesk = `<button type="button" class="btn small link" id="srd-rcv-open">Open SR Desk</button>`;
-  const foot = `<div class="srd-rcv-foot"><span>DARPO Masbate · SR Desk</span>${openDesk}</div>`;
+  const foot = `<div class="srd-rcv-foot"><span>DARPO Masbate · SR Desk</span><button type="button" class="btn small link" id="srd-rcv-open">Open SR Desk</button></div>`;
   const bindOpen = () => { const b = card.querySelector("#srd-rcv-open"); if (b) b.onclick = () => { location.href = location.pathname; }; };
-  if (!okAddr(cfgUrl)) {
-    card.innerHTML = `<div class="srd-rcv-hdr go">Mark Received by DARRO</div>`
-      + `<dl class="srd-rcv-dl"><dt>Transmittal</dt><dd>${esc(trId)}</dd></dl>`
+
+  if (mode !== "LK" && !okAddr(cfgUrl)) {
+    card.innerHTML = `<div class="srd-rcv-hdr go">${mode === "TR" ? "Mark Received by DARRO" : "Confirm Receipt"}</div>`
+      + `<dl class="srd-rcv-dl"><dt>Document</dt><dd>${esc(refLabel)}</dd></dl>`
       + `<p class="sub" style="margin:0 0 12px">This phone is not signed in to SR Desk yet. Enter the SR Desk web app address and your key once — next time will be 1 tap.</p>`
       + `<form id="srd-rcv-setup"><label class="srd-rcv-lbl">SR Desk web app address<input id="srd-rcv-url" type="url" placeholder="https:\x2f\x2fscript.google.com/macros/s/…/exec" required></label>`
       + `<label class="srd-rcv-lbl">Your SR Desk / Survey Unit Key<input id="srd-rcv-key0" type="password" placeholder="Enter key once" autocomplete="off" required></label>`
@@ -13298,70 +13428,97 @@ async function handleReceiveMode(overrideUrl, overrideKey) {
     };
     return true;
   }
-  let v = null;
-  try {
-    const r = await fetch(cfgUrl + (cfgUrl.includes("?") ? "&" : "?") + new URLSearchParams({ action: "verify", id: trId, code }), { redirect: "follow" });
-    v = await r.json();
-  } catch (e) {
-    card.innerHTML = `<div class="srd-rcv-hdr bad">Could not reach SR Desk</div><p>${esc(e.message || "Check your internet connection and try again.")}</p>${foot}`;
-    bindOpen(); return true;
+
+  let v = { ok: true, state: "valid", id: refLabel, facts: mode === "LK" ? `Lacking Documents Letter (${lkKindRaw.toUpperCase()}), dated ${lkDate}` : "" };
+  if (mode !== "LK") {
+    try {
+      const r = await fetch(cfgUrl + (cfgUrl.includes("?") ? "&" : "?") + new URLSearchParams({ action: "verify", id: refLabel, code }), { redirect: "follow" });
+      v = await r.json();
+    } catch (e) {
+      card.innerHTML = `<div class="srd-rcv-hdr bad">Could not reach SR Desk</div><p>${esc(e.message || "Check your internet connection and try again.")}</p>${foot}`;
+      bindOpen(); return true;
+    }
+    if (!v || !v.ok || v.state === "nomatch" || v.state === "bad" || v.state === "altered") {
+      card.innerHTML = `<div class="srd-rcv-hdr bad">Not a valid QR code</div><p>The number <b>${esc(refLabel)}</b> and check code do not match in the SR Desk.</p>${foot}`;
+      bindOpen(); return true;
+    }
+    if (v.state === "voided") {
+      card.innerHTML = `<div class="srd-rcv-hdr bad">VOIDED: do not receive</div><p><b>${esc(v.id)}</b> was voided on ${esc(v.voided || "")}${v.reason ? ": " + esc(v.reason) : ""}.</p>${foot}`;
+      bindOpen(); return true;
+    }
+    if (mode === "TR" && v.received_at) {
+      card.innerHTML = `<div class="srd-rcv-hdr ok">Already Received by DARRO</div><dl class="srd-rcv-dl"><dt>Transmittal</dt><dd>${esc(v.id)}</dd><dt>Details</dt><dd>${esc(v.facts)}</dd><dt>Date Received</dt><dd>${esc(v.received_date || String(v.received_at).slice(0, 10))}</dd><dt>Logged by</dt><dd>${esc(v.received_by || "—")}</dd></dl>${foot}`;
+      bindOpen(); return true;
+    }
   }
-  if (!v || !v.ok || v.state === "nomatch" || v.state === "bad" || v.state === "altered") {
-    card.innerHTML = `<div class="srd-rcv-hdr bad">Not a valid Transmittal QR</div><p>The number <b>${esc(trId)}</b> and check code do not match in the SR Desk.</p>${foot}`;
-    bindOpen(); return true;
-  }
-  if (v.state === "voided") {
-    card.innerHTML = `<div class="srd-rcv-hdr bad">VOIDED: do not receive</div><p><b>${esc(v.id)}</b> was voided on ${esc(v.voided || "")}${v.reason ? ": " + esc(v.reason) : ""}.</p>${foot}`;
-    bindOpen(); return true;
-  }
-  if (v.received_at) {
-    card.innerHTML = `<div class="srd-rcv-hdr ok">Already Received by DARRO</div><dl class="srd-rcv-dl"><dt>Transmittal</dt><dd>${esc(v.id)}</dd><dt>Details</dt><dd>${esc(v.facts)}</dd><dt>Date Received</dt><dd>${esc(v.received_date || String(v.received_at).slice(0, 10))}</dd><dt>Logged by</dt><dd>${esc(v.received_by || "—")}</dd></dl>${foot}`;
-    bindOpen(); return true;
-  }
+
   let askKey = !savedKey;
+  const titleHdr = mode === "TR" ? "Mark Received by DARRO" : mode === "NOF" ? "Confirm Notice of Findings Received" : "Confirm Lacking Letter Received";
+  const btnLbl = mode === "TR" ? "Confirm Received by DARRO (Mark Done)" : "Confirm Received (Mark Done)";
   const drawForm = (msgText, msgCls) => {
+    const ocrBase = srdOcrBase();
+    const recDateVal = /^\d{4}-\d{2}-\d{2}$/.test(rdateParam) ? rdateParam : today();
+    const upHtml = evidence
+      ? `<div class="srd-rcv-who"><span>✓ Receiving copy saved: <b>${esc(evidence)}</b></span><button type="button" class="btn small link" id="srd-rcv-reup" style="color:inherit">Replace</button></div>`
+      : `<div style="border:1px dashed var(--line);border-radius:8px;padding:12px;margin-bottom:12px;background:var(--surface-2)">`
+        + `<div style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:6px">Step 1 — Upload receiving copy (required)</div>`
+        + `<label class="srd-rcv-lbl" style="margin-bottom:8px">Server PC address (OCR Station)<input id="srd-rcv-srv" type="url" value="${esc(ocrBase)}" style="font-size:13px;padding:7px 9px"></label>`
+        + `<button type="button" class="btn primary" id="srd-rcv-upbtn" style="width:100%">Take Photo / Upload Receiving Copy</button>`
+        + `<div class="sub" style="margin-top:6px">Saves straight to <b>C:\\Scans\\Receiving Copies</b> on the server PC, then brings you back here to confirm.</div></div>`;
     const whoRow = !askKey
       ? `<div class="srd-rcv-who"><span>✓ ${whoName ? "Signed in as " + esc(whoName) : "Using saved key on this phone"}</span><button type="button" class="btn small link" id="srd-rcv-swap" style="color:inherit">Change</button></div>`
       : `<label class="srd-rcv-lbl">Your SR Desk / Survey Unit Key<input id="srd-rcv-key" type="password" placeholder="Enter key once" autocomplete="off" value="${esc(savedKey)}" required></label>`
         + `<label class="srd-rcv-rem"><input id="srd-rcv-rem" type="checkbox" checked> Remember me on this phone (1-tap next time)</label>`;
-    card.innerHTML = `<div class="srd-rcv-hdr go">Mark Received by DARRO</div>`
-      + `<dl class="srd-rcv-dl"><dt>Transmittal</dt><dd>${esc(v.id)}</dd><dt>Details</dt><dd>${esc(v.facts)}</dd></dl>`
-      + `<form id="srd-rcv-form"><label class="srd-rcv-lbl">Date Received at DARRO<input id="srd-rcv-date" type="date" value="${esc(today())}" required></label>${whoRow}`
-      + `<button type="submit" class="srd-rcv-btn" id="srd-rcv-go">Confirm Received by DARRO</button>`
+    card.innerHTML = `<div class="srd-rcv-hdr go">${titleHdr}</div>`
+      + `<dl class="srd-rcv-dl"><dt>Reference</dt><dd>${esc(v.id)}</dd><dt>Details</dt><dd>${esc(v.facts)}</dd></dl>`
+      + upHtml
+      + `<form id="srd-rcv-form"><label class="srd-rcv-lbl">Date Received<input id="srd-rcv-date" type="date" value="${esc(recDateVal)}" required></label>${whoRow}`
+      + `<button type="submit" class="srd-rcv-btn" id="srd-rcv-go"${evidence ? "" : " disabled"}>${btnLbl}</button>`
+      + `${evidence ? "" : '<div class="sub" style="margin-top:6px;text-align:center">Upload the receiving copy first to unlock confirmation.</div>'}`
       + `<div class="srd-rcv-msg ${msgCls || ""}" id="srd-rcv-msg">${esc(msgText || "")}</div></form>${foot}`;
     bindOpen();
-    const sw = card.querySelector("#srd-rcv-swap");
-    if (sw) sw.onclick = () => { askKey = true; drawForm("", ""); };
-    const fm = card.querySelector("#srd-rcv-form");
-    fm.onsubmit = async ev => {
+    const goUpload = () => {
+      const inp = card.querySelector("#srd-rcv-srv");
+      const base = ((inp && inp.value.trim()) || ocrBase).replace(/\/+$/, "");
+      try { localStorage.setItem("srdesk-v1-ocr-url", base); } catch (e) {}
+      const dNow = (card.querySelector("#srd-rcv-date") || {}).value || recDateVal;
+      const lbl = mode === "TR" ? "DARRO" : mode === "NOF" ? "NOF" : lkKindRaw.toUpperCase();
+      location.href = base + "/receipt?" + new URLSearchParams({ type: mode, ref: v.id, label: lbl, date: dNow, back: srdCleanBackUrl() });
+    };
+    const upBtn = card.querySelector("#srd-rcv-upbtn"); if (upBtn) upBtn.onclick = goUpload;
+    const reUp = card.querySelector("#srd-rcv-reup"); if (reUp) reUp.onclick = () => { location.href = srdOcrBase() + "/receipt?" + new URLSearchParams({ type: mode, ref: v.id, label: mode === "TR" ? "DARRO" : mode === "NOF" ? "NOF" : lkKindRaw.toUpperCase(), date: recDateVal, back: srdCleanBackUrl() }); };
+    const sw = card.querySelector("#srd-rcv-swap"); if (sw) sw.onclick = () => { askKey = true; drawForm("", ""); };
+    card.querySelector("#srd-rcv-form").onsubmit = async ev => {
       ev.preventDefault();
+      if (!evidence) { drawForm("Upload the receiving copy first.", "bad"); return; }
       const btn = card.querySelector("#srd-rcv-go"), msg = card.querySelector("#srd-rcv-msg");
       const recDate = card.querySelector("#srd-rcv-date").value || today();
-      const keyEl = card.querySelector("#srd-rcv-key");
-      const remEl = card.querySelector("#srd-rcv-rem");
+      const keyEl = card.querySelector("#srd-rcv-key"), remEl = card.querySelector("#srd-rcv-rem");
       const useKey = (keyEl ? keyEl.value : savedKey).trim().toUpperCase();
       const remember = remEl ? remEl.checked : true;
       if (!useKey) { msg.className = "srd-rcv-msg bad"; msg.textContent = "Enter your key to confirm."; return; }
-      btn.disabled = true; msg.className = "srd-rcv-msg"; msg.textContent = "Updating SRs…";
+      btn.disabled = true; msg.className = "srd-rcv-msg"; msg.textContent = "Saving receipt and updating status…";
       try {
-        const res = await fetch(cfgUrl, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "receiveTransmittal", key: useKey, tr_id: v.id, code, received_date: recDate, device: "QR-RECEIVE" }) });
-        const j = await res.json();
-        if (!j || !j.ok) { msg.className = "srd-rcv-msg bad"; msg.textContent = (j && j.error) || "Refused"; btn.disabled = false; return; }
+        let extraMsg = "";
+        if (mode === "TR") {
+          const res = await fetch(cfgUrl, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "receiveTransmittal", key: useKey, tr_id: v.id, code, received_date: recDate, device: "QR-RECEIVE" }) });
+          const j = await res.json();
+          if (!j || !j.ok) { msg.className = "srd-rcv-msg bad"; msg.textContent = (j && j.error) || "Refused"; btn.disabled = false; return; }
+          if (Array.isArray(j.updated_srs) && j.updated_srs.length) { j.updated_srs.forEach(u => { if (u && u.seq) state.records[u.seq] = u; }); save(); }
+          extraMsg = j.already ? `Transmittal already marked received (${j.received_date || ""}).` : `Marked ${j.updated_count} SR${j.updated_count === 1 ? "" : "s"} as SR RECEIVED BY DARRO.`;
+        }
+        const udTmp = mode === "TR" ? ("srd-tr-" + v.id) : mode === "NOF" ? ("srd-nof-" + v.id) : v.id;
+        const udRef = mode === "LK" ? "" : v.id;
+        const udRes = await udMarkDoneFromReceipt({ tmp: udTmp, ref_no: udRef, key: useKey, recDate, evidence, date: lkDate,
+          subject: mode === "TR" ? `Transmittal ${v.id}` : mode === "NOF" ? `Notice of Findings ${v.id}` : `Lacking Documents Letter (${lkKindRaw.toUpperCase()})` });
         if (remember) {
           try { localStorage.setItem("srd_rcv_key", useKey); } catch (e) {}
-          if (!state.cfg.key || state.cfg.key === useKey || !Object.keys(state.queue || {}).length) {
-            state.cfg.url = cfgUrl; state.cfg.key = useKey; save();
-          }
+          if (cfgUrl && (!state.cfg.key || state.cfg.key === useKey || !Object.keys(state.queue || {}).length)) { state.cfg.url = cfgUrl; state.cfg.key = useKey; save(); }
         }
-        if (Array.isArray(j.updated_srs) && j.updated_srs.length) {
-          j.updated_srs.forEach(u => { if (u && u.seq) state.records[u.seq] = u; }); save();
-        }
-        const summary = j.already
-          ? `Already received on ${j.received_date || ""} by ${j.received_by || ""}.`
-          : `Done! Marked ${j.updated_count} SR${j.updated_count === 1 ? "" : "s"} as SR RECEIVED BY DARRO (${j.received_date}).${j.skipped && j.skipped.length ? " Skipped: " + j.skipped.join(", ") : ""}${j.warnings && j.warnings.length ? " Warnings: " + j.warnings.join("; ") : ""}`;
-        card.innerHTML = `<div class="srd-rcv-hdr ok">${j.already ? "Already Received by DARRO" : "Received by DARRO"}</div>`
-          + `<dl class="srd-rcv-dl"><dt>Transmittal</dt><dd>${esc(v.id)}</dd><dt>Date Received</dt><dd>${esc(j.received_date || recDate)}</dd><dt>Logged by</dt><dd>${esc(j.received_by || whoName || "—")}</dd></dl>`
-          + `<p class="srd-rcv-msg ok">${esc(summary)}</p>${foot}`;
+        const udMsg = udRes.ok ? ` Unit Desk Outgoing ${udRes.id || ""} marked Done.` : (udRes.skipped === "not_signed_in" ? " (Sign in via Workbench to mark Unit Desk Outgoing Done.)" : ` (Unit Desk note: ${udRes.error || "not updated"})`);
+        card.innerHTML = `<div class="srd-rcv-hdr ok">Received &amp; Marked Done</div>`
+          + `<dl class="srd-rcv-dl"><dt>Reference</dt><dd>${esc(v.id)}</dd><dt>Date Received</dt><dd>${esc(recDate)}</dd><dt>Receiving Copy</dt><dd>C:\\Scans\\${esc(evidence)}</dd></dl>`
+          + `<p class="srd-rcv-msg ok">${esc((extraMsg || "Receipt logged.") + udMsg)}</p>${foot}`;
         bindOpen();
       } catch (err) {
         msg.className = "srd-rcv-msg bad"; msg.textContent = String(err && err.message || err); btn.disabled = false;
