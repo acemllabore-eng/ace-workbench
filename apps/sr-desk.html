@@ -990,7 +990,7 @@ details.cf-auto .checks { margin: 0 8px 8px; }
 .vt-stage.vp-stage .vt-spot .vt-lbl { font-size: 10px; padding: 0 5px; }
 .vt-stage.vp-stage .vt-td-gut { flex: 0 0 42px; font-size: 12px; }
 .vt-stage.vp-stage textarea { font-size: 12px; }
-.vp-rail { flex: 0 0 364px; margin-left: 16px; display: flex; flex-direction: column; gap: 4px; padding: 2px 0; box-sizing: border-box; z-index: 26; }
+.vp-rail { position: relative; flex: 0 0 364px; margin-left: 16px; display: flex; flex-direction: column; gap: 4px; padding: 2px 0; box-sizing: border-box; z-index: 26; }
 .vp-call { background: rgba(255, 255, 255, .97); border: 1.5px solid #cbd5e1; border-left: 4px solid #d97706; border-radius: 5px; padding: 4px 7px; display: flex; flex-direction: column; gap: 2px; color: #0f172a; box-shadow: 0 1px 4px rgba(0,0,0,.12); box-sizing: border-box; cursor: pointer; transition: box-shadow .14s, border-color .14s, transform .14s; }
 .vp-call:hover { border-color: #94a3b8; box-shadow: 0 3px 10px rgba(0,0,0,.18); }
 .vp-call.is-active { border-color: #f59e0b !important; box-shadow: 0 0 0 3px rgba(245, 158, 11, .45), 0 4px 14px rgba(0,0,0,.22); transform: translateX(-2px); }
@@ -1118,6 +1118,10 @@ details.cf-auto .checks { margin: 0 8px 8px; }
 .va-tbl input.va-in.num { text-align: right; min-width: 64px; }
 .va-tbl input.va-in:hover:not(:disabled) { border-color: var(--line); background: var(--surface-2); }
 .va-tbl input.va-in:focus { border-color: var(--accent); background: var(--surface); outline: none; }
+.va-card input.va-in { width: 100%; max-width: 196px; box-sizing: border-box; font: 700 12.5px ui-monospace, Consolas, monospace; color: var(--fg); background: transparent; border: 1px solid transparent; border-radius: 5px; padding: 2px 6px; text-align: right; font-variant-numeric: tabular-nums; }
+.va-card input.va-in:hover:not(:disabled) { border-color: var(--line); background: var(--surface-2); }
+.va-card input.va-in:focus { border-color: var(--accent); background: var(--surface); outline: none; }
+.va-card input.va-in::placeholder { color: var(--muted); font-weight: 400; }
 .va-tbl tr.is-bad { background: var(--fail-bg); }
 .va-tbl tr.is-ref { background: rgba(251, 191, 36, .10); }
 .va-tbl tr.is-conf { background: rgba(34, 197, 94, .08); }
@@ -9075,7 +9079,7 @@ function titlePaneHtml(s, canEd) {
   }
 
   const calls = VT_CALLOUTS[page] || [];
-  const callTargets = { titleNo: 258, leadOwner: 546, mun: 582, areaSqm: 649, lotNo: 161, tie: 207, td: 410, annotCheck: 1196, owners: 520 };
+  const callTargets = { titleNo: 258, leadOwner: 547, mun: 581, areaSqm: 649, lotNo: 161, tie: 207, td: 411, annotCheck: 1200, owners: 577 };
   return `<div class="vt-anat">
     <div class="vt-sticky">
       <div class="vt-top">
@@ -9531,8 +9535,8 @@ function vpCrossCheck(f, pVal, tMeta) {
     : { st: "diff", msg: `Differs from Title — Plan: "${pv}" vs Title: "${tv}"` };
 }
 const VP_LRA_CHECKS = [
-  { k: "lraEnc", lbl: "Encumbrances Note", title: "SUBJECT TO WHATEVER SUBSISTING ENCUMBRANCES…", sub: 'Check spelling: "subsisting" (often "subsiting") & "imposed" (often "inposed")', target: 87.2, band: 2.6, ph: 'e.g. Misspelled "subsiting" or "inposed"…' },
-  { k: "lraAddDoc", lbl: "Additional Documents", title: "ADDITIONAL DOCUMENTS: DAR MEMORANDUM", sub: "Must read ADDITIONAL DOCUMENTS (not SUBMITTED DOCUMENT)", target: 88.9, band: 2.2, ph: "Note finding on Additional Documents…" },
+  { k: "lraEnc", lbl: "Encumbrances Note", title: "SUBJECT TO WHATEVER SUBSISTING ENCUMBRANCES…", sub: 'Check spelling: "subsisting" (often "subsiting") & "imposed" (often "inposed")', target: 89.0, band: 1.9, ph: 'e.g. Misspelled "subsiting" or "inposed"…' },
+  { k: "lraAddDoc", lbl: "Additional Documents", title: "ADDITIONAL DOCUMENTS: DAR MEMORANDUM", sub: "Must read ADDITIONAL DOCUMENTS (not SUBMITTED DOCUMENT)", target: 90.3, band: 1.3, ph: "Note finding on Additional Documents…" },
 ];
 const VP_DIAG_CHECKS = [
   { k: "diagAdj", lbl: "Adjoining Lots", sub: "All adjoining lot nos. & cadastre match", ph: "Note missing/wrong adjoining lot…" },
@@ -10379,7 +10383,7 @@ function planPaneHtml(s, canEd) {
 
   const recVal = tm.fpaNo === "Yes" ? "(FREE PATENT) CLOA" : tm.fpaNo === "No" ? "CLOA" : "Set F.P.A. on Title Page A";
   const recSt = tm.fpaNo === "Yes" ? "blue" : tm.fpaNo === "No" ? "ok" : "empty";
-  const recCall = `<div class="vp-call ${recSt === "blue" ? "is-blue" : recSt === "ok" ? "is-ok" : ""}" tabindex="0" data-vp-target="5.6" data-vp-band="2.0" data-vp-col="${recSt}">
+  const recCall = `<div class="vp-call ${recSt === "blue" ? "is-blue" : recSt === "ok" ? "is-ok" : ""}" tabindex="0" data-vp-target="5.9" data-vp-band="2.0" data-vp-col="${recSt}">
     <div class="vc-lbl"><span>REC. No. (From Title F.P.A.)</span><span>${tm.fpaNo ? `F.P.A.: ${tm.fpaNo}` : "Unset"}</span></div>
     <div class="vc-val">${esc(recVal)}</div>
   </div>`;
@@ -10396,7 +10400,7 @@ function planPaneHtml(s, canEd) {
   const geMissList = [gSig && "No Signature", gSeal && "No Seal", gPtr && 'PTR/Date not "EXEMPTED"'].filter(Boolean);
   const geCol = geSt === "pass" ? "ok" : geSt === "lacking" ? "bad" : "empty";
   const geTag = geSt === "pass" ? "✓ Signed & Sealed" : geSt === "lacking" ? (geMissList.length ? `✗ ${geMissList.join(" · ")}` : "✗ Lacking") : "Pending";
-  const geCall = `<div class="vp-call ${geSt === "pass" ? "is-ok" : geSt === "lacking" ? "is-bad" : ""}" tabindex="0" data-vp-target="50.4" data-vp-band="4.0" data-vp-col="${geCol}">
+  const geCall = `<div class="vp-call ${geSt === "pass" ? "is-ok" : geSt === "lacking" ? "is-bad" : ""}" tabindex="0" data-vp-target="50.8" data-vp-band="3.8" data-vp-col="${geCol}">
     <div class="vc-lbl"><span>Geodetic Engineer</span><span>${esc(geTag)}</span></div>
     <div class="vc-sub">GE on Plan: <b>${esc(pm.ge || "—")}</b> (edit directly on Plan line)</div>
     <div class="vp-ge-ptr">Check: PTR No. &amp; Date must be <b>"EXEMPTED"</b></div>
@@ -10415,7 +10419,7 @@ function planPaneHtml(s, canEd) {
   const hr = pm.hasRoad || "";
   const roadCol = hr === "Yes" ? "blue" : hr === "No" ? "ok" : "empty";
   const roadRes = hr === "Yes" ? "COMPLEX plan" : hr === "No" ? "SIMPLE plan" : "Select Yes / No";
-  const roadCall = `<div class="vp-call ${hr === "Yes" ? "is-blue" : hr === "No" ? "is-ok" : ""}" tabindex="0" data-vp-target="61.9" data-vp-band="2.2" data-vp-col="${roadCol}">
+  const roadCall = `<div class="vp-call ${hr === "Yes" ? "is-blue" : hr === "No" ? "is-ok" : ""}" tabindex="0" data-vp-target="62.2" data-vp-band="2.2" data-vp-col="${roadCol}">
     <div class="vc-lbl"><span>Road Inside Subdivision?</span><span>${esc(roadRes)}</span></div>
     <div class="vp-tb-btns" role="group" aria-label="Does subdivision have an internal road">
       <button type="button" data-vp-road="Yes" data-v="pass" aria-pressed="${hr === "Yes"}" ${dis}>Yes → COMPLEX</button>
@@ -10483,15 +10487,15 @@ function planPaneHtml(s, canEd) {
             })()}
           </div>
           <div class="vp-rail" id="vp-rail">
-            <div class="vp-call ${recSt === "blue" ? "is-blue" : recSt === "ok" ? "is-ok" : ""}" tabindex="0" data-vp-target="5.6" data-vp-band="2.0" data-vp-col="${recSt}">
+            <div class="vp-call ${recSt === "blue" ? "is-blue" : recSt === "ok" ? "is-ok" : ""}" tabindex="0" data-vp-target="5.9" data-vp-band="2.0" data-vp-col="${recSt}">
               <div class="vc-lbl"><span>REC. No. (Inside Plan ↑)</span><span>${tm.fpaNo ? `F.P.A.: ${tm.fpaNo}` : "Unset"}</span></div>
               <div class="vc-val">${esc(recVal)}</div>
             </div>
-            <div class="vp-call ${fState("leadOwner").st === "bad" ? "is-bad" : fState("leadOwner").st === "ok" ? "is-ok" : ""}" tabindex="0" data-vp-target="14.2" data-vp-band="6.0" data-vp-col="${fState("leadOwner").st}">
+            <div class="vp-call ${fState("leadOwner").st === "bad" ? "is-bad" : fState("leadOwner").st === "ok" ? "is-ok" : ""}" tabindex="0" data-vp-target="15.4" data-vp-band="9.8" data-vp-col="${fState("leadOwner").st}">
               <div class="vc-lbl"><span>Header &amp; Title Link</span><span>Inside Plan</span></div>
               <div class="vc-sub">Made For, Lot/Survey/Cadastre, Title No. &amp; Issued In Favor Of sit on the Plan lines (edit on Title tab). Note: 4 or more registered owners are tabulated on plan.</div>
             </div>
-            <div class="vp-call ${["urban","brgy","mun","prov","island","areaSqm"].some(k => fState(k).st === "bad") ? "is-bad" : "is-ok"}" tabindex="0" data-vp-target="25.0" data-vp-band="7.6" data-vp-col="${["urban","brgy","mun","prov","island","areaSqm"].some(k => fState(k).st === "bad") ? "bad" : "ok"}">
+            <div class="vp-call ${["urban","brgy","mun","prov","island","areaSqm"].some(k => fState(k).st === "bad") ? "is-bad" : "is-ok"}" tabindex="0" data-vp-target="26.4" data-vp-band="11.5" data-vp-col="${["urban","brgy","mun","prov","island","areaSqm"].some(k => fState(k).st === "bad") ? "bad" : "ok"}">
               <div class="vc-lbl"><span>Situation, Area &amp; Scale</span><span>Inside Plan</span></div>
               <div class="vc-sub">RURBAN (auto), Barangay, Municipality, Province, Island, Area &amp; Scale sit directly inside the Plan Title Block. ${autoScale ? `<b>DENR scale 1:${autoScale.denom.toLocaleString("en-US")}</b> (ΔN ${autoScale.dN.toFixed(1)} m, ΔE ${autoScale.dE.toFixed(1)} m → max ${autoScale.maxDiff.toFixed(1)} m · DMC 2010-13 Annex XXIV${autoScale.beyond ? " / Sec. 180.a.4.b" : ""}).` : "Fill 3+ Title TD courses to auto-compute DENR scale."}</div>
             </div>
@@ -10568,12 +10572,48 @@ function planPaneBind(root, seq) {
     const x1 = rail.offsetLeft, x2 = imgW * 0.896, bandX = imgW * 0.716, bandW = x2 - bandX;
     const cols = { ok: "#16a34a", bad: "#dc2626", blue: "#0284c7", empty: "#d97706" };
     const cards = Array.from(rail.querySelectorAll("[data-vp-target]"));
+    const GAP = 8;
+    const placed = cards.map((c, idx) => {
+      const pct = parseFloat(c.dataset.vpTarget);
+      c.style.position = "absolute";
+      c.style.left = "0";
+      c.style.right = "0";
+      const h = c.offsetHeight || 56;
+      const targetY = isNaN(pct) ? 0 : imgH * (pct / 100);
+      return { c, idx, pct, h, targetY, top: Math.max(0, targetY - h / 2) };
+    }).sort((a, b) => a.targetY - b.targetY);
+    // Forward pass: push overlapping cards down cleanly.
+    for (let i = 1; i < placed.length; i++) {
+      const prev = placed[i - 1], cur = placed[i];
+      if (cur.top < prev.top + prev.h + GAP) cur.top = prev.top + prev.h + GAP;
+    }
+    // Backward pass: keep bottom card flush with Plan bottom when room exists above.
+    if (placed.length) {
+      const last = placed[placed.length - 1];
+      if (last.top + last.h > imgH) {
+        last.top = Math.max(0, imgH - last.h);
+        for (let i = placed.length - 2; i >= 0; i--) {
+          const cur = placed[i], nxt = placed[i + 1];
+          if (cur.top + cur.h + GAP > nxt.top) cur.top = Math.max(0, nxt.top - cur.h - GAP);
+        }
+        // Final forward clamp so zero cards ever overlap if total card height exceeds imgH.
+        for (let i = 1; i < placed.length; i++) {
+          const prev = placed[i - 1], cur = placed[i];
+          if (cur.top < prev.top + prev.h + GAP) cur.top = prev.top + prev.h + GAP;
+        }
+      }
+      const needH = Math.max(imgH, placed[placed.length - 1].top + placed[placed.length - 1].h + 4);
+      rail.style.minHeight = Math.ceil(needH) + "px";
+      placed.forEach(p => { p.c.style.top = Math.round(p.top) + "px"; });
+    }
+    const topByIdx = {}; placed.forEach(p => { topByIdx[p.idx] = p; });
     const bgParts = [], fgParts = [];
     cards.forEach((c, idx) => {
       const pct = parseFloat(c.dataset.vpTarget);
       if (isNaN(pct)) return;
       const isAct = idx === activeCallIdx;
-      const y1 = rail.offsetTop + c.offsetTop + c.offsetHeight / 2;
+      const pl = topByIdx[idx];
+      const y1 = rail.offsetTop + (pl ? pl.top + pl.h / 2 : c.offsetTop + c.offsetHeight / 2);
       const y2 = imgH * (pct / 100);
       const col = isAct ? "#f59e0b" : (cols[c.dataset.vpCol] || "#64748b");
       const op = activeCallIdx >= 0 ? (isAct ? "1" : "0.18") : "0.85";
@@ -10581,7 +10621,7 @@ function planPaneBind(root, seq) {
       const midX = x2 + 22 + ((idx % 5) * 14);
       const tgt = isAct ? fgParts : bgParts;
       if (isAct) {
-        const bh = Math.max(20, imgH * ((parseFloat(c.dataset.vpBand) || 2.4) / 100));
+        const bh = Math.max(12, imgH * ((parseFloat(c.dataset.vpBand) || 2.4) / 100));
         tgt.push(`<rect x="${bandX.toFixed(1)}" y="${(y2 - bh / 2).toFixed(1)}" width="${bandW.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="#f59e0b" fill-opacity="0.22" stroke="#f59e0b" stroke-width="2.2"/>`);
       }
       tgt.push(`<path d="M ${x1} ${y1.toFixed(1)} L ${midX.toFixed(1)} ${y1.toFixed(1)} L ${midX.toFixed(1)} ${y2.toFixed(1)} L ${(x2 + (isAct ? 9 : 6)).toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`);
@@ -11460,8 +11500,11 @@ function analysisPaneHtml(s) {
       <div class="va-card ${tieCardCls}">
         <span class="k">Tie Line &amp; Tie Point</span>
         <span class="big">${A.tieSt === "ok" ? "✓ OK" : A.tieSt === "conformed" ? "✓ Conformed (DENR)" : A.tieSt === "diff" ? "✗ Differs" : A.tieSt === "partial" ? "One side missing" : "—"}</span>
-        <div class="pair"><span>Title Tie:</span><b>${esc(vtTieDisp(A.tm.tie) || "—")}</b></div>
-        <div class="pair"><span>Plan Tie:</span><b>${esc(vtTieDisp(A.pm.tie) || "—")}</b></div>
+        ${(() => {
+          const ed = canEdit(s) ? "" : "disabled";
+          const row = (side, lbl, raw) => `<div class="pair" style="align-items:center;gap:6px"><span style="flex:0 0 auto">${lbl}:</span><input type="text" class="va-in" style="text-align:right;max-width:190px" data-va-tie="${side}" value="${esc(vtTieDisp(raw) || raw || "")}" ${ed} placeholder="e.g. 3 1131 19716" aria-label="${lbl}"></div>`;
+          return row("title", "Title Tie", A.tm.tie) + row("plan", "Plan Tie", A.pm.tie) + row("refldc", "Ref LDC Tie", A.rm.tie);
+        })()}
         ${A.tiePlanEqRef && canEdit(s) ? `<div class="pair"><span>Plan = Ref LDC (DENR):</span>${A.conf.tie ? `<button type="button" class="va-undo-btn" data-va-conf="tie|0">Undo conform</button>` : `<button type="button" class="va-conf-btn" data-va-conf="tie|1">Conform Tie to DENR?</button>`}</div>` : ""}
       </div>
     </div>
@@ -11676,6 +11719,51 @@ function analysisPaneBind(root, seq) {
         if (rp && cur2) { rp.innerHTML = refLdcPaneHtml(cur2, canEdit(cur2)); refLdcPaneBind(root, seq); }
       } else {
         titleFieldSet(seq, "td", newTd);
+        const tp = root.querySelector('.pane[data-pane="title"]'), cur2 = sr(seq);
+        if (tp && cur2) { tp.innerHTML = titlePaneHtml(cur2, canEdit(cur2)); titlePaneBind(root, seq); }
+      }
+      const ap = root.querySelector('.pane[data-pane="analysis"]'), cur3 = sr(seq);
+      if (ap && cur3) { ap.innerHTML = analysisPaneHtml(cur3); analysisPaneBind(root, seq); }
+      refresh(seq);
+    };
+  });
+  root.querySelectorAll("[data-va-tie]").forEach(inp => {
+    const side = inp.dataset.vaTie;
+    inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); inp.blur(); } };
+    inp.onfocus = () => {
+      if (inp.dataset.vaEditing === "1") return;
+      inp.dataset.vaEditing = "1";
+      inp.dataset.vaOrigDisp = inp.value;
+      const cur = sr(seq);
+      const raw = cur ? (side === "plan" ? (planMetaGet(cur).tie || "") : side === "refldc" ? (refLdcMetaGet(cur).tie || "") : (titleMetaGet(cur).tie || "")) : "";
+      const p = fxTieParse(raw);
+      if (p && p.b && !isNaN(p.d) && p.d > 0) inp.value = fxToE2C(p.b, p.d);
+      else if (raw) inp.value = String(raw).trim();
+      inp.dataset.vaOrigEdit = inp.value;
+      inp.select();
+    };
+    inp.onblur = () => {
+      if (inp.dataset.vaEditing !== "1") return;
+      const origEdit = inp.dataset.vaOrigEdit ?? "", origDisp = inp.dataset.vaOrigDisp ?? inp.value;
+      delete inp.dataset.vaEditing; delete inp.dataset.vaOrigEdit; delete inp.dataset.vaOrigDisp;
+      if (inp.value === origEdit) {
+        inp.value = origDisp;
+        return;
+      }
+      const typed = inp.value.trim();
+      const tail = typed.match(/\(from [^)]*\)/i);
+      const p = typed ? fxTieParse(typed) : null;
+      const newVal = !typed ? "" : (p && p.b && !isNaN(p.d) && p.d > 0 ? fxToE2C(p.b, p.d) + (tail ? " " + tail[0] : "") : typed);
+      if (side === "plan") {
+        planFieldSet(seq, "tie", newVal);
+        const pp = root.querySelector('.pane[data-pane="plan"]'), cur2 = sr(seq);
+        if (pp && cur2) { pp.innerHTML = planPaneHtml(cur2, canEdit(cur2)); planPaneBind(root, seq); }
+      } else if (side === "refldc") {
+        refLdcFieldSet(seq, "tie", newVal);
+        const rp = root.querySelector('.pane[data-pane="refldc"]'), cur2 = sr(seq);
+        if (rp && cur2) { rp.innerHTML = refLdcPaneHtml(cur2, canEdit(cur2)); refLdcPaneBind(root, seq); }
+      } else {
+        titleFieldSet(seq, "tie", newVal);
         const tp = root.querySelector('.pane[data-pane="title"]'), cur2 = sr(seq);
         if (tp && cur2) { tp.innerHTML = titlePaneHtml(cur2, canEdit(cur2)); titlePaneBind(root, seq); }
       }
