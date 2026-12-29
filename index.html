@@ -445,6 +445,7 @@ try{ if(localStorage.getItem("aw.look") !== "classic") document.documentElement.
       <button type="button" class="appsbtn" id="appsBtn" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span class="lbl">Apps</span></button>
       <div class="menu" id="appsMenu" role="menu" hidden></div>
     </div>
+    <button type="button" class="ibtn" id="fbBtn" title="Send a suggestion or correction"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v6M9 10h6"/></svg></button>
     <button type="button" class="ibtn" id="reload" title="Reload app" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg></button>
     <a class="ibtn" id="popout" title="Open in its own tab" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
     <button type="button" class="ibtn" id="install" title="Install on this phone or PC" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg></button>
@@ -519,6 +520,7 @@ const ICON = {
   nl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v6"/><path d="M14 20l5.5-5.5 1.5 1.5L15.5 21.5H14z"/></svg>',
   desk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 7l2-3h12l2 3"/><path d="M9 12l3 3 3-3"/><path d="M12 15V9"/></svg>',
   guide:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/></svg>',
+  fb:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v6M9 10h6"/></svg>',
 };
 // Add an app here to put it on the panel (and an icon in ICON under its id). url: where its server serves the page; start: how to run that server.
 // local: true for a page inside this folder (apps/…): it needs no server, so it is never pinged and works offline.
@@ -533,6 +535,9 @@ const ALL_APPS = [
   { id:"guide", group:"unit", local:true, name:"Staff Guide", tab:"Guide", short:"1-page printable SOP & 15 statuses",
     blurb:"One-page printable quick-reference guide: the 15 official SPLIT survey statuses, 14-day DARPO custody rule, multi-lot rules, and scan-station filing habits. Works offline; click Print / Save 1-Page PDF for a clean A4 desk sheet.",
     url:"apps/staff-guide.html" },
+  { id:"fb", group:"unit", local:true, name:"Suggestion Box", tab:"Feedback", short:"Send ideas, corrections & bugs",
+    blurb:"Send suggestions, corrections, bug reports or improvement notes from inside the app. Works offline and sends automatically when back online; the head and admin review and reply inside the same page.",
+    url:"apps/suggestions.html" },
   // apps/scanner.html: phone to PC over the same Wi-Fi through tools/offline/scan-receiver.ps1 (port 8795). No Google service.
   { id:"scan", group:"unit", local:true, name:"Scanner", tab:"Scan", short:"Phone scans to this PC as PDF",
     blurb:"Photograph pages on a phone, crop each to its corners and clean it, and send one PDF to this PC over the office Wi-Fi with a pairing code. Received scans are listed here; copy a scan's link into a Unit Desk entry. Needs Open Scanner Receiver.bat running on the PC.",
@@ -666,9 +671,9 @@ const DG = document.documentElement.classList.contains("dg");   // diagram look:
 // hidden for this person (Claim Monitor) leaves a gap instead of moving the others.
 function renderMap(){
   const el = $("hubmap"); if(!DG || !el) return;
-  const SLOT = { unit:["time","scan","desk","dash","chat","db","claim","cal","log","al","att","guide"], verify:["sr","srdash","rss"], survey:["nl","td"] };
+  const SLOT = { unit:["time","scan","desk","dash","chat","db","claim","cal","log","al","att","guide","fb"], verify:["sr","srdash","rss"], survey:["nl","td"] };
   const BOX = { unit:{ x:16, w:626, cols:4, label:"SURVEY UNIT" }, verify:{ x:682, w:224, cols:1, label:"VERIFICATION" }, survey:{ x:926, w:168, cols:1, label:"SURVEY" } };
-  const NH = 60, H = 312, last = store("aw.last"), pos = {};
+  const NH = 60, H = 390, last = store("aw.last"), pos = {};
   const wrapNode = (name, maxLen) => {
     if(name.length <= maxLen) return [name];
     const words = name.split(/\s+/);
@@ -765,6 +770,7 @@ const WAITS = [
   ["Chat",       () => (JSON.parse(localStorage.getItem("chat.v1") || "{}").outbox || []).length],
   ["Claims",     () => (JSON.parse(localStorage.getItem("claim.v1") || "{}").outbox || []).length],
   ["Award Limit", () => (JSON.parse(localStorage.getItem("al.v1") || "{}").outbox || []).length],
+  ["Suggestion Box", () => (JSON.parse(localStorage.getItem("fb.v1") || "{}").outbox || []).length],
 ];
 function renderWaiting(){
   const el = $("waiting"); if(!el) return;
@@ -967,6 +973,12 @@ function themeIcon(){
   $("themeTop").innerHTML = $("themeBtn").querySelector(".ico").innerHTML;
 }
 $("themeTop").onclick = () => $("themeBtn").click();
+$("fbBtn").onclick = () => {
+  const fromApp = current && current !== "fb" ? (APPS.find(a => a.id === current) || {}).name || "General / Workbench" : "Home";
+  try{ localStorage.setItem("aw.fb.from", fromApp); }catch(e){}
+  if(frames.fb) try{ frames.fb.contentWindow.postMessage({ type:"aw-fb-from", app: fromApp }, location.origin); }catch(e){}
+  if(location.hash.slice(1) === "fb") show("fb"); else location.hash = "fb";
+};
 // One sign-in for every app (localStorage "aw.signin" = {url, key, name, role}); each app reads it when it loads.
 function signin(v){ try{ if(v !== undefined) localStorage.setItem("aw.signin", JSON.stringify(v)); return JSON.parse(localStorage.getItem("aw.signin") || "null"); }catch(e){ return null; } }
 // The key is only ever sent to a Google Apps Script web app (or a test server on this PC).

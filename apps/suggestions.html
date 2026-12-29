@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suggestion Box</title>
+<style>
+/* Suggestion Box: staff send suggestions, corrections, bug reports, or improvement notes from inside the webapp.
+   Talks to backend/suggestions.gs (?app=fb) of the merged Survey Unit web app. Offline-first queue in localStorage ("fb.v1"). */
+:root{
+  --bg:#F6F5F0; --panel:#FFFFFF; --ink:#161B18; --muted:#5A625C; --line:rgba(22,27,24,.12); --line-input:rgba(22,27,24,.28); --hover:#ECEAE2; --field:#FFFFFF;
+  --accent:#184E3B; --accent-ink:#FFFFFF; --accent-soft:#E6F0EC;
+  --ok:#1B6A42; --ok-bg:#E5F3EB; --bad:#B43225; --bad-bg:#FCECE9; --warn:#915B08; --warn-bg:#FBF2DC; --info:#1E5288; --info-bg:#E6EEF7;
+  --shadow:none; --shadow-lg:0 20px 56px rgba(18,24,20,.14);
+  --font:"Geist","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --mono:"Geist Mono","Cascadia Mono",Consolas,monospace;
+  --serif:"Instrument Serif","Iowan Old Style",Georgia,serif; --r:6px; --gap:16px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#121513; --panel:#191D1A; --ink:#EEEDE8; --muted:#98A09A; --line:rgba(238,237,232,.11); --line-input:rgba(238,237,232,.26); --hover:#222724; --field:#151916;
+  --accent:#6DC29C; --accent-ink:#0D1B14; --accent-soft:rgba(109,194,156,.14);
+  --ok:#6DC29C; --ok-bg:rgba(109,194,156,.13); --bad:#F08578; --bad-bg:rgba(240,133,120,.14); --warn:#E2B459; --warn-bg:rgba(226,180,89,.14); --info:#7AB0E8; --info-bg:rgba(122,176,232,.14);
+  --shadow-lg:0 24px 64px rgba(0,0,0,.52); color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --bg:#121513; --panel:#191D1A; --ink:#EEEDE8; --muted:#98A09A; --line:rgba(238,237,232,.11); --line-input:rgba(238,237,232,.26); --hover:#222724; --field:#151916;
+  --accent:#6DC29C; --accent-ink:#0D1B14; --accent-soft:rgba(109,194,156,.14);
+  --ok:#6DC29C; --ok-bg:rgba(109,194,156,.13); --bad:#F08578; --bad-bg:rgba(240,133,120,.14); --warn:#E2B459; --warn-bg:rgba(226,180,89,.14); --info:#7AB0E8; --info-bg:rgba(122,176,232,.14);
+  --shadow-lg:0 24px 64px rgba(0,0,0,.52); color-scheme:dark; }
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--font);min-height:100vh}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none !important}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.hrow{display:flex;align-items:center;gap:12px;padding:12px 20px;flex-wrap:wrap;max-width:980px;margin:0 auto}
+.hrow h1{font-size:18px;margin:0;letter-spacing:-.01em}
+.hrow .sub{font-size:12.5px;color:var(--muted)}
+.sync{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin-left:auto;flex-wrap:wrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--line);flex:none}
+.dot.on{background:var(--ok)} .dot.off{background:var(--warn)} .dot.err{background:var(--bad)} .dot.busy{background:var(--accent);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.dot.busy{animation:none}}
+
+main{padding:20px;max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:var(--r);border:1px solid var(--line-input);background:var(--panel);cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover:not(:disabled){background:var(--hover)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover:not(:disabled){opacity:.92}
+.btn.sm{height:30px;padding:0 10px;font-size:12.5px}
+.btn:disabled{opacity:.5;cursor:default}
+
+.banner{padding:12px 14px;border-radius:var(--r);border:1px solid var(--bad);background:var(--bad-bg);display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.banner.warn{border-color:var(--warn);background:var(--warn-bg)}
+.banner.info{border-color:var(--info);background:var(--info-bg)}
+.banner.ok{border-color:var(--ok);background:var(--ok-bg)}
+.banner b{display:block;color:var(--ink);margin-bottom:2px}
+.banner .btxt{flex:1;min-width:0;max-width:65ch;font-size:13px}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.card h2{margin:0 0 4px;font-size:16px;letter-spacing:-.01em}
+.card .lead{margin:0 0 16px;color:var(--muted);font-size:13px;max-width:62ch}
+
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field label,.flabel{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-family:var(--mono)}
+.field select,.field textarea,.field input{width:100%;border:1px solid var(--line-input);border-radius:var(--r);background:var(--field);padding:9px 11px;font-size:14px}
+.field textarea{min-height:110px;resize:vertical;line-height:1.5}
+.field [aria-invalid="true"]{border-color:var(--bad);background:var(--bad-bg)}
+.errtxt{color:var(--bad);font-size:12.5px;font-weight:500}
+
+.kinds{display:flex;flex-wrap:wrap;gap:8px}
+.kbtn{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line-input);background:var(--field);cursor:pointer;font-size:13px;font-weight:500}
+.kbtn:hover{background:var(--hover)}
+.kbtn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:4px}
+.form-foot .note{font-size:12.5px;color:var(--muted);flex:1;min-width:180px}
+.charcount{font-size:12px;color:var(--muted);text-align:right;font-family:var(--mono)}
+
+.sect-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.sect-head h2{margin:0;font-size:15px}
+.sect-head .muted{font-size:12.5px}
+
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.stat{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;background:var(--panel)}
+.stat .k{font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.stat .v{font:400 26px/1.15 var(--serif);margin-top:4px;font-variant-numeric:tabular-nums}
+
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.filters input[type=search],.filters select{height:34px;border:1px solid var(--line-input);border-radius:var(--r);background:var(--field);padding:0 10px;min-width:0}
+.filters input[type=search]{flex:1;min-width:180px}
+
+.list{display:flex;flex-direction:column;gap:10px}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.item.queued{border-style:dashed;border-color:var(--warn)}
+.ihead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;font-size:12.5px}
+.ihead .id{font-family:var(--mono);font-weight:600;color:var(--muted)}
+.ihead .app{font-weight:600}
+.ihead .meta{color:var(--muted);margin-left:auto}
+.imsg{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:72ch}
+
+.pill{display:inline-flex;align-items:center;gap:5px;font:500 11px var(--mono);letter-spacing:.03em;padding:2px 8px;border-radius:4px;background:var(--hover);color:var(--muted);white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.pill.st-new{background:var(--info-bg);color:var(--info)}
+.pill.st-reviewing{background:var(--warn-bg);color:var(--warn)}
+.pill.st-planned{background:var(--accent-soft);color:var(--accent)}
+.pill.st-done{background:var(--ok-bg);color:var(--ok)}
+.pill.st-not-planned{background:var(--hover);color:var(--muted)}
+.pill.st-queued{background:var(--warn-bg);color:var(--warn)}
+.tag{display:inline-block;font:500 11px var(--mono);padding:2px 7px;border-radius:4px;border:1px solid var(--line);color:var(--ink);white-space:nowrap}
+
+.reply{margin-top:8px;padding:10px 12px;border-radius:var(--r);background:var(--accent-soft);border-left:3px solid var(--accent);font-size:13px}
+.reply b{display:block;font-size:11.5px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin-bottom:2px}
+.reply p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+
+.triage{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);display:grid;grid-template-columns:160px 1fr auto;gap:8px;align-items:start}
+.triage select,.triage textarea{border:1px solid var(--line-input);border-radius:var(--r);background:var(--field);padding:7px 9px;font-size:13px}
+.triage textarea{min-height:38px;height:38px;resize:vertical}
+.triage .savewrap{display:flex;align-items:center;gap:6px}
+
+.empty{border:1px dashed var(--line);border-radius:var(--r);padding:32px 20px;text-align:center;color:var(--muted);background:var(--panel)}
+.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+
+.setup{max-width:560px;margin:16px auto}
+.setup .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:12px}
+.setup label{flex:1;min-width:200px;display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:500}
+.setup input{border:1px solid var(--line-input);border-radius:var(--r);background:var(--field);padding:8px 10px}
+
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:var(--r);z-index:40;font-weight:500;font-size:13px;box-shadow:var(--shadow-lg);max-width:calc(100% - 32px)}
+
+@media (max-width:680px){
+  .hrow,main{padding-left:12px;padding-right:12px}
+  .sync{margin-left:0;width:100%}
+  .form-grid{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .triage{grid-template-columns:1fr}
+  .ihead .meta{margin-left:0;width:100%}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="hrow">
+    <div>
+      <h1>Suggestion Box</h1>
+      <div class="sub">Help improve Survey Unit – Masbate with ideas, corrections, or bug reports</div>
+    </div>
+    <div class="sync">
+      <span class="dot" id="dot"></span>
+      <span id="syncText">Not signed in</span>
+      <button type="button" class="btn sm" id="btnRefresh">Refresh</button>
+      <button type="button" class="btn sm" id="btnCsv" hidden title="Download visible suggestions as a CSV file">Export CSV</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="card setup" id="setup" hidden>
+    <h2>Sign in to send feedback</h2>
+    <p class="lead">Sign in once using the top bar in the Survey Unit app. If you opened this page on its own, enter the web app address and your key below.</p>
+    <div class="row">
+      <label>Web app address<input id="cUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+      <label>Your key<input id="cKey" type="password" autocomplete="off"></label>
+      <button type="button" class="btn primary" id="cGo">Sign in</button>
+    </div>
+  </section>
+
+  <div id="banners"></div>
+
+  <div id="appBody" hidden>
+    <section class="card" aria-labelledby="fbFormTitle">
+      <h2 id="fbFormTitle">Send a suggestion or correction</h2>
+      <p class="lead">Spotted a wrong label, a bug, a missing step, or an idea to make work faster? Send it here. Even offline, it saves on this device and sends when you are back online.</p>
+
+      <div class="field">
+        <span class="flabel" id="kindLbl">What is this about?</span>
+        <div class="kinds" role="group" aria-labelledby="kindLbl" id="kindGroup"></div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="fArea">Which app or page?</label>
+          <select id="fArea"></select>
+        </div>
+        <div class="field" style="justify-content:flex-end">
+          <div class="muted" style="font-size:12.5px;padding-bottom:8px" id="fromHint" hidden></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="fMsg">Describe it</label>
+        <textarea id="fMsg" maxlength="3000" placeholder="What happened, what needs correction, or what would make this app easier to use?" aria-describedby="msgErr msgCount"></textarea>
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:center">
+          <span class="errtxt" id="msgErr" role="alert" hidden></span>
+          <span class="charcount" id="msgCount" style="margin-left:auto">0 / 3000</span>
+        </div>
+      </div>
+
+      <div class="form-foot">
+        <span class="note" id="whoNote">Your name is attached so we can follow up and update you when it is fixed.</span>
+        <button type="button" class="btn primary" id="btnSend">Send feedback</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="listTitle" style="margin-top:20px">
+      <div class="sect-head">
+        <h2 id="listTitle">Your submitted feedback</h2>
+        <span class="muted" id="listCount"></span>
+      </div>
+
+      <div class="stats" id="stats" hidden></div>
+
+      <div class="filters" id="filters" hidden>
+        <input type="search" id="fSearch" placeholder="Search feedback, app, or staff name…" aria-label="Search feedback">
+        <select id="fStatus" aria-label="Filter by status"></select>
+        <select id="fType" aria-label="Filter by type"></select>
+        <select id="fFilterArea" aria-label="Filter by app"></select>
+        <button type="button" class="btn sm" id="fClear" hidden>Clear</button>
+      </div>
+
+      <div id="list" class="list"></div>
+    </section>
+  </div>
+</main>
+
+<div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const APP = "fb", LS = "fb.v1";
+const TYPES0 = ["Suggestion", "Correction", "Bug / Error", "Question / Other"];
+const STATUSES0 = ["New", "Reviewing", "Planned", "Done", "Not planned"];
+const AREAS0 = [
+  "General / Workbench", "Home", "Dashboard", "Unit Desk", "Staff Guide", "Scanner",
+  "Time Log", "Survey Calendar", "Chatroom", "Databases", "Award Limit",
+  "Submitted Attachments", "Claim Monitor", "Change Log", "SR Verification Desk",
+  "SR Flow Dashboard", "RSS Verification Desk", "New Lands Desk", "Title to Shapefile", "Other"
+];
+const PLACEHOLDERS = {
+  "Suggestion": "What idea or improvement would help your daily work?",
+  "Correction": "Which label, number, wording, or step is wrong, and what should it be?",
+  "Bug / Error": "What were you trying to do, and what went wrong or froze?",
+  "Question / Other": "Share your question, comment, or anything else we should know."
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const stamp = iso => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return isNaN(d) ? String(iso) : d.toLocaleString("en-PH", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+};
+const okAddr = u => /^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/(exec|dev)$/.test(String(u || "")) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(String(u || ""));
+const stClass = st => "st-" + String(st || "new").toLowerCase().replace(/[^a-z]+/g, "-");
+const newRef = () => "fb-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+const deviceName = () => {
+  try {
+    const k = "fb.device";
+    let d = localStorage.getItem(k);
+    if (!d) { d = "WEB-" + Math.random().toString(36).slice(2, 8).toUpperCase(); localStorage.setItem(k, d); }
+    return d;
+  } catch (e) { return "WEB"; }
+};
+
+function awSignin(url, key, name, role) {
+  try {
+    if (url !== undefined) localStorage.setItem("aw.signin", JSON.stringify({ url, key, name: name || "", role: role || "" }));
+    return JSON.parse(localStorage.getItem("aw.signin") || "null");
+  } catch (e) { return null; }
+}
+function loadState() {
+  let s = null; try { s = JSON.parse(localStorage.getItem(LS) || "null"); } catch (e) {}
+  s = Object.assign({
+    cfg: { url: "", key: "" },
+    me: null,
+    canReview: false,
+    items: [],
+    outbox: [],
+    problems: [],
+    lists: { types: TYPES0, statuses: STATUSES0, areas: AREAS0 },
+    lastSync: ""
+  }, s || {});
+  const si = awSignin();
+  if (si) {
+    if (si.url) s.cfg.url = si.url;
+    s.cfg.key = si.key || "";
+    if (si.name && !s.me) s.me = { name: si.name, role: si.role || "member" };
+  }
+  return s;
+}
+let state = loadState();
+let selectedKind = "Suggestion";
+let busy = false, sending = false, online = navigator.onLine, readErr = "", successNote = "";
+let filters = { q: "", status: "", type: "", area: "" };
+let drafts = {}; // { [id]: { status, admin_note } } so typing a reply survives re-renders
+let savingId = "";
+
+function saveState() {
+  try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {}
+}
+
+function addProblem(msg, kind) {
+  const text = String(msg || "").trim();
+  if (!text) return;
+  if (!state.problems.some(p => p.text === text)) {
+    state.problems.unshift({ id: newRef(), text, kind: kind || "error", at: new Date().toISOString() });
+    state.problems = state.problems.slice(0, 20);
+    saveState();
+  }
+}
+function clearTransientProblems() {
+  state.problems = state.problems.filter(p => p.kind === "sheet" || p.kind === "rejected");
+  saveState();
+}
+
+let toastT = 0;
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 4200);
+}
+
+/* ---------- Network (Firefox-safe Apps Script fetch: no cache: 'no-store') ---------- */
+async function apiPull() {
+  const url = state.cfg.url, key = state.cfg.key;
+  let j = null;
+  try {
+    j = await fetch(url, {
+      method: "POST", redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ method: "get", app: APP, action: "pull", key })
+    }).then(r => r.json());
+    if (j && j.ok && !Array.isArray(j.items)) j = null; // older backend safety
+  } catch (e) { j = null; }
+  if (!j) {
+    const qs = new URLSearchParams({ app: APP, action: "pull", key });
+    j = await fetch(url + (url.includes("?") ? "&" : "?") + qs, { redirect: "follow" }).then(r => r.json());
+  }
+  return j;
+}
+
+async function apiPost(changes) {
+  const r = await fetch(state.cfg.url, {
+    method: "POST", redirect: "follow",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ app: APP, key: state.cfg.key, device: deviceName(), changes })
+  });
+  return r.json();
+}
+
+async function flushOutbox() {
+  if (!state.cfg.url || !state.cfg.key || !state.outbox.length) return { flushed: 0, queued: state.outbox.length };
+  const batch = state.outbox.slice();
+  const res = await apiPost(batch);
+  if (!res.ok) throw new Error(res.error || "Sync refused");
+  if (res.me) state.me = res.me;
+  if (res.can_review !== undefined) state.canReview = !!res.can_review;
+  const doneRefs = new Set();
+  let flushed = 0, hadCheckErr = false;
+  (res.results || []).forEach(x => {
+    const ref = x.client_ref || x.tmp || "";
+    if (x.result === "saved") {
+      if (ref) doneRefs.add(ref);
+      flushed++;
+      if (x.record) upsertItem(x.record);
+      if (x.check_error) { hadCheckErr = true; addProblem(x.check_error, "sheet"); }
+    } else if (x.result === "rejected") {
+      if (ref) doneRefs.add(ref);
+      addProblem("A queued suggestion was rejected: " + (x.error || "Invalid entry"), "rejected");
+    }
+  });
+  state.outbox = state.outbox.filter(c => !doneRefs.has(c.client_ref));
+  saveState();
+  return { flushed, queued: state.outbox.length, hadCheckErr };
+}
+
+function upsertItem(rec) {
+  const i = state.items.findIndex(x => x.id === rec.id);
+  if (i >= 0) state.items[i] = rec;
+  else state.items.unshift(rec);
+  state.items.sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : a.id < b.id ? 1 : -1));
+}
+
+async function syncAll(quiet) {
+  if (!state.cfg.url || !state.cfg.key) { render(); return; }
+  busy = true; renderSync();
+  try {
+    if (state.outbox.length) {
+      await flushOutbox();
+    }
+    const j = await apiPull();
+    if (!j.ok) {
+      readErr = j.error || "Could not read suggestions";
+      addProblem("Read failed: " + readErr, "read");
+    } else {
+      readErr = "";
+      online = true;
+      state.me = j.me || state.me;
+      state.canReview = !!j.can_review;
+      state.items = Array.isArray(j.items) ? j.items : [];
+      if (j.lists) state.lists = j.lists;
+      state.lastSync = j.server_time || new Date().toISOString();
+      clearTransientProblems();
+      saveState();
+      if (!quiet) render();
+    }
+  } catch (e) {
+    online = false;
+    readErr = "";
+  } finally {
+    busy = false;
+    render();
+  }
+}
+
+/* ---------- Pre-select app from Workbench quick button ---------- */
+function applyFromArea(name) {
+  if (!name) return;
+  const areas = (state.lists && state.lists.areas) || AREAS0;
+  const hit = areas.find(a => a.toLowerCase() === String(name).toLowerCase());
+  const sel = $("fArea");
+  if (hit && sel) {
+    sel.value = hit;
+    const h = $("fromHint");
+    h.textContent = "Pre-selected from where you clicked: " + hit;
+    h.hidden = false;
+  }
+}
+function checkPendingFrom() {
+  try {
+    const raw = localStorage.getItem("aw.fb.from");
+    if (raw) {
+      localStorage.removeItem("aw.fb.from");
+      applyFromArea(raw);
+    }
+  } catch (e) {}
+  const m = /[#&?]from=([^&]+)/.exec(location.hash + "&" + location.search);
+  if (m) applyFromArea(decodeURIComponent(m[1]));
+}
+
+/* ---------- Submit ---------- */
+async function sendFeedback() {
+  if (sending) return;
+  const msgEl = $("fMsg"), errEl = $("msgErr");
+  const msg = msgEl.value.trim();
+  if (msg.length < 3) {
+    msgEl.setAttribute("aria-invalid", "true");
+    errEl.textContent = msg ? "Please write a little more detail (at least 3 characters)." : "Please describe your suggestion, correction, or bug first.";
+    errEl.hidden = false;
+    msgEl.focus();
+    return;
+  }
+  msgEl.removeAttribute("aria-invalid");
+  errEl.hidden = true;
+
+  const ref = newRef();
+  const payload = {
+    type: "submit",
+    client_ref: ref,
+    data: { kind: selectedKind, app_name: $("fArea").value || "General / Workbench", message: msg }
+  };
+
+  sending = true;
+  $("btnSend").disabled = true;
+  $("btnSend").textContent = "Sending…";
+  successNote = "";
+
+  // Save locally first so work is never lost if connection drops
+  state.outbox.push(payload);
+  saveState();
+
+  try {
+    const res = await flushOutbox();
+    msgEl.value = "";
+    updateCharCount();
+    if (res.hadCheckErr) {
+      toast("Sent, but the Google Sheet check flagged a problem. See banner above.");
+    } else if (res.queued > 0) {
+      successNote = "Saved on this device. It will send automatically once the connection returns.";
+      toast("Saved offline — queued to send");
+    } else {
+      successNote = "Thank you! Your feedback has been saved to the Google Sheet.";
+      toast("Feedback sent. Thank you!");
+      online = true;
+    }
+  } catch (e) {
+    // Keep in outbox for auto-retry when online
+    online = false;
+    msgEl.value = "";
+    updateCharCount();
+    successNote = "Saved on this device. It will send automatically once you are back online.";
+    toast("Offline — saved to send later");
+  } finally {
+    sending = false;
+    $("btnSend").disabled = false;
+    $("btnSend").textContent = "Send feedback";
+    render();
+  }
+}
+
+/* ---------- Head / Admin review ---------- */
+async function saveReview(id) {
+  const item = state.items.find(x => x.id === id);
+  if (!item || savingId) return;
+  const d = drafts[id] || { status: item.status, admin_note: item.admin_note };
+  savingId = id;
+  renderList();
+  try {
+    const res = await apiPost([{
+      type: "review",
+      id: item.id,
+      baseVersion: item.version,
+      data: { status: d.status, admin_note: d.admin_note }
+    }]);
+    if (!res.ok) throw new Error(res.error || "Could not save update");
+    const x = (res.results || [])[0] || {};
+    if (x.result === "saved") {
+      upsertItem(x.record);
+      delete drafts[id];
+      saveState();
+      if (x.check_error) { addProblem(x.check_error, "sheet"); toast("Update flagged by Sheet check — see banner."); }
+      else toast("Updated " + id);
+    } else if (x.result === "same") {
+      delete drafts[id];
+      toast("No changes to save");
+    } else if (x.result === "conflict") {
+      if (x.server) upsertItem(x.server);
+      delete drafts[id];
+      saveState();
+      addProblem(id + " was updated by someone else first. The latest version is now shown — review it before saving again.", "rejected");
+      toast("Conflict: refreshed latest copy");
+    } else if (x.result === "rejected") {
+      addProblem("Update refused for " + id + ": " + (x.error || "Rejected"), "rejected");
+      toast("Update refused");
+    }
+  } catch (e) {
+    online = false;
+    toast("Offline — connect to update status or reply");
+  } finally {
+    savingId = "";
+    render();
+  }
+}
+
+/* ---------- Export CSV (head/admin) ---------- */
+function exportCsv() {
+  const rows = filteredItems();
+  if (!rows.length) { toast("Nothing to export"); return; }
+  const q = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+  const head = ["ID", "Date", "Type", "App", "From", "Message", "Status", "Reply / Note", "Updated By", "Updated At"];
+  const lines = [head.map(q).join(",")].concat(rows.map(x => [
+    x.id, stamp(x.created_at), x.type, x.app_name, x.by, x.message, x.status, x.admin_note, x.updated_by, stamp(x.updated_at)
+  ].map(q).join(",")));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv" }));
+  a.download = "suggestions-" + new Date().toISOString().slice(0, 10) + ".csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ---------- Rendering ---------- */
+function updateCharCount() {
+  const n = $("fMsg").value.length;
+  $("msgCount").textContent = n + " / 3000";
+}
+
+function renderKinds() {
+  const types = (state.lists && state.lists.types) || TYPES0;
+  $("kindGroup").innerHTML = types.map(t =>
+    `<button type="button" class="kbtn" data-kind="${esc(t)}" aria-pressed="${t === selectedKind}">${esc(t)}</button>`
+  ).join("");
+  $("fMsg").placeholder = PLACEHOLDERS[selectedKind] || PLACEHOLDERS["Suggestion"];
+}
+
+function renderAreas() {
+  const areas = (state.lists && state.lists.areas) || AREAS0;
+  const cur = $("fArea").value;
+  $("fArea").innerHTML = areas.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join("");
+  if (cur && areas.includes(cur)) $("fArea").value = cur;
+}
+
+function renderFilters() {
+  const show = !!state.canReview;
+  $("filters").hidden = !show;
+  $("stats").hidden = !show;
+  $("btnCsv").hidden = !show;
+  if (!show) return;
+
+  const statuses = (state.lists && state.lists.statuses) || STATUSES0;
+  const types = (state.lists && state.lists.types) || TYPES0;
+  const areas = (state.lists && state.lists.areas) || AREAS0;
+
+  const curS = filters.status, curT = filters.type, curA = filters.area;
+  $("fStatus").innerHTML = `<option value="">All statuses</option>` + statuses.map(s => `<option value="${esc(s)}"${s === curS ? " selected" : ""}>${esc(s)}</option>`).join("");
+  $("fType").innerHTML = `<option value="">All types</option>` + types.map(t => `<option value="${esc(t)}"${t === curT ? " selected" : ""}>${esc(t)}</option>`).join("");
+  $("fFilterArea").innerHTML = `<option value="">All apps</option>` + areas.map(a => `<option value="${esc(a)}"${a === curA ? " selected" : ""}>${esc(a)}</option>`).join("");
+  if (document.activeElement !== $("fSearch")) $("fSearch").value = filters.q;
+  $("fClear").hidden = !(filters.q || filters.status || filters.type || filters.area);
+
+  const all = state.items;
+  const cNew = all.filter(x => x.status === "New").length;
+  const cAct = all.filter(x => x.status === "Reviewing" || x.status === "Planned").length;
+  const cDone = all.filter(x => x.status === "Done").length;
+  $("stats").innerHTML = `
+    <div class="stat"><div class="k">Total</div><div class="v">${all.length}</div></div>
+    <div class="stat"><div class="k">New</div><div class="v">${cNew}</div></div>
+    <div class="stat"><div class="k">Reviewing / Planned</div><div class="v">${cAct}</div></div>
+    <div class="stat"><div class="k">Done</div><div class="v">${cDone}</div></div>`;
+}
+
+function filteredItems() {
+  const q = filters.q.trim().toLowerCase();
+  return state.items.filter(x => {
+    if (filters.status && x.status !== filters.status) return false;
+    if (filters.type && x.type !== filters.type) return false;
+    if (filters.area && x.app_name !== filters.area) return false;
+    if (q && ![x.id, x.type, x.app_name, x.message, x.by, x.admin_note].join(" ").toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function renderList() {
+  $("listTitle").textContent = state.canReview ? "All staff feedback" : "Your submitted feedback";
+  const rows = filteredItems();
+  const queued = state.outbox.slice().reverse();
+  const totalShown = rows.length + queued.length;
+  $("listCount").textContent = totalShown
+    ? (queued.length ? queued.length + " waiting to send · " : "") + rows.length + " saved"
+    : "";
+
+  const html = [];
+  queued.forEach(q => {
+    const d = q.data || {};
+    html.push(`<article class="item queued">
+      <div class="ihead">
+        <span class="pill st-queued">Waiting to send</span>
+        <span class="tag">${esc(d.kind || "Suggestion")}</span>
+        <span class="app">${esc(d.app_name || "General / Workbench")}</span>
+        <span class="meta">Saved on this device</span>
+      </div>
+      <p class="imsg">${esc(d.message || "")}</p>
+    </article>`);
+  });
+
+  const statuses = (state.lists && state.lists.statuses) || STATUSES0;
+  rows.forEach(x => {
+    const draft = drafts[x.id] || { status: x.status, admin_note: x.admin_note || "" };
+    const isSaving = savingId === x.id;
+    const replyBlock = (!state.canReview && x.admin_note)
+      ? `<div class="reply"><b>Response${x.updated_by ? " · " + esc(x.updated_by) : ""}</b><p>${esc(x.admin_note)}</p></div>`
+      : "";
+    const triageBlock = state.canReview
+      ? `<div class="triage">
+          <select data-act="status" data-id="${esc(x.id)}" aria-label="Status for ${esc(x.id)}">
+            ${statuses.map(s => `<option value="${esc(s)}"${s === draft.status ? " selected" : ""}>${esc(s)}</option>`).join("")}
+          </select>
+          <textarea data-act="note" data-id="${esc(x.id)}" maxlength="2000" placeholder="Optional reply or note visible to the sender…" aria-label="Reply for ${esc(x.id)}">${esc(draft.admin_note)}</textarea>
+          <div class="savewrap">
+            <button type="button" class="btn sm primary" data-act="save" data-id="${esc(x.id)}"${isSaving ? " disabled" : ""}>${isSaving ? "Saving…" : "Save"}</button>
+          </div>
+        </div>`
+      : "";
+
+    html.push(`<article class="item">
+      <div class="ihead">
+        <span class="id">${esc(x.id)}</span>
+        <span class="pill ${esc(stClass(x.status))}">${esc(x.status)}</span>
+        <span class="tag">${esc(x.type)}</span>
+        <span class="app">${esc(x.app_name)}</span>
+        <span class="meta">${state.canReview ? esc(x.by) + " · " : ""}${esc(stamp(x.created_at))}</span>
+      </div>
+      <p class="imsg">${esc(x.message)}</p>
+      ${replyBlock}
+      ${triageBlock}
+    </article>`);
+  });
+
+  if (!html.length) {
+    const msg = (filters.q || filters.status || filters.type || filters.area)
+      ? `<b>No matching feedback</b>Try clearing your search or filters.`
+      : `<b>Nothing submitted yet</b>Use the form above whenever you notice something to improve, fix, or add.`;
+    $("list").innerHTML = `<div class="empty">${msg}</div>`;
+  } else {
+    $("list").innerHTML = html.join("");
+  }
+}
+
+function renderSync() {
+  const d = $("dot"), t = $("syncText");
+  const signed = !!(state.cfg.url && state.cfg.key);
+  d.className = "dot " + (busy ? "busy" : readErr ? "err" : !online ? "off" : signed && state.lastSync ? "on" : "");
+  t.textContent = !signed ? "Not signed in"
+    : busy ? "Syncing…"
+    : state.outbox.length ? state.outbox.length + " waiting to send"
+    : readErr ? "Read problem"
+    : !online ? "Offline"
+    : state.lastSync ? "Synced " + new Date(state.lastSync).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" })
+    : "Ready";
+}
+
+function renderBanners() {
+  const b = [];
+  if (successNote) {
+    b.push(`<div class="banner ok" role="status"><div class="btxt"><b>Feedback recorded</b>${esc(successNote)}</div>
+      <button type="button" class="btn sm" data-dismiss-ok="1">Dismiss</button></div>`);
+  }
+  state.problems.forEach(p => {
+    const title = p.kind === "sheet" ? "Google Sheet check failed" : p.kind === "rejected" ? "Needs attention" : "Sync problem";
+    b.push(`<div class="banner" role="alert"><div class="btxt"><b>${esc(title)}</b>${esc(p.text)}</div>
+      <button type="button" class="btn sm" data-dismiss="${esc(p.id)}">Dismiss</button></div>`);
+  });
+  if (!online && state.cfg.key) {
+    b.push(`<div class="banner warn"><div class="btxt"><b>No internet connection</b>You can still submit suggestions now. They stay on this device and send automatically when you are back online.</div></div>`);
+  }
+  $("banners").innerHTML = b.join("");
+}
+
+function render() {
+  const signed = !!(state.cfg.url && state.cfg.key);
+  $("setup").hidden = signed;
+  $("appBody").hidden = !signed;
+  if (!signed) $("cUrl").value = state.cfg.url || "";
+  if (state.me && state.me.name) {
+    $("whoNote").textContent = "Sending as " + state.me.name + " so we can follow up when it is fixed.";
+  }
+  renderSync();
+  renderBanners();
+  if (!signed) return;
+  renderFilters();
+  renderList();
+}
+
+/* ---------- Events ---------- */
+$("kindGroup").addEventListener("click", e => {
+  const btn = e.target.closest(".kbtn");
+  if (!btn) return;
+  selectedKind = btn.dataset.kind;
+  renderKinds();
+});
+$("fArea").addEventListener("change", () => { $("fromHint").hidden = true; });
+$("fMsg").addEventListener("input", () => {
+  updateCharCount();
+  if ($("fMsg").value.trim().length >= 3) {
+    $("fMsg").removeAttribute("aria-invalid");
+    $("msgErr").hidden = true;
+  }
+});
+$("btnSend").addEventListener("click", sendFeedback);
+$("btnRefresh").addEventListener("click", () => syncAll(false));
+$("btnCsv").addEventListener("click", exportCsv);
+
+$("banners").addEventListener("click", e => {
+  const ok = e.target.closest("[data-dismiss-ok]");
+  if (ok) { successNote = ""; renderBanners(); return; }
+  const dm = e.target.closest("[data-dismiss]");
+  if (dm) {
+    const id = dm.dataset.dismiss;
+    state.problems = state.problems.filter(p => p.id !== id);
+    saveState();
+    renderBanners();
+  }
+});
+
+$("fSearch").addEventListener("input", e => { filters.q = e.target.value; $("fClear").hidden = !(filters.q || filters.status || filters.type || filters.area); renderList(); });
+$("fStatus").addEventListener("change", e => { filters.status = e.target.value; $("fClear").hidden = !(filters.q || filters.status || filters.type || filters.area); renderList(); });
+$("fType").addEventListener("change", e => { filters.type = e.target.value; $("fClear").hidden = !(filters.q || filters.status || filters.type || filters.area); renderList(); });
+$("fFilterArea").addEventListener("change", e => { filters.area = e.target.value; $("fClear").hidden = !(filters.q || filters.status || filters.type || filters.area); renderList(); });
+$("fClear").addEventListener("click", () => { filters = { q: "", status: "", type: "", area: "" }; renderFilters(); renderList(); });
+
+$("list").addEventListener("input", e => {
+  const el = e.target.closest("[data-act='note']");
+  if (!el) return;
+  const id = el.dataset.id, item = state.items.find(x => x.id === id);
+  if (!item) return;
+  drafts[id] = Object.assign({ status: item.status, admin_note: item.admin_note || "" }, drafts[id], { admin_note: el.value });
+});
+$("list").addEventListener("change", e => {
+  const el = e.target.closest("[data-act='status']");
+  if (!el) return;
+  const id = el.dataset.id, item = state.items.find(x => x.id === id);
+  if (!item) return;
+  drafts[id] = Object.assign({ status: item.status, admin_note: item.admin_note || "" }, drafts[id], { status: el.value });
+});
+$("list").addEventListener("click", e => {
+  const btn = e.target.closest("[data-act='save']");
+  if (btn) saveReview(btn.dataset.id);
+});
+
+$("cGo").addEventListener("click", () => {
+  const url = $("cUrl").value.trim(), key = $("cKey").value.trim().toUpperCase();
+  if (!okAddr(url)) { toast("Enter a valid Google Apps Script web app address."); return; }
+  if (!key) { toast("Enter your key."); return; }
+  state.cfg = { url, key };
+  awSignin(url, key, "", "");
+  saveState();
+  syncAll(false);
+});
+
+window.addEventListener("online", () => { online = true; syncAll(false); });
+window.addEventListener("offline", () => { online = false; render(); });
+window.addEventListener("message", e => {
+  if (!e.data) return;
+  if (e.data.type === "aw-theme") {
+    if (e.data.theme) document.documentElement.dataset.theme = e.data.theme;
+    else delete document.documentElement.dataset.theme;
+  } else if (e.data.type === "aw-fb-from" && e.data.app) {
+    applyFromArea(e.data.app);
+  }
+});
+window.addEventListener("storage", e => {
+  if (e.key === "aw.signin") {
+    const s = awSignin();
+    if (s) {
+      state.cfg = { url: s.url || state.cfg.url, key: s.key || "" };
+      if (!s.key) { state.items = []; state.me = null; state.canReview = false; }
+      saveState();
+      syncAll(false);
+    }
+  }
+});
+
+renderKinds();
+renderAreas();
+updateCharCount();
+checkPendingFrom();
+render();
+syncAll(false);
+</script>
+</body>
+</html>
