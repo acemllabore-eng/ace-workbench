@@ -471,7 +471,7 @@ button.fx-chip { font: inherit; font-size: 12px; cursor: pointer; } button.fx-ch
 .fx-rows { display: grid; gap: 4px; max-width: 460px; } .fx-row { display: flex; gap: 6px; align-items: center; } .fx-rn { width: 18px; text-align: right; font-size: 11.5px; color: var(--muted); }
 .fx-rows .fx-add { justify-self: start; }
 .fx-td { max-width: 520px; font-family: var(--mono, ui-monospace, Consolas, monospace); font-size: 12.5px; resize: vertical; }
-.fx-e2c { margin-top: 6px; } .fx-dec { display: block; margin-top: 4px; font-size: 12.5px; font-variant-numeric: tabular-nums; } .fx-dec:empty { display: none; } .fx-tdwrap { overflow-x: auto; } .fx-tdv { max-width: 640px; } .fx-tdv th { text-align: left; font-size: 11.5px; font-weight: 500; color: var(--muted); padding: 3px 6px; border-bottom: 1px solid var(--line); }
+.fx-ext { margin-top: 6px; } .fx-dec { display: block; margin-top: 4px; font-size: 12.5px; font-variant-numeric: tabular-nums; } .fx-dec:empty { display: none; } .fx-tdwrap { overflow-x: auto; } .fx-tdv { max-width: 640px; } .fx-tdv th { text-align: left; font-size: 11.5px; font-weight: 500; color: var(--muted); padding: 3px 6px; border-bottom: 1px solid var(--line); }
 .fx-tdv td.num { text-align: right; font-variant-numeric: tabular-nums; } .fx-tdv td.mk { width: auto; white-space: nowrap; } .fx-tdv td.mk.ok { color: var(--pass); } .fx-tdv td.mk.bad, .fx-tdv td.bad { color: var(--fail); }
 .fx-res { font-weight: 500; } .fx-res.pass { color: var(--pass); } .fx-res.fail { color: var(--fail); }
 /* Document models in the Document checks tab (2026-11-22): model left, checks and data right; the glow moves to the field.
@@ -1250,7 +1250,7 @@ details.cf-auto .checks { margin: 0 8px 8px; }
 .vt-spot.filled input, .vt-spot.filled textarea { background: rgba(240, 253, 244, .88); border: 1.5px solid #16a34a; }
 .vt-spot input:focus, .vt-spot textarea:focus { background: rgba(255, 255, 255, .98); border: 2px solid var(--accent); box-shadow: 0 0 0 3px rgba(217, 119, 6, .22); outline: none; }
 .vt-spot input::placeholder, .vt-spot textarea::placeholder { color: #9a6700; font-weight: 500; opacity: .75; text-transform: none; }
-.vt-spot input[type="text"], .vt-co-add input, .vt-co-item input, .vp-call input[type="text"], #vp-sub-lot, [data-rl-k]:not(textarea):not([data-rl-e2c]) { text-transform: uppercase; }
+.vt-spot input[type="text"], .vt-co-add input, .vt-co-item input, .vp-call input[type="text"], #vp-sub-lot, [data-rl-k]:not(textarea):not([data-rl-fmt]) { text-transform: uppercase; }
 .vt-co-add input::placeholder, .vt-co-item input::placeholder, .vp-call input::placeholder, #vp-sub-lot::placeholder, [data-rl-k]::placeholder { text-transform: none; }
 .vt-co-box { position: absolute; background: rgba(255, 255, 255, .94); border: 2px dashed #d97706; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; box-sizing: border-box; color: #111; }
 .vt-co-box.filled { border: 1.5px solid #16a34a; background: rgba(255, 255, 255, .96); }
@@ -1556,9 +1556,9 @@ details.cf-auto .checks { margin: 0 8px 8px; }
   font: 700 13px/1.3 var(--font-body);
   outline: none;
 }
-.vt-anat-field input[type="text"]:not([data-vt-e2c]),
-.vt-anat-field textarea:not([data-vt-e2c]) { text-transform: uppercase; }
-.vt-anat-field input[type="text"][data-vt-e2c] { text-transform: none; }
+.vt-anat-field input[type="text"]:not([data-vt-fmt]),
+.vt-anat-field textarea:not([data-vt-fmt]) { text-transform: uppercase; }
+.vt-anat-field input[type="text"][data-vt-fmt] { text-transform: none; }
 .vt-anat-field input::placeholder,
 .vt-anat-field textarea::placeholder {
   color: var(--vt-muted);
@@ -2268,7 +2268,7 @@ details.cf-auto .checks { margin: 0 8px 8px; }
   text-transform: uppercase;
   transition: border-color 120ms ease, background 120ms ease, box-shadow 120ms ease;
 }
-.vt-form-inp[data-vt-e2c] { text-transform: none; font-family: var(--vt-mono); }
+.vt-form-inp[data-vt-fmt] { text-transform: none; font-family: var(--vt-mono); }
 .vt-form-inp.filled { border-style: solid; border-color: var(--vp-ok); background: color-mix(in srgb, var(--vp-ok-soft) 68%, transparent); }
 .vt-form-inp:hover { border-color: var(--vp-accent); }
 .vt-form-inp:focus { border-style: solid; border-color: var(--vp-accent); background: var(--vp-ui); box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--vp-accent) 28%, transparent); }
@@ -3876,22 +3876,16 @@ const fxTie = t => { t = fxRaw(t); if (!t || typeof t !== "object") return undef
   return fxUnr(t.bearing) || fxUnr(t.distance) ? { value: v, unreadable: true } : v; };
 const fxPlanTie = D => { const td = D.plan && fxRaw(D.plan.tech_desc); if (!td || typeof td !== "object") return undefined;
   const k = Object.keys(td).find(x => /^(BDRY|BOUNDARY)/i.test(x)); return k ? fxTie(td[k] && td[k].tie) : undefined; };
-const fxTieParse = v => { const c = fxE2C(String(v ?? "").replace(/\(.*?\)/g, " ")); if (c) return c; const u = String(v ?? "").replace(/\(.*?\)/g, " ").toUpperCase().replace(/DEG\.?/g, "°"), m = u.match(/[NS][^A-Z]*[EW]/);
+let srExt = null; // Signed-in extension module (loaded in memory only after key verification)
+const loadVendorScript = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const el = document.createElement("script"); el.src = src;
+  el.onload = () => ok() ? res() : rej(new Error(`${src} loaded but did not set up`)); el.onerror = () => rej(new Error(`${src} is missing`)); document.head.appendChild(el); });
+const fxShortParse = row => srExt && srExt.parse ? srExt.parse(row) : null;
+const fxToShort = (b, d) => srExt && srExt.format ? srExt.format(b, d) : `${fxFmtB(b)} ${Number(d).toFixed(2)}`;
+const fxTieParse = v => { const c = fxShortParse(String(v ?? "").replace(/\(.*?\)/g, " ")); if (c) return c; const u = String(v ?? "").replace(/\(.*?\)/g, " ").toUpperCase().replace(/DEG\.?/g, "°"), m = u.match(/[NS][^A-Z]*[EW]/);
   if (!m) return null; const b = XC._.bearing(m[0]), n = u.slice(m.index + m[0].length).replace(/,/g, "").match(/\d+(?:\.\d+)?/);
   return b && n ? { b, d: +n[0] } : null; };
-// E2C input encoding (user, 2026-12-04; same as SKILLS/scripts/e2c_fill.py): one line per row, "<direction> <DDMM> <distance>",
-// direction on the numeric keypad (9 NE, 7 NW, 3 SE, 1 SW; 8 N, 2 S, 6 E, 4 W), DDMM = degrees and minutes (N 4 22 W -> 422),
-// distance x 100 (161.57 m -> 16157; a distance typed with a decimal point is read as metres). An optional "1-2" in front names the line.
-const FX_E2C_DIR = { 9: ["N", "E"], 7: ["N", "W"], 3: ["S", "E"], 1: ["S", "W"], 8: ["N", "E", 0], 2: ["S", "E", 0], 6: ["N", "E", 5400], 4: ["N", "W", 5400] };
-const fxE2C = row => { const m = String(row).trim().match(/^(?:(\d+\s*-\s*\d+)\s+)?([1-46-9])\s+(\d{1,4}(?:\.\d+)?)\s+(\d+(?:\.\d+)?)$/); if (!m) return null;
-  const dr = FX_E2C_DIR[m[2]], v = +m[3], min = dr[2] !== undefined ? dr[2] : Math.floor(v / 100) * 60 + (v % 100);
-  return { lab: m[1] ? m[1].replace(/\s/g, "") : "", b: { ns: dr[0], ew: dr[1], min }, d: /\./.test(m[4]) ? +m[4] : +m[4] / 100, e2c: true }; };
 const fxTieDec = v => { v = String(v ?? "").trim(); if (!v) return ""; const p = fxTieParse(v);
-  return p ? `Reads as ${fxFmtB(p.b)}, ${p.d.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m` : "Not read: type direction DDMM distance, e.g. 9 4530 123456"; };
-// Bearing and distance as an E2C row (the input form, 2026-12-08): "S 76°26' E 2077.06" -> "3 7626 207706". Seconds go in as decimal minutes.
-const fxToE2C = (b, d) => { const m = Math.round(b.min * 60) / 60, ax = m === 0 ? (b.ns === "N" ? 8 : 2) : Math.abs(m - 5400) < 1e-9 ? (b.ew === "E" ? 6 : 4) : 0;
-  const dir = ax || (b.ns === "N" ? (b.ew === "E" ? 9 : 7) : (b.ew === "E" ? 3 : 1)), deg = Math.floor(m / 60), v = deg * 100 + (m - deg * 60);
-  return `${dir} ${ax ? 0 : Number.isInteger(v) ? v : +v.toFixed(4)} ${Math.round(d * 100)}`; };
+  return p ? `Reads as ${fxFmtB(p.b)}, ${p.d.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m` : (srExt && srExt.tieBadMsg || 'Not read: type bearing and distance, e.g. N 45°30\' E 1234.56'); };
 // A tie line as shown (2026-12-08, user: display "S 76°26' E 2077.06 m"), whatever form it was typed or read in.
 const fxTieFmt = v => { const t = String(fxRaw(v) ?? ""), q = fxTieParse(t); if (!q) return t; const fr = t.match(/\((from [^)]*)\)/i);
   return `${fxFmtB(q.b)} ${q.d.toFixed(2)} m${fr ? ` (${fr[1]})` : ""}`; };
@@ -3902,9 +3896,9 @@ const fxBrgDist = row => { const t = String(row).trim(), lm = t.match(/^(\d+\s*-
 const fxFmtB = b => { if (!b) return "?"; const t = Math.round(b.min * 60), d = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sc = t % 60;
   return `${b.ns} ${String(d).padStart(2, "0")}°${String(m).padStart(2, "0")}'${sc ? String(sc).padStart(2, "0") + '"' : ""} ${b.ew}`; };
 const fxCourseSame = (x, y) => XC._.bDiff(x.b, y.b) <= XC.TOL.min && Math.abs(x.d - y.d) <= 0.005;
-// Technical description as rows: typed E2C rows or "1-2 N 70°26' W 161.57" rows (the JSON's lines). -> [{lab, b, d, raw, ok}]
+// Technical description as rows: standard bearing/distance rows (or signed-in shorthand). -> [{lab, b, d, raw, ok}]
 const fxTdParse = v => String(fxRaw(v) ?? "").split(/\n|;/).map(r => r.trim()).filter(Boolean).map((raw, i, all) => {
-  const c = fxE2C(raw) || fxBrgDist(raw); return c ? Object.assign(c, { raw, ok: true, lab: c.lab || `${i + 1}-${i + 2 > all.length ? 1 : i + 2}` }) : { raw, ok: false, lab: `${i + 1}-${i + 2 > all.length ? 1 : i + 2}` }; });
+  const c = fxShortParse(raw) || fxBrgDist(raw); return c ? Object.assign(c, { raw, ok: true, lab: c.lab || `${i + 1}-${i + 2 > all.length ? 1 : i + 2}` }) : { raw, ok: false, lab: `${i + 1}-${i + 2 > all.length ? 1 : i + 2}` }; });
 const fxTdText = (lines, corners) => { const ls = fxRaw(lines); if (!Array.isArray(ls) || !ls.length) return undefined; const cs = fxRaw(corners) || [];
   let unr = false; const rows = ls.map((l, i) => { if (fxUnr(l.bearing) || fxUnr(l.distance)) unr = true;
     const f = l.from ?? (cs[i] || {}).label ?? i + 1, t = l.to ?? (cs[(i + 1) % cs.length] || {}).label ?? (i + 2 > ls.length ? 1 : i + 2);
@@ -3996,7 +3990,7 @@ const FX_ITEM = {};
  [6, { "Landowner": "owner", "Location": "location", "Lot No.": "lot", "Surv. No.": "survNo", "Title No.": "titleNo", "Area": "area" }],
  [7, { "Registered owner's name": "owner", "Lot No.": "lot", "Area": "area" }]
 ].forEach(([di, m]) => Object.keys(m).forEach(t => { FX_ITEM[`${di}|${t}`] = m[t]; }));
-// Several fields under one item (2026-12-04, user): the reference LDC/LDS gets its tie point, tie line and TD typed in (TD in E2C form).
+// Several fields under one item (2026-12-04, user): the reference LDC/LDS gets its tie point, tie line and TD typed in (TD in standard form).
 FX_ITEM["1|Registered owner, et al."] = ["owner", "owners"]; // title 1.3 (2026-12-05, user): lead name with ET. AL. and the co-owners typed together
 FX_ITEM["1|Tie line"] = ["tiePt", "tie"]; // title: which monument (BLLM ...) with optional N, E, then the tie line
 FX_ITEM["4|Ref. LDC/LDS: check coordinates and Technical Description"] = ["tiePt", "tie", "td"];
@@ -4178,25 +4172,24 @@ function fxBox(s, di, j, text, off, editable, D, E, key) {
   // Survey type is a dropdown (2026-12-04): SUBDIVISION or CONSOLIDATION-SUBDIVISION; an older typed value stays listed so it is not lost.
   const inpSel = fx && fx.kind === "stype" ? (() => { const cur = String(fx.here.v || "").trim(), opts = ["SUBDIVISION", "CONSOLIDATION-SUBDIVISION"], extra = cur && !opts.includes(cur.toUpperCase()) ? [cur] : [];
     return `<select class="fx-in" data-fx="${sl}|${fx.key}" data-json="${esc(fx.jsonHere)}" ${editable && !off ? "" : "disabled"}><option value="" ${cur ? "" : "selected"}>Choose the kind of survey</option>${[...opts, ...extra].map(o => `<option value="${esc(o)}" ${cur.toUpperCase() === o.toUpperCase() ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`; })() : "";
-  if (fx) { const inp = inpSet || inpPt || inpSel || `<input class="fx-in" aria-label="${esc(fx.label)} on this document" data-fx="${sl}|${fx.key}" data-json="${esc(fx.jsonHere)}" ${editable && !off ? "" : "disabled"} value="${esc(fx.here.v)}" placeholder="${fx.kind === "tiept" ? "e.g. BLLM 1, Cad-000-D; N 1,000,000.000; E 500,000.000" : fx.kind === "decl" ? "e.g. 0°40' E" : fx.kind === "tie" ? "E2C style: direction DDMM distance, e.g. 9 4530 123456" : "Type the value on this document"}"${fx.kind === "tie" ? " data-tie spellcheck=\"false\"" : ""}>`;
+  if (fx) { const inp = inpSet || inpPt || inpSel || `<input class="fx-in" aria-label="${esc(fx.label)} on this document" data-fx="${sl}|${fx.key}" data-json="${esc(fx.jsonHere)}" ${editable && !off ? "" : "disabled"} value="${esc(fx.here.v)}" placeholder="${fx.kind === "tiept" ? "e.g. BLLM 1, Cad-000-D; N 1,000,000.000; E 500,000.000" : fx.kind === "decl" ? "e.g. 0°40' E" : fx.kind === "tie" ? (srExt && srExt.tiePlaceholder || "e.g. N 45°30' E 1234.56") : "Type the value on this document"}"${fx.kind === "tie" ? " data-tie spellcheck=\"false\"" : ""}>`;
     const src = fx.here.from === "typed" ? (fx.jsonHere ? `Typed (the extracted value is ${esc(fx.jsonHere)})` : "Typed") : fx.here.from === "JSON" ? `Extracted from the scan${(w => w ? `, read from ${esc(w)}` : "")(fxWhere(s, fx.key, sl))}. Type over it to correct it.` : "";
     const rows = fx.shared ? fx.others.map(o => { const st = !o.v ? "—" : o.unr ? "unreadable" : !fx.here.v ? "" : fxSame(fx.kind, fx.here.v, o.v) ? "✓" : fxNear(fx.kind, fx.here.v, o.v) ? "≈" : "✗";
       const tag = o.di === "R" ? "span" : "button", sk = o.di === "R" ? "" : docSkipSlot(s, o.di);
       return `<${tag} ${tag === "button" ? `type="button" data-fxgo="${o.di}|${fx.key}"` : ""} class="fx-chip ${st === "✗" ? "bad" : st === "✓" ? "ok" : st === "≈" ? "near" : "none"} ${sk && o.v ? "skip" : ""}" title="${esc(sk && o.v ? `The ${FX_DOCS[o.di]} is marked ${sk} but its data is loaded. Click to open it.` : (o.v || "no value") + (tag === "button" ? " · open it on the " + FX_DOCS[o.di] : ""))}">${esc(FX_DOCS[o.di])} ${st === "—" ? "no value" : st}${st === "✗" || st === "≈" || st === "" || st === "unreadable" ? " " + esc(o.v) : ""}${o.v && o.from === "JSON" && fxWhere(s, fx.key, o.di) ? ` <span class="fx-wh">· ${esc(fxWhere(s, fx.key, o.di))}</span>` : ""}${sk && o.v ? ` <span class="sk">· marked ${sk}</span>` : ""}</${tag}>`; }).join("") : "";
-    // Tie line typed E2C style (2026-12-05, user: "in the tie line I want the input to be the format of E2C"): keys shown, typed value decoded live.
-    const tieHelp = fx.kind === "tie" ? `<span class="fx-dec" data-tiedec>${esc(fxTieDec(fx.here.v))}</span><span class="sub">E2C keys: direction 9 NE · 7 NW · 3 SE · 1 SW (8 N · 2 S · 6 E · 4 W), bearing DDMM, distance × 100 (or metres with a decimal point). "N 45° 30' E 1,234.56" also works.</span>` : "";
+    const tieHelp = fx.kind === "tie" ? `<span class="fx-dec" data-tiedec>${esc(fxTieDec(fx.here.v))}</span><span class="sub">${esc(srExt && srExt.tieHelp || "Type bearing and distance, e.g. N 45° 30' E 1,234.56.")}</span>` : "";
     h += `<div class="fx-here"><label>${esc(fx.label)} on this document</label>${inp}${tieHelp}${src ? `<span class="sub">${src}</span>` : ""}${fxOkCtl(s, sl, fx.key, editable, off, D)}</div>`
       + (rows ? `<div class="fx-chips">${rows}</div>` : "")
       + `<div class="fx-res ${fx.v}">${fx.v === "pass" ? "✓ " : fx.v === "fail" ? "✗ " : ""}${esc(fx.status)}</div>`; }
   if (eng.length) { const sym = { pass: "✓", fail: "✗", warn: "!" }, list = eng.slice(0, 6);
     h += `<div class="fx-eng"><span class="sub">${fx ? "Also computed" : "Computed"} from the extracted values:</span><ul>${list.map(r => `<li class="${r.level}">${sym[r.level] || ""} ${esc(r.doc)}: ${esc(r.msg)}</li>`).join("")}${eng.length > 6 ? `<li class="sub">and ${eng.length - 6} more in Before checking</li>` : ""}</ul></div>`; }
   return `<div class="fx">${h}</div>`; }
-// The TD box: E2C input on the left of the reading, the lines decoded into Line / Bearing / Distance, each checked against the other documents.
+// The TD box: lines decoded into Line / Bearing / Distance, each checked against the other documents.
 function fxTdBox(fx, off, editable, di) {
   const rows = fxTdParse(fx.here.v), oth = fx.others.filter(o => o.v && !o.unr).map(o => ({ di: o.di, rows: fxTdParse(o.v) }));
-  const inp = `<textarea class="fx-in fx-td" aria-label="Technical description lines, E2C style" data-fx="${di}|td" data-json="${esc(fx.jsonHere)}" rows="${Math.min(14, Math.max(4, rows.length + 1))}" spellcheck="false" ${editable && !off ? "" : "disabled"} placeholder="One line per row, E2C style: direction DDMM distance&#10;7 7026 16157   (N 70°26' W, 161.57 m)&#10;3 1512 8834.5 (S 15°12' E, 8834.50 m)">${esc(fx.here.v)}</textarea>`;
+  const inp = `<textarea class="fx-in fx-td" aria-label="${esc(srExt && srExt.tdAria || "Technical description lines")}" data-fx="${di}|td" data-json="${esc(fx.jsonHere)}" rows="${Math.min(14, Math.max(4, rows.length + 1))}" spellcheck="false" ${editable && !off ? "" : "disabled"} placeholder="${esc(srExt && srExt.tdPlaceholder || "One line per row, e.g.\n1-2 N 70°26' W 161.57\n2-3 S 15°12' E 8834.50")}">${esc(fx.here.v)}</textarea>`;
   const src = fx.here.from === "typed" ? (fx.jsonHere ? "Typed (the extracted lines are listed when the box is cleared)" : "Typed") : fx.here.from === "JSON" ? "Extracted from the scan. Type over it to correct it." : "";
-  const help = `<span class="sub">E2C keys: direction 9 NE · 7 NW · 3 SE · 1 SW (8 N · 2 S · 6 E · 4 W), bearing DDMM, distance × 100 (or metres with a decimal point). "1-2 N 70°26' W 161.57" also works.</span>`;
+  const help = `<span class="sub">${esc(srExt && srExt.tdHelp || "One line per course, e.g. 1-2 N 70°26' W 161.57.")}</span>`;
   const head = `<tr><th>Line</th><th>Bearing</th><th>Distance (m)</th>${oth.map(o => `<th><button type="button" class="fx-go" data-fxgo="${o.di}|${fx.key}" title="Open it on the ${esc(FX_DOCS[o.di])}">${esc(FX_DOCS[o.di])}</button></th>`).join("")}</tr>`;
   const n = Math.max(rows.length, ...oth.map(o => o.rows.length), 0);
   const body = Array.from({ length: n }, (_, i) => { const p = rows[i];
@@ -4206,93 +4199,12 @@ function fxTdBox(fx, off, editable, di) {
     return `<tr class="${bad ? "bad" : ""}"><td>${esc(p ? p.lab : (oth.find(o => o.rows[i]) || { rows: [] }).rows[i].lab)}</td>`
       + (p ? (p.ok ? `<td>${esc(fxFmtB(p.b))}</td><td class="num">${p.d.toFixed(2)}</td>` : `<td colspan="2" class="bad">Not understood: ${esc(p.raw)}</td>`) : `<td colspan="2" class="sub">not on this document</td>`) + cells + "</tr>"; }).join("");
   const tot = rows.filter(p => p.ok).reduce((t, p) => t + p.d, 0);
-  const e2c = `<div class="fx-e2c"><button type="button" class="btn small" data-e2c="${di}" ${rows.some(p => p.ok) ? "" : "disabled"} title="Fill a copy of the E2C workbook (1241_E2C_light) with this document's TD, tie line and tie point, plus the title No., lot, survey symbol and area">Export to E2C Excel (.xlsm)</button></div>`;
-  return `<div class="fx-here"><label>${esc(fx.label)} on this document</label>${inp}${src ? `<span class="sub">${src}</span>` : ""}${help}${e2c}</div>`
+  const extBtn = srExt && srExt.exportWorkbook ? `<div class="fx-ext"><button type="button" class="btn small" data-wb-exp="${di}" ${rows.some(p => p.ok) ? "" : "disabled"} title="${esc(srExt.exportTitle || "")}">${esc(srExt.exportLabel || "Export workbook")}</button></div>` : "";
+  return `<div class="fx-here"><label>${esc(fx.label)} on this document</label>${inp}${src ? `<span class="sub">${src}</span>` : ""}${help}${extBtn}</div>`
     + (n ? `<div class="fx-tdwrap"><table class="fx-tab fx-tdv"><thead>${head}</thead><tbody>${body}</tbody></table><span class="sub">${rows.filter(p => p.ok).length} lines · perimeter ${tot.toFixed(2)} m</span></div>` : "")
     + `<div class="fx-res ${fx.v}">${fx.v === "pass" ? "✓ " : fx.v === "fail" ? "✗ " : ""}${esc(fx.status)}</div>`; }
 const fxEngList = (fx, eng) => { if (!eng.length) return ""; const sym = { pass: "✓", fail: "✗", warn: "!" }, list = eng.slice(0, 6);
   return `<div class="fx-eng"><span class="sub">${fx ? "Also computed" : "Computed"} from the extracted values:</span><ul>${list.map(r => `<li class="${r.level}">${sym[r.level] || ""} ${esc(r.doc)}: ${esc(r.msg)}</li>`).join("")}${eng.length > 6 ? `<li class="sub">and ${eng.length - 6} more in Before checking</li>` : ""}</ul></div>`; };
-/* ---------- Export to E2C Excel (2026-12-04, user: "add here the export to e2c excel", on the TD box). Port of Title to Shapefile's
-   exportE2C (itself a port of SKILLS/scripts/e2c_fill.py): fills a copy of the clean E2C template (vendor/e2c-template.js) by editing
-   its sheet XML, so formulas, macros and styles are kept; Excel recalculates on open. Cells: Title Data B1 title No., B2 lot,
-   B5 survey symbol, B12 tie point, B13 area; E2C W16 title No. (text); row 19 tie line L dir, M DDMM, N distance x 100; BZ19 / CA19 tie
-   point N / E; rows 26-1003 L, M, N one row per TD line (old constants cleared). Values: this document's (typed, else JSON), and for
-   title No., lot, survey symbol and area the Title's when this document has none. Nothing is guessed: a bearing with seconds stops it.
-   The template and fflate sit in apps/vendor/ beside the app-hub copy; the public site leaves the template out (2026-11-16). ---------- */
-const E2C_FIRST = 26, E2C_LAST = 1003;
-const e2cRound = x => { const r = Math.round(x); return Math.abs(x % 1) === 0.5 && r % 2 !== 0 ? r - 1 : r; }; // Python round(): half to even
-const e2cLeg = (b, d, what) => { if (!b) throw new Error(`${what}: bearing not understood`);
-  const min = Math.round(b.min * 60) / 60; if (Math.abs(min - Math.round(min)) > 1e-6) throw new Error(`${what}: ${fxFmtB(b)} has seconds; E2C takes degrees and minutes only`);
-  const m = Math.round(min), dir = m === 0 ? (b.ns === "N" ? 8 : 2) : m === 5400 ? (b.ew === "E" ? 6 : 4) : ({ NE: 9, NW: 7, SE: 3, SW: 1 })[b.ns + b.ew];
-  return { dir, ddmm: m === 0 || m === 5400 ? 0 : Math.floor(m / 60) * 100 + m % 60, d100: e2cRound(d * 100) }; };
-const e2cColNum = s => [...s].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
-const e2cXmlEsc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const e2cVal = (v, forceText) => { if (v == null || String(v).trim() === "") return null; if (typeof v === "number") return { n: v };
-  const s = String(v).trim(); return !forceText && /^\d+(\.\d*)?$|^\d*\.\d+$/.test(s) ? { n: Number(s) } : { s }; };
-const e2cCell = (ref, attrs, val) => { const keep = (attrs.match(/\ss="\d+"/) || [""])[0]; if (!val) return `<c r="${ref}"${keep}/>`;
-  return "n" in val ? `<c r="${ref}"${keep}><v>${val.n}</v></c>` : `<c r="${ref}"${keep} t="inlineStr"><is><t xml:space="preserve">${e2cXmlEsc(val.s)}</t></is></c>`; };
-function e2cInsert(xml, ref, val) { const [, col, row] = ref.match(/^([A-Z]+)(\d+)$/), rm = new RegExp(`<row r="${row}"[^>]*?(?:/>|>([\\s\\S]*?)</row>)`).exec(xml);
-  if (!rm) throw new Error(`template has no row ${row} for ${ref}`); const rowXml = rm[0], cx = e2cCell(ref, "", val);
-  if (rowXml.endsWith("/>")) return xml.slice(0, rm.index) + rowXml.slice(0, -2) + ">" + cx + "</row>" + xml.slice(rm.index + rowXml.length);
-  let at = rowXml.length - 6; const re = /<c r="([A-Z]+)\d+"/g; let c; while ((c = re.exec(rowXml))) if (e2cColNum(c[1]) > e2cColNum(col)) { at = c.index; break; }
-  return xml.slice(0, rm.index) + rowXml.slice(0, at) + cx + rowXml.slice(at) + xml.slice(rm.index + rowXml.length); }
-function e2cEdit(xml, writes, clear) { const seen = new Set();
-  const out = xml.replace(/<c r="([A-Z]+)(\d+)"([^>]*?)(\/>|>([\s\S]*?)<\/c>)/g, (m, col, row, attrs, end, body) => { const ref = col + row;
-    if (writes.has(ref)) { seen.add(ref); return e2cCell(ref, attrs, writes.get(ref)); }
-    return clear && clear(col, +row) && !(body || "").includes("<f") ? e2cCell(ref, attrs, null) : m; });
-  return [...writes.keys()].filter(r => !seen.has(r) && writes.get(r)).reduce((x, ref) => e2cInsert(x, ref, writes.get(ref)), out); }
-function e2cSheets(files) { const dec = fflate.strFromU8, wb = dec(files["xl/workbook.xml"]), rels = dec(files["xl/_rels/workbook.xml.rels"]), out = {};
-  for (const m of wb.matchAll(/<sheet\b[^>]*?name="([^"]+)"[^>]*?r:id="([^"]+)"/g)) {
-    const t = new RegExp(`<Relationship\\b[^>]*?(?:Id="${m[2]}"[^>]*?Target="([^"]+)"|Target="([^"]+)"[^>]*?Id="${m[2]}")`).exec(rels);
-    const target = (t[1] || t[2]).replace(/^\x2f/, ""); out[m[1].replace(/&amp;/g, "&")] = target.startsWith("xl/") ? target : "xl/" + target; }
-  return out; }
-function e2cRead(xml, ref) { const m = new RegExp(`<c r="${ref}"([^>]*?)(?:/>|>([\\s\\S]*?)</c>)`).exec(xml); if (!m || !m[2]) return null;
-  const t = m[2].match(/<t[^>]*>([\s\S]*?)<\/t>/), v = m[2].match(/<v>([\s\S]*?)<\/v>/);
-  if (/t="inlineStr"/.test(m[1]) && t) return t[1].replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
-  return v && v[1] !== "" ? Number(v[1]) : null; }
-const e2cScript = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const el = document.createElement("script"); el.src = src;
-  el.onload = () => ok() ? res() : rej(new Error(`${src} loaded but did not set up`)); el.onerror = () => rej(new Error(`${src} is missing`)); document.head.appendChild(el); });
-async function e2cLoad() {
-  try { await e2cScript("vendor/fflate.js", () => !!window.fflate); await e2cScript("vendor/e2c-template.js", () => !!window.ACE_E2C_TEMPLATE); }
-  catch (e) { throw new Error(`The E2C template is not on this copy of SR Desk (${e.message}). Use the office PC copy (outputs/app-hub, or the offline package), where apps/vendor holds it; the public site leaves it out.`); }
-  const bin = atob(window.ACE_E2C_TEMPLATE.b64), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b; }
-// What goes into the workbook, from the SR: {cells: {title: Map, e2c: Map}, lines, name, notes}
-function e2cPlan(s, di) {
-  const D = fxDocs(s.seq), pick = key => { if (!FX_FIELDS[key]) return ""; const vs = fxValues(s, key, D), mine = vs.find(x => String(x.di) === String(di)), t = vs.find(x => String(x.di) === "1");
-    return (mine && mine.v && !mine.unr ? mine.v : "") || (t && t.v && !t.unr ? t.v : ""); };
-  const mine = key => { const v = fxValues(s, key, D).find(x => String(x.di) === String(di)); return v && v.v && !v.unr ? v.v : ""; };
-  const rows = fxTdParse(mine("td")), bad = rows.filter(p => !p.ok);
-  if (!rows.length) throw new Error("No TD lines on this document yet.");
-  if (bad.length) throw new Error(`TD line(s) not understood: ${bad.map(p => `${p.lab} "${p.raw}"`).join("; ")}`);
-  if (rows.length > E2C_LAST - E2C_FIRST + 1) throw new Error(`More than ${E2C_LAST - E2C_FIRST + 1} lines.`);
-  const legs = rows.map(p => e2cLeg(p.b, p.d, `Line ${p.lab}`)), notes = [];
-  const tieV = mine("tie") || pick("tie"), tieP = tieV ? fxTieParse(tieV) : null, tie = tieP ? e2cLeg(tieP.b, tieP.d, "Tie line") : null;
-  if (!tie) notes.push("no tie line: E2C row 19 left blank");
-  const pt = fxPtParse(mine("tiePt") || pick("tiePt")); if (isNaN(pt.n)) notes.push("no tie point N / E: BZ19 / CA19 left blank");
-  const titleNo = pick("titleNo"), lot = pick("lot"), sym = pick("survSym"), area = parseFloat(String(pick("area")).replace(/,/g, ""));
-  const tw = new Map([["B1", e2cVal(titleNo)], ["B2", e2cVal(lot)], ["B5", e2cVal(sym)], ["B12", e2cVal(pt.name)], ["B13", isNaN(area) ? null : { n: area }]]);
-  const ew = new Map([["W16", titleNo ? { s: titleNo } : null], ["L19", tie ? { n: tie.dir } : null], ["M19", tie ? { n: tie.ddmm } : null], ["N19", tie ? { n: tie.d100 } : null],
-    ["BZ19", isNaN(pt.n) ? null : { n: pt.n }], ["CA19", isNaN(pt.e) ? null : { n: pt.e }]]);
-  legs.forEach((l, i) => { const r = E2C_FIRST + i; ew.set("L" + r, { n: l.dir }); ew.set("M" + r, { n: l.ddmm }); ew.set("N" + r, { n: l.d100 }); });
-  const safe = x => String(x || "").replace(/[\\/:*?"<>|]+/g, "-").trim(), base = [lot ? "LOT" + safe(lot).replace(/^LOT\s*/i, "") : "", safe(titleNo), FX_DOCS[di].replace(/[^A-Za-z]+/g, "")].filter(Boolean).join("_");
-  return { tw, ew, lines: legs.length, notes, name: `${base || "SR" + s.seq}_E2C.xlsm` }; }
-function e2cBuild(plan, tpl) { const files = fflate.unzipSync(tpl), order = Object.keys(files), sp = e2cSheets(files), dec = fflate.strFromU8, enc = fflate.strToU8;
-  if (!sp["Title Data"] || !sp["E2C"]) throw new Error("The template has no Title Data or E2C sheet.");
-  files[sp["Title Data"]] = enc(e2cEdit(dec(files[sp["Title Data"]]), plan.tw, null));
-  files[sp["E2C"]] = enc(e2cEdit(dec(files[sp["E2C"]]), plan.ew, (col, row) => row >= E2C_FIRST && row <= E2C_LAST && ["A", "B", "L", "M", "N"].includes(col)));
-  const zipped = fflate.zipSync(Object.fromEntries(order.map(k => [k, files[k]])), { level: 6 }), back = fflate.unzipSync(zipped), errs = [];
-  const check = (part, w, sheet) => { const x = dec(back[part]); for (const [ref, v] of w) { const got = e2cRead(x, ref), want = v == null ? null : ("n" in v ? v.n : v.s);
-    if (!(got === want || (typeof got === "number" && typeof want === "number" && Math.abs(got - want) < 1e-9))) errs.push(`${sheet}!${ref}: wrote ${JSON.stringify(want)}, read ${JSON.stringify(got)}`); } };
-  check(sp["Title Data"], plan.tw, "Title Data"); check(sp["E2C"], plan.ew, "E2C");
-  if (!back["xl/vbaProject.bin"]) errs.push("macros (vbaProject.bin) missing");
-  return { bytes: zipped, errs }; }
-async function e2cExport(seq, di, btn) { const label = btn.textContent; btn.disabled = true; btn.textContent = "Filling the E2C workbook…";
-  try { const plan = e2cPlan(sr(seq), di), tpl = await e2cLoad(), r = e2cBuild(plan, tpl);
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([r.bytes], { type: "application/vnd.ms-excel.sheet.macroEnabled.12" })); a.download = plan.name;
-    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    toast(r.errs.length ? `E2C saved, but the read-back found: ${r.errs.slice(0, 2).join("; ")}` : `${plan.name} saved to Downloads: ${plan.lines} lines${plan.notes.length ? "; " + plan.notes.join("; ") : ""}. Excel recalculates it on open.`); }
-  catch (e) { toast(e.message); }
-  btn.disabled = false; btn.textContent = label; }
 /* ---------- Check patterns (2026-12-04, user: "build all"). Each check gets the screen that suits it:
    A field list (one row per place on the document, a mark per row; the item's answer follows the rows), B one value against the
    other documents (fxBox), C line tables (TD, tie, coordinates), D calculations (sums, areas, award limit, dates), E rows (lots),
@@ -4560,7 +4472,7 @@ function fxJump(seq, slot, key) { const s = sr(seq), gdi = fxGuideOf(s.route, +s
 // Live handlers for the pattern boxes (bound with the rest of the SR panel).
 function patBind(root, seq) {
   root.querySelectorAll("[data-fxgo]").forEach(b => b.onclick = e => { e.preventDefault(); const [di, key] = b.dataset.fxgo.split("|"); fxJump(seq, di, key); });
-  root.querySelectorAll("[data-e2c]").forEach(b => b.onclick = e => { e.preventDefault(); e2cExport(seq, b.dataset.e2c, b); });
+  root.querySelectorAll("[data-wb-exp]").forEach(b => b.onclick = e => { e.preventDefault(); if (srExt && srExt.exportWorkbook) srExt.exportWorkbook(seq, b.dataset.wbExp, b); });
   root.querySelectorAll("[data-parts]").forEach(box => { const [di, j] = box.dataset.parts.split("|").map(Number), st = () => { const s0 = sr(seq); return jget(s0, valBucket(s0.route, di), "parts." + j); };
     box.querySelectorAll("[data-pm]").forEach(b => b.onclick = () => { const m = st(), id = b.dataset.pm, row = box.querySelector(`.pt-row[data-rg="${id}"] [data-pid]`);
       m[id] = m[id] || {}; m[id].m = m[id].m === b.dataset.mv ? "" : b.dataset.mv; if (row) m[id].v = row.value.trim(); if (!m[id].m && !m[id].v) delete m[id]; partsSave(seq, di, j, m); });
@@ -8498,12 +8410,12 @@ function planSyncFromTitle(seq, force) {
   if (autoSc && String(pm.scale || "").trim() !== String(autoSc.denom)) { planFieldSet(seq, "scale", String(autoSc.denom)); n++; }
   return n;
 }
-// Visual Title E2C <-> standard display formatters (2026-12-18)
-const vtTieEdit = raw => { const t = String(raw || "").trim(); if (!t) return ""; const p = fxTieParse(t); return p ? fxToE2C(p.b, p.d) : t; };
+// Visual Title edit <-> standard display formatters (2026-12-18)
+const vtTieEdit = raw => { const t = String(raw || "").trim(); if (!t) return ""; const p = fxTieParse(t); return p ? fxToShort(p.b, p.d) : t; };
 const vtTieDisp = raw => { const t = String(raw || "").trim(); if (!t) return ""; const p = fxTieParse(t);
   return p ? `${fxFmtB(p.b)}  ${p.d.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m` : t; };
 const vtTdEdit = raw => String(raw || "").split(/\r?\n|;/).map(r => r.trim()).filter(Boolean).map(r => {
-  const c = fxE2C(r) || fxBrgDist(r); return c ? fxToE2C(c.b, c.d) : r; }).join("\n");
+  const c = fxShortParse(r) || fxBrgDist(r); return c ? fxToShort(c.b, c.d) : r; }).join("\n");
 const vtTdDisp = raw => { const rows = fxTdParse(raw); if (!rows.length) return String(raw || "").trim();
   return rows.map(r => r.ok ? `${fxFmtB(r.b)}  ${r.d.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m` : r.raw).join("\n"); };
 const vtTdGutter = text => {
@@ -8954,9 +8866,9 @@ const VT_FIELDS = {
     { k: "lotNo", lbl: "Lot No.", ph: "e.g. LOT 315-A", box: [24.0, 7.0, 16.0, 3.0], hint: "Look right under 'DESCRIPTION OF THE LAND' on Page A: type the Lot No." },
     { k: "survNo", lbl: "Survey No.", ph: "e.g. PSD-05-012345", box: [41.0, 7.0, 20.0, 3.0], hint: "Look beside the Lot No. on Page A: type the Survey / Psd / Csd No. (leave blank if none)." },
     { k: "cadPls", lbl: "Cadastre / PLS", ph: "e.g. CAD-843-D / PLS-835-D", box: [62.0, 7.0, 23.4, 3.0], hint: "Type the Cadastre or PLS number on Page A (e.g. CAD-843-D, PLS-835-D)." },
-    { k: "tie", lbl: "Tie Line (E2C input)", ph: "E2C: 9 650 139896", box: [6.4, 10.6, 36.0, 3.6], e2c: "tie", hint: "Tie Line in E2C format: dir DDMM dist×100 (9 NE · 7 NW · 3 SE · 1 SW · 8 N · 2 S · 6 E · 4 W). Click outside to view standard format." },
+    { k: "tie", lbl: "Tie Line", ph: "e.g. N 6°50' E 1398.96", box: [6.4, 10.6, 36.0, 3.6], fmt: "tie", hint: "Tie Line bearing and distance (e.g. N 6°50' E 1398.96). Click outside to view standard format." },
     { k: "tiePt", lbl: "Tie Point", ph: "e.g. BLLM No. 1, Pls-835-D", box: [43.6, 10.6, 41.8, 3.6], hint: "Look after 'from' on the tie line: type the monument & cadastre (e.g. BLLM No. 1, Pls-835-D)." },
-    { k: "td", lbl: "Technical Description (TD · E2C input)", ph: "E2C (one line per course):\n3 625 4640\n1 746 3175\n9 8032 83308", box: [6.4, 15.6, 79.0, 21.5], multi: true, e2c: "td", hint: "TD in E2C format, one line per course (dir DDMM dist×100). Click outside to view formatted bearings & distances." },
+    { k: "td", lbl: "Technical Description (TD)", ph: "One line per course:\nS 6°25' E 46.40\nS 7°46' W 31.75\nN 80°32' E 833.08", box: [6.4, 15.6, 79.0, 21.5], multi: true, fmt: "td", hint: "TD, one line per course. Click outside to view formatted bearings & distances." },
     { k: "survDate", lbl: "Date of Survey", ph: "e.g. March 14, 1988", box: [6.4, 48.8, 20.0, 3.4], hint: "Check below the Technical Description on Page A: type the Date of Survey (needed to verify the Plan)." },
     { k: "geName", lbl: "Geodetic Engineer", ph: "e.g. Engr. Juan Dela Cruz", box: [27.4, 48.8, 25.0, 3.4], hint: "Check below the Technical Description on Page A: type the Geodetic Engineer's name (needed to verify the Plan)." },
     { k: "bearings", lbl: "Bearing", opts: ["TRUE", "GRID"], box: [53.4, 48.8, 12.5, 3.4], hint: "Select the bearing basis printed under the Technical Description on Page A (TRUE or GRID). Connected automatically to the Plan tab." },
@@ -8972,8 +8884,8 @@ const VT_CALLOUTS = {
   ],
   2: [
     { n: "5", k: "lotNo", t: "Lot / Survey / Cadastre", d: "Separates Lot No. & Survey No. from Cadastre/PLS for clean Joint Cert pull.", feeds: ["Plan", "Joint Cert", "LDC"] },
-    { n: "6", k: "tie", t: "Tie Line & Monument", d: "Accepts E2C on focus (dir DDMM dist×100) and displays standard bearing on blur.", feeds: ["Plan", "E2C Export", "Shapefile"] },
-    { n: "7", k: "td", t: "Technical Description", d: "Shoelace area & linear closure recalculate live as courses change.", feeds: ["Area Gauge", "Plan", "E2C"] },
+    { n: "6", k: "tie", t: "Tie Line & Monument", d: "Accepts standard bearing and distance and formats automatically on blur.", feeds: ["Plan", "Shapefile"] },
+    { n: "7", k: "td", t: "Technical Description", d: "Shoelace area & linear closure recalculate live as courses change.", feeds: ["Area Gauge", "Plan"] },
     { n: "8", k: "annotCheck", t: "Annotation Notice", d: "Confirm LBP-only encumbrance vs. adverse claim, easement, or cancellation.", feeds: ["Verification Gate"] },
   ],
   3: [
@@ -9079,7 +8991,7 @@ const VT_FNUM = {
 };
 function vtAnatField(f, meta, dis) {
   const raw = String(meta[f.k] || "");
-  const disp = f.e2c === "tie" ? vtTieDisp(raw) : raw;
+  const disp = f.fmt === "tie" ? vtTieDisp(raw) : raw;
   const filled = !!raw.trim();
   if (f.yn || f.opts) {
     const choices = f.yn ? [["Yes", "Yes (F.P.A.)"], ["No", "No"]] : f.opts.map(v => [v, v]);
@@ -9095,7 +9007,7 @@ function vtAnatField(f, meta, dis) {
   }
   return `<div class="vt-anat-field ${filled ? "is-ok" : ""}" data-vt-wrap="${f.k}">
     <div class="flbl"><span><span class="fnum">${VT_FNUM[f.k] || ""}</span> ${esc(f.lbl)}</span><span class="fchk">${filled ? "✓" : ""}</span></div>
-    <input type="text" data-vt-k="${f.k}" ${f.e2c ? `data-vt-e2c="${f.e2c}"` : ""} data-vt-hint="${esc(f.hint)}" value="${esc(disp)}" ${dis} placeholder="${esc(f.ph)}" aria-label="${esc(f.lbl)}" autocomplete="off">
+    <input type="text" data-vt-k="${f.k}" ${f.fmt ? `data-vt-fmt="${f.fmt}"` : ""} data-vt-hint="${esc(f.hint)}" value="${esc(disp)}" ${dis} placeholder="${esc(f.ph)}" aria-label="${esc(f.lbl)}" autocomplete="off">
   </div>`;
 }
 function vtFormFrameSvg(uid, headerTag, govCopy = true) {
@@ -9288,9 +9200,9 @@ function vtTitlePageSvg(page, uid, meta) {
 }
 function vtFormInp(f, meta, dis, styleStr) {
   const raw = String(meta[f.k] || "");
-  const disp = f.e2c === "tie" ? vtTieDisp(raw) : raw;
+  const disp = f.fmt === "tie" ? vtTieDisp(raw) : raw;
   const filled = !!raw.trim();
-  return `<input type="text" class="vt-form-inp ${filled ? "filled" : ""}" data-vt-k="${f.k}" data-vt-wrap="${f.k}" ${f.e2c ? `data-vt-e2c="${f.e2c}"` : ""} data-vt-hint="${esc(f.hint)}" value="${esc(disp)}" ${dis} placeholder="${esc(f.ph)}" aria-label="${esc(f.lbl)}" autocomplete="off" style="${styleStr}">`;
+  return `<input type="text" class="vt-form-inp ${filled ? "filled" : ""}" data-vt-k="${f.k}" data-vt-wrap="${f.k}" ${f.fmt ? `data-vt-fmt="${f.fmt}"` : ""} data-vt-hint="${esc(f.hint)}" value="${esc(disp)}" ${dis} placeholder="${esc(f.ph)}" aria-label="${esc(f.lbl)}" autocomplete="off" style="${styleStr}">`;
 }
 function vtFormYn(f, meta, dis, styleStr) {
   const raw = String(meta[f.k] || ""), rawUp = raw.trim().toUpperCase(), filled = !!rawUp;
@@ -9313,7 +9225,7 @@ function titlePaneHtml(s, canEd) {
   const defaultHint = page === 1
     ? "Exact Judicial Form No. 140-A vector template. Scroll to zoom, drag background to pan, click any box to type."
     : page === 2
-    ? "Exact Page A vector template. Enter Lot No., Survey No., Tie Line (E2C), TD (E2C), Bearing (TRUE/GRID), F.P.A., and check Annotation."
+    ? "Exact Page A vector template. Enter Lot No., Survey No., Tie Line, TD, Bearing (TRUE/GRID), F.P.A., and check Annotation."
     : "Exact Page B vector template. Add all Co-owners listed on Page B (press Enter or click Paste list).";
 
   let ov = "";
@@ -9343,7 +9255,7 @@ function titlePaneHtml(s, canEd) {
         <div class="vt-td-tp" ${tieDisp ? "" : "hidden"}><span class="tp-lbl">TP-1</span><span class="tp-val" id="vt-td-tp-val">${esc(tieDisp)}</span><span id="vt-td-cnt" style="padding:4px 8px;color:var(--vp-muted)">${tdInfo.ok || 0} course${(tdInfo.ok || 0) === 1 ? "" : "s"}</span></div>
         <div class="vt-td-body">
           <div class="vt-td-gut" aria-hidden="true">${esc(vtTdGutter(tdDisp))}</div>
-          <textarea data-vt-k="td" data-vt-e2c="td" data-vt-hint="${esc(tdFld.hint)}" ${dis} placeholder="${esc(tdFld.ph)}" aria-label="${esc(tdFld.lbl)}" spellcheck="false">${esc(tdDisp)}</textarea>
+          <textarea data-vt-k="td" data-vt-fmt="td" data-vt-hint="${esc(tdFld.hint)}" ${dis} placeholder="${esc(tdFld.ph)}" aria-label="${esc(tdFld.lbl)}" spellcheck="false">${esc(tdDisp)}</textarea>
         </div>
       </div>`,
       `<div id="vt-td-calc" style="position:absolute;left:108px;top:594px;width:768px">${vtAreaCompareHtml(meta.td, meta.areaSqm)}</div>`,
@@ -9488,7 +9400,7 @@ function titlePaneBind(root, seq) {
       vtOpenPlclose(m.td || "", m.areaSqm || "");
     }
   };
-  // Visual Title overlay field inputs (E2C inside box on focus -> standard format outside box on blur)
+  // Visual Title overlay field inputs (editable on focus -> standard format on blur)
   const guide = root.querySelector("#vt-guide");
   const uid = String(seq || "0").replace(/[^a-zA-Z0-9_-]/g, "");
   const syncParcelLive = (tdVal, areaVal, lotVal) => {
@@ -9602,7 +9514,7 @@ function titlePaneBind(root, seq) {
     item.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
   });
   root.querySelectorAll("[data-vt-k]").forEach(el => {
-    const k = el.dataset.vtK, e2c = el.dataset.vtE2c || "";
+    const k = el.dataset.vtK, fmtK = el.dataset.vtFmt || "";
     const gut = el.parentElement && el.parentElement.querySelector(".vt-td-gut");
     const syncGut = () => { if (gut) { gut.textContent = vtTdGutter(el.value); gut.scrollTop = el.scrollTop; } };
     if (gut) el.onscroll = () => { gut.scrollTop = el.scrollTop; };
@@ -9613,24 +9525,24 @@ function titlePaneBind(root, seq) {
         syncParcelLive(k === "td" ? el.value : mNow.td, k === "areaSqm" ? el.value : mNow.areaSqm, k === "lotNo" ? el.value : mNow.lotNo);
       }
       if (!guide) return;
-      if (e2c === "tie" && el.value.trim()) guide.textContent = `${fxTieDec(el.value)} · E2C: 9 NE · 7 NW · 3 SE · 1 SW (8 N · 2 S · 6 E · 4 W)`;
-      else if (e2c === "td" && el.value.trim()) {
+      if (fmtK === "tie" && el.value.trim()) guide.textContent = `${fxTieDec(el.value)}${srExt && srExt.tieHintShort ? " · " + srExt.tieHintShort : ""}`;
+      else if (fmtK === "td" && el.value.trim()) {
         const rows = fxTdParse(el.value), ok = rows.filter(r => r.ok).length, last = rows[rows.length - 1];
         guide.textContent = `${ok}/${rows.length} course${rows.length === 1 ? "" : "s"} read${last && last.ok ? ` · Last: ${last.lab} ${fxFmtB(last.b)} ${last.d.toFixed(2)} m` : last ? ` · Check line ${rows.length}: "${last.raw}"` : ""}`;
       } else if (el.dataset.vtHint) guide.textContent = el.dataset.vtHint;
     };
     el.onfocus = () => {
-      if (e2c === "tie") el.value = vtTieEdit(titleMetaGet(sr(seq))[k] ?? el.value);
-      else if (e2c === "td") el.value = vtTdEdit(titleMetaGet(sr(seq))[k] ?? el.value);
+      if (fmtK === "tie") el.value = vtTieEdit(titleMetaGet(sr(seq))[k] ?? el.value);
+      else if (fmtK === "td") el.value = vtTdEdit(titleMetaGet(sr(seq))[k] ?? el.value);
       updateGuide();
     };
     el.oninput = updateGuide;
     el.onblur = () => {
       let v = el.value;
-      if (e2c === "tie") v = vtTieEdit(v);
-      else if (e2c === "td") v = vtTdEdit(v);
+      if (fmtK === "tie") v = vtTieEdit(v);
+      else if (fmtK === "td") v = vtTdEdit(v);
       titleFieldSet(seq, k, v);
-      el.value = e2c === "tie" ? vtTieDisp(v) : e2c === "td" ? vtTdDisp(v) : v;
+      el.value = fmtK === "tie" ? vtTieDisp(v) : fmtK === "td" ? vtTdDisp(v) : v;
       syncGut();
       const filled = !!String(v || "").trim();
       el.classList.toggle("filled", filled);
@@ -9791,9 +9703,9 @@ function planFieldSet(seq, key, val) {
   saveVals();
 }
 const VP_FIELDS = [
-  { k: "td", titleK: "td", kind: "td", e2c: "td", multi: true, lbl: "Boundary TD (E2C)", ph: "E2C (one line per course):\n3 625 4640\n1 746 3175", box: [8.8, 10.4, 15.0, 7.6], hint: "Boundary TD on the top-left table of the Plan (E2C format). Cross-checked automatically against Title Page A TD." },
+  { k: "td", titleK: "td", kind: "td", fmt: "td", multi: true, lbl: "Boundary TD", ph: "One line per course:\nS 6°25' E 46.40\nS 7°46' W 31.75", box: [8.8, 10.4, 15.0, 7.6], hint: "Boundary TD on the top-left table of the Plan. Cross-checked automatically against Title Page A TD." },
   { k: "tiePt", titleK: "tiePt", kind: "text", lbl: "Tie Point", ph: "BLLM No. 1, Cad-810-D", box: [56.2, 5.0, 14.2, 3.0], hint: "Tie Point at the top of the Tie Lines box (connected from Title Page A)." },
-  { k: "tie", titleK: "tie", kind: "tie", e2c: "tie", lbl: "Boundary Tie Line (E2C)", ph: "E2C: 3 4014 312920", box: [56.2, 11.2, 14.2, 3.0], hint: "BRDY Tie Line in E2C format (dir DDMM dist×100). Cross-checked automatically against Title Page A Tie Line." },
+  { k: "tie", titleK: "tie", kind: "tie", fmt: "tie", lbl: "Boundary Tie Line", ph: "e.g. S 40°14' E 3129.20", box: [56.2, 11.2, 14.2, 3.0], hint: "BRDY Tie Line. Cross-checked automatically against Title Page A Tie Line." },
   { k: "leadOwner", titleK: "leadOwner", kind: "name", lbl: "Lead Owner (Made For)", ph: "Lead owner name", box: [72.6, 11.4, 16.8, 2.0], hint: "Look under 'SUBDIVISION SURVEY MADE FOR': type the Lead Owner name (cross-checked against Title Front)." },
   { k: "lotNo", titleK: "lotNo", kind: "lot", lbl: "Lot No.", ph: "e.g. LOT 105", box: [72.6, 13.8, 7.8, 2.1], hint: "Look under 'OF': Lot No. (connected from Title Page A)." },
   { k: "survNo", titleK: "survNo", kind: "code", lbl: "Survey No.", ph: "PSD-05-000000", box: [80.8, 13.8, 8.6, 2.1], hint: "Survey / Psd / Csd No. beside Lot No. (connected from Title Page A)." },
@@ -9954,10 +9866,7 @@ const VP_COPILOT_PROMPT = `Extract the data from this DAR SPLIT Subdivision Plan
 Rules:
 - Copy ONLY what is clearly printed on the plan. Never guess or invent unreadable values (leave "" if blank or unreadable).
 - For "leadOwner", write the lead owner's name ONLY (remove "ET. AL." / "et al.").
-- Encode "tie" and every line of "td" in E2C format: "<dir> <DDMM> <dist_x_100>"
-  Direction codes: 9=NE, 7=NW, 3=SE, 1=SW, 8=Due N (0), 2=Due S (0), 6=Due E (0), 4=Due W (0).
-  Example: "S 40°14' E, 3,129.20 m" -> "3 4014 312920" | "N 6°50' E, 46.40 m" -> "9 650 4640".
-- Include EVERY sublot in "sublots" with its lot number, area in sq. m., tie line (E2C), and TD lines (E2C array).
+${srExt && srExt.vpOcrRule || "- Format \"tie\" and every line of \"td\" as standard bearing and distance, e.g. \"S 40°14' E 3129.20\".\n- Include EVERY sublot in \"sublots\" with its lot number, area in sq. m., tie line, and TD lines."}
 
 Return EXACTLY this JSON structure:
 {
@@ -10450,7 +10359,7 @@ function planPaneHtml(s, canEd) {
   const tdState = tdXc.st === "diff" ? "is-bad" : tdRows.length ? "is-ok" : "";
 
   const defaultHint = view === "td"
-    ? (tdXc.msg ? `${tdXc.st === "diff" ? "✗ " : tdXc.st === "ok" ? "✓ " : ""}${tdXc.msg}` : "Enter Boundary TD (left) and Sublots TD (right) in E2C format: dir DDMM dist×100 (9 NE · 7 NW · 3 SE · 1 SW). Click outside each box to view standard format.")
+    ? (tdXc.msg ? `${tdXc.st === "diff" ? "✗ " : tdXc.st === "ok" ? "✓ " : ""}${tdXc.msg}` : (srExt && srExt.tieHintShort ? "Enter Boundary TD (left) and Sublots TD (right). " + srExt.tieHintShort + ". Click outside each box to view standard format." : "Enter Boundary TD (left) and Sublots TD (right). Click outside each box to view standard format."))
     : diff
     ? `⚠ ${diff} issue${diff === 1 ? "" : "s"} found on Plan (highlighted in red). Scroll to zoom, drag background to pan.`
     : "Scroll wheel to zoom freely · Drag background to pan · Click any box to type (Boundary & Sublots TD have their own organized tab).";
@@ -10512,8 +10421,8 @@ function planPaneHtml(s, canEd) {
             ${tdXc.st === "ok" ? `<span class="vp-xpill ok">✓ Matches Title</span>` : tdXc.st === "diff" ? `<span class="vp-xpill bad">✗ Differs from Title</span>` : `<span class="sub" style="font-size:12px">${tdRows.length} line${tdRows.length === 1 ? "" : "s"}</span>`}
           </h4>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-            <div class="field" style="margin:0"><label for="vp-td-tie">Boundary Tie Line (E2C) ${tieXc.st === "ok" ? "✓" : tieXc.st === "diff" ? "✗" : ""}</label>
-              <input id="vp-td-tie" type="text" data-vp-k="tie" data-vp-e2c="tie" data-vp-hint="${esc(tieXc.msg || tieField.hint)}" value="${esc(tieDisp)}" ${dis} placeholder="E2C: 3 4014 312920" autocomplete="off"></div>
+            <div class="field" style="margin:0"><label for="vp-td-tie">Boundary Tie Line ${tieXc.st === "ok" ? "✓" : tieXc.st === "diff" ? "✗" : ""}</label>
+              <input id="vp-td-tie" type="text" data-vp-k="tie" data-vp-fmt="tie" data-vp-hint="${esc(tieXc.msg || tieField.hint)}" value="${esc(tieDisp)}" ${dis} placeholder="${esc(srExt && srExt.tieHintShort ? "e.g. 3 4014 312920" : "e.g. S 40°14' E 3129.20")}" autocomplete="off"></div>
             <div class="field" style="margin:0"><label for="vp-td-tiept">Tie Point (From Title)</label>
               <input id="vp-td-tiept" type="text" class="vp-linked" value="${esc(tm.tiePt || pm.tiePt || "")}" disabled placeholder="Fill Tie Point on Title Page A"></div>
           </div>
@@ -10521,12 +10430,12 @@ function planPaneHtml(s, canEd) {
             <div class="vt-td-wrap">
               <div class="vt-td-tp" ${tieDisp ? "" : "hidden"}><span class="tp-lbl">TP-1</span><span class="tp-val" id="vp-bdry-tp-val">${esc(tieDisp)}</span></div>
               <div class="vt-td-body"><div class="vt-td-gut" aria-hidden="true">${esc(vtTdGutter(tdDisp))}</div>
-                <textarea data-vp-k="td" data-vp-e2c="td" data-vp-hint="${esc(tdXc.msg || tdField.hint)}" ${dis} placeholder="E2C (one line per course):\n3 625 4640\n1 746 3175\n9 8032 83308" aria-label="Plan Boundary TD">${esc(tdDisp)}</textarea>
+                <textarea data-vp-k="td" data-vp-fmt="td" data-vp-hint="${esc(tdXc.msg || tdField.hint)}" ${dis} placeholder="One line per course:\nS 6°25' E 46.40\nS 7°46' W 31.75\nN 80°32' E 833.08" aria-label="Plan Boundary TD">${esc(tdDisp)}</textarea>
               </div>
             </div>
           </div>
           <div id="vp-bdry-calc">${vtAreaCompareHtml(tdRaw, pm.areaSqm)}</div>
-          <div class="sub" style="font-size:12px">${tdXc.msg ? esc(tdXc.msg) : "Click inside to type E2C (dir DDMM dist×100); click outside to see standard bearings & distances."}</div>
+          <div class="sub" style="font-size:12px">${tdXc.msg ? esc(tdXc.msg) : (srExt && srExt.tieHintShort ? "Click inside to type shorthand; click outside to see standard bearings & distances." : "Type bearing and distance, one line per course.")}</div>
         </section>
         <section class="vp-td-card">
           <h4><span>Sublots TD &amp; Tie Lines (${sublots.length})</span>
@@ -10539,19 +10448,19 @@ function planPaneHtml(s, canEd) {
             <div class="vp-sub-form">
               <div class="field" style="margin:0"><label for="vp-sub-lot">Sublot No.</label><input id="vp-sub-lot" type="text" value="${esc(curSub.lot)}" ${dis} placeholder="e.g. 105-A"></div>
               <div class="field" style="margin:0"><label for="vp-sub-area">Area (sq. m.)</label><input id="vp-sub-area" type="text" value="${esc(curSub.area)}" ${dis} placeholder="e.g. 24,460"></div>
-              <div class="field" style="margin:0"><label for="vp-sub-tie">Sublot Tie Line (E2C)</label><input id="vp-sub-tie" type="text" data-vp-stie="${sIdx}" value="${esc(vtTieDisp(curSub.tie))}" ${dis} placeholder="E2C: 3 3959 306001" autocomplete="off"></div>
+              <div class="field" style="margin:0"><label for="vp-sub-tie">Sublot Tie Line</label><input id="vp-sub-tie" type="text" data-vp-stie="${sIdx}" value="${esc(vtTieDisp(curSub.tie))}" ${dis} placeholder="e.g. S 39°59' E 3060.01" autocomplete="off"></div>
               ${canEd ? `<button type="button" class="btn small" id="vp-sub-del" title="Remove this sublot" style="margin-bottom:2px">Remove</button>` : ""}
             </div>
             <div class="vt-spot ${curSub.td ? "filled" : ""}" style="position:relative;width:100%;height:280px">
               <div class="vt-td-wrap">
                 <div class="vt-td-tp" ${curSub.tie ? "" : "hidden"}><span class="tp-lbl">TP-1</span><span class="tp-val" id="vp-sub-tp-val">${esc(vtTieDisp(curSub.tie))}</span></div>
                 <div class="vt-td-body"><div class="vt-td-gut" id="vp-sub-gut" aria-hidden="true">${esc(vtTdGutter(subTdDisp))}</div>
-                  <textarea id="vp-sub-td" ${dis} placeholder="E2C (one line per course):\n3 625 4640\n1 746 3175" aria-label="Sublot ${esc(curSub.lot)} TD">${esc(subTdDisp)}</textarea>
+                  <textarea id="vp-sub-td" ${dis} placeholder="One line per course:\nS 6°25' E 46.40\nS 7°46' W 31.75" aria-label="Sublot ${esc(curSub.lot)} TD">${esc(subTdDisp)}</textarea>
                 </div>
               </div>
             </div>
             <div id="vp-sub-calc">${vtAreaCompareHtml(curSub.td, curSub.area)}</div>`
-          : `<div class="tt-empty" style="margin:12px 0"><b>No sublots added yet</b>Click <b>+ Add Sublot</b> above to enter each sublot's Tie Line and TD in E2C format.</div>`}
+          : `<div class="tt-empty" style="margin:12px 0"><b>No sublots added yet</b>Click <b>+ Add Sublot</b> above to enter each sublot's Tie Line and TD.</div>`}
         </section>
       </div>
       <div id="vp-plot-wrap">${vpPlotSvgHtml(pm, sublots, !!(ui.vpPlotTp && ui.vpPlotTp[s.seq]))}</div>
@@ -10574,12 +10483,12 @@ function planPaneHtml(s, canEd) {
     <div class="vp-tie-rows vp-stie-list">
       <div class="vp-tie-row is-bdry ${bdryRowCls}" title="${esc(bdryTieHint)}">
         <span class="lot">BRDY${bdryTieXc.st === "diff" ? " ✗" : bdryTieXc.st === "ok" ? " ✓" : ""}</span>
-        <input type="text" data-vp-k="tie" data-vp-e2c="tie" data-vp-hint="${esc(bdryTieHint)}" value="${esc(bdryTieDisp)}" ${dis} placeholder="E2C: 3 4014 312920" aria-label="Boundary Tie Line" autocomplete="off">
+        <input type="text" data-vp-k="tie" data-vp-fmt="tie" data-vp-hint="${esc(bdryTieHint)}" value="${esc(bdryTieDisp)}" ${dis} placeholder="e.g. S 40°14' E 3129.20" aria-label="Boundary Tie Line" autocomplete="off">
       </div>
       ${!sublots.length ? `<div style="font-size:10px;color:#64748b;padding:5px 6px">No sublots yet. Click <b>+ Sublot</b> above.</div>`
         : sublots.map((x, i) => `<div class="vp-tie-row">
             <span class="lot" title="${esc(x.lot)}">${esc(x.lot)}</span>
-            <input type="text" class="${x.tie ? "filled" : ""}" data-vp-stie="${i}" value="${esc(vtTieDisp(x.tie))}" ${dis} placeholder="E2C: 3 3959 306001" aria-label="Tie line for ${esc(x.lot)}" autocomplete="off">
+            <input type="text" class="${x.tie ? "filled" : ""}" data-vp-stie="${i}" value="${esc(vtTieDisp(x.tie))}" ${dis} placeholder="e.g. S 39°59' E 3060.01" aria-label="Tie line for ${esc(x.lot)}" autocomplete="off">
           </div>`).join("")}
     </div>
   </div>`;
@@ -11134,7 +11043,7 @@ function planPaneBind(root, seq) {
   }
   root.querySelectorAll("[data-vp-stie]").forEach(inp => {
     const i = +inp.dataset.vpStie;
-    inp.onfocus = () => { const list = planSublotsGet(sr(seq)); inp.value = vtTieEdit((list[i] && list[i].tie) || ""); if (guide) guide.textContent = `Sublot ${(list[i] || {}).lot || i + 1} Tie Line (E2C): ${inp.value.trim() ? fxTieDec(inp.value) : "dir DDMM dist×100"}`; };
+    inp.onfocus = () => { const list = planSublotsGet(sr(seq)); inp.value = vtTieEdit((list[i] && list[i].tie) || ""); if (guide) guide.textContent = `Sublot ${(list[i] || {}).lot || i + 1} Tie Line: ${inp.value.trim() ? fxTieDec(inp.value) : (srExt && srExt.tieHintShort || "bearing and distance")}`; };
     inp.oninput = () => { if (guide && inp.value.trim()) guide.textContent = `Sublot Tie Line: ${fxTieDec(inp.value)}`; };
     inp.onblur = () => {
       const list = planSublotsGet(sr(seq)); if (!list[i]) return;
@@ -11145,7 +11054,7 @@ function planPaneBind(root, seq) {
     };
   });
   root.querySelectorAll("[data-vp-k]").forEach(el => {
-    const k = el.dataset.vpK, e2c = el.dataset.vpE2c || "";
+    const k = el.dataset.vpK, fmtK = el.dataset.vpFmt || "";
     const f = VP_FIELDS.find(x => x.k === k);
     const gut = el.parentElement && el.parentElement.querySelector(".vt-td-gut");
     const syncGut = () => { if (gut) { gut.textContent = vtTdGutter(el.value); gut.scrollTop = el.scrollTop; } };
@@ -11153,24 +11062,24 @@ function planPaneBind(root, seq) {
     const updateGuide = () => {
       syncGut();
       if (!guide) return;
-      if (e2c === "tie" && el.value.trim()) guide.textContent = `${fxTieDec(el.value)} · E2C: 9 NE · 7 NW · 3 SE · 1 SW`;
-      else if (e2c === "td" && el.value.trim()) {
+      if (fmtK === "tie" && el.value.trim()) guide.textContent = `${fxTieDec(el.value)}${srExt && srExt.tieHintShort ? " · " + srExt.tieHintShort : ""}`;
+      else if (fmtK === "td" && el.value.trim()) {
         const rows = fxTdParse(el.value), ok = rows.filter(r => r.ok).length, last = rows[rows.length - 1];
         guide.textContent = `${ok}/${rows.length} course${rows.length === 1 ? "" : "s"} read${last && last.ok ? ` · Last: ${last.lab} ${fxFmtB(last.b)} ${last.d.toFixed(2)} m` : last ? ` · Check line ${rows.length}: "${last.raw}"` : ""}`;
       } else if (el.dataset.vpHint) guide.textContent = el.dataset.vpHint;
     };
     el.onfocus = () => {
-      if (e2c === "tie") el.value = vtTieEdit(planMetaGet(sr(seq))[k] ?? el.value);
-      else if (e2c === "td") el.value = vtTdEdit(planMetaGet(sr(seq))[k] ?? el.value);
+      if (fmtK === "tie") el.value = vtTieEdit(planMetaGet(sr(seq))[k] ?? el.value);
+      else if (fmtK === "td") el.value = vtTdEdit(planMetaGet(sr(seq))[k] ?? el.value);
       updateGuide();
     };
     el.oninput = updateGuide;
     el.onblur = () => {
       let v = el.value;
-      if (e2c === "tie") v = vtTieEdit(v);
-      else if (e2c === "td") v = vtTdEdit(v);
+      if (fmtK === "tie") v = vtTieEdit(v);
+      else if (fmtK === "td") v = vtTdEdit(v);
       planFieldSet(seq, k, v);
-      el.value = e2c === "tie" ? vtTieDisp(v) : e2c === "td" ? vtTdDisp(v) : v;
+      el.value = fmtK === "tie" ? vtTieDisp(v) : fmtK === "td" ? vtTdDisp(v) : v;
       syncGut();
       const cur = sr(seq), tm = titleMetaGet(cur);
       if (!tm.leadOwner) { const ld = titleOwnersList(cur)[0]; if (ld) tm.leadOwner = ld.name; }
@@ -11211,7 +11120,7 @@ function planPaneBind(root, seq) {
   });
 }
 
-/* ---------- Reference LDC (DENR) tab: E2C TD + Northing/Easting coordinates (2026-12-18) ----------
+/* ---------- Reference LDC (DENR) tab: TD + Northing/Easting coordinates (2026-12-18) ----------
    Stored in s.vals._refldc.meta so sr_desk.gs persists and syncs it with zero backend changes. */
 function refLdcMetaGet(s) {
   return Object.assign({}, (((s && s.vals) || {})._refldc || {}).meta || {});
@@ -11380,7 +11289,7 @@ function refLdcNeCheckHtml(neRaw, typedAreaStr, rm) {
 const RL_COPILOT_PROMPT = `Extract this DENR Reference Lot Data Computation (LDC / LDS) into a single valid JSON block ONLY (no explanation before or after).
 Rules:
 - Copy ONLY what is clearly printed. Never guess unreadable digits (use "" if blank or unreadable).
-- Encode "tie" and every line of "td" in E2C format: "<dir> <DDMM> <dist_x_100>" (9=NE, 7=NW, 3=SE, 1=SW, 8=N, 2=S, 6=E, 4=W).
+${srExt && srExt.rlOcrRule || '- Format "tie" and every line of "td" as standard bearing and distance, e.g. "N 26°27\' E 11589.97".'}
 - Put each corner's Northing and Easting in "ne" as "<corner> <northing> <easting>".
 
 Return EXACTLY this JSON structure:
@@ -11457,7 +11366,7 @@ function refLdcPaneHtml(s, canEd) {
           <button type="button" class="btn small" id="rl-imp-cancel">Cancel</button>
         </div>
       </div>` : ""}
-      <div class="vt-guide" id="rl-guide">Enter Reference LDC (DENR) Tie Line &amp; TD in E2C format (left) and Corner Northing/Easting coordinates (right). Both compute area and check against each other automatically.</div>
+      <div class="vt-guide" id="rl-guide">Enter Reference LDC (DENR) Tie Line &amp; TD (left) and Corner Northing/Easting coordinates (right). Both compute area and check against each other automatically.</div>
     </div>
 
     <div class="va-sec" style="margin-top:8px">
@@ -11473,18 +11382,18 @@ function refLdcPaneHtml(s, canEd) {
 
     <div class="vp-td-panel">
       <section class="vp-td-card">
-        <h4><span>Reference LDC — Technical Description (E2C)</span>
+        <h4><span>Reference LDC — Technical Description</span>
           <span class="sub" style="font-size:12px">${tdRows.length} course${tdRows.length === 1 ? "" : "s"}</span>
         </h4>
-        <div class="field" style="margin:0"><label for="rl-tie">Tie Line (E2C input)</label>
-          <input id="rl-tie" type="text" data-rl-k="tie" data-rl-e2c="tie" value="${esc(tieDisp)}" ${dis} placeholder="E2C: 9 2627 1158997" autocomplete="off">
+        <div class="field" style="margin:0"><label for="rl-tie">Tie Line</label>
+          <input id="rl-tie" type="text" data-rl-k="tie" data-rl-fmt="tie" value="${esc(tieDisp)}" ${dis} placeholder="e.g. N 26°27' E 11589.97" autocomplete="off">
         </div>
         <div class="vt-spot ${tdRaw.trim() ? "filled" : ""}" style="position:relative;width:100%;height:300px">
           <div class="vt-td-wrap">
             <div class="vt-td-tp"><span class="tp-lbl">TP-1</span><span class="tp-val" id="rl-tp-val">${esc(tieDisp || "—")}</span><span class="tp-side" id="rl-td-side-hdr">${esc(tdSide.tpLabel)}</span></div>
             <div class="vt-td-body"><div class="vt-td-gut" id="rl-td-gut" aria-hidden="true">${esc(vtTdGutter(tdDisp))}</div>
-              <textarea data-rl-k="td" data-rl-e2c="td" ${dis} placeholder="E2C (one line per course):\n3 4651 17206\n3 4806 15461\n1 6302 35739" aria-label="Reference LDC TD">${esc(tdDisp)}</textarea>
-              <div class="vt-td-side" id="rl-td-side" title="Calculated Northing &amp; Easting from E2C TD">${esc(tdSide.linesText)}</div>
+              <textarea data-rl-k="td" data-rl-fmt="td" ${dis} placeholder="One line per course:\nS 46°51' E 172.06\nS 48°06' E 154.61\nS 63°02' W 357.39" aria-label="Reference LDC TD">${esc(tdDisp)}</textarea>
+              <div class="vt-td-side" id="rl-td-side" title="Calculated Northing &amp; Easting from TD">${esc(tdSide.linesText)}</div>
             </div>
           </div>
         </div>
@@ -11552,7 +11461,7 @@ function refLdcPaneBind(root, seq) {
     if (sb) { sb.textContent = refLdcNeToTdSide(neValOverride !== undefined ? neValOverride : (neEl ? neEl.value : "")); if (neEl) sb.scrollTop = neEl.scrollTop; }
   };
   root.querySelectorAll("[data-rl-k]").forEach(el => {
-    const k = el.dataset.rlK, e2c = el.dataset.rlE2c || "";
+    const k = el.dataset.rlK, fmtK = el.dataset.rlFmt || "";
     const gut = k === "td" ? root.querySelector("#rl-td-gut") : k === "ne" ? root.querySelector("#rl-ne-gut") : null;
     const side = k === "td" ? root.querySelector("#rl-td-side") : k === "ne" ? root.querySelector("#rl-ne-side") : null;
     const syncG = () => {
@@ -11563,26 +11472,26 @@ function refLdcPaneBind(root, seq) {
     };
     if (gut || side) el.onscroll = () => { if (gut) gut.scrollTop = el.scrollTop; if (side) side.scrollTop = el.scrollTop; };
     el.onfocus = () => {
-      if (e2c === "tie") el.value = vtTieEdit(refLdcMetaGet(sr(seq)).tie ?? el.value);
-      else if (e2c === "td") el.value = vtTdEdit(refLdcMetaGet(sr(seq)).td ?? el.value);
+      if (fmtK === "tie") el.value = vtTieEdit(refLdcMetaGet(sr(seq)).tie ?? el.value);
+      else if (fmtK === "td") el.value = vtTdEdit(refLdcMetaGet(sr(seq)).td ?? el.value);
       syncG();
-      if (guide && e2c === "tie" && el.value.trim()) guide.textContent = `${fxTieDec(el.value)} · E2C: 9 NE · 7 NW · 3 SE · 1 SW`;
+      if (guide && fmtK === "tie" && el.value.trim()) guide.textContent = `${fxTieDec(el.value)}${srExt && srExt.tieHintShort ? " · " + srExt.tieHintShort : ""}`;
     };
     el.oninput = () => {
       syncG();
       if (!guide) return;
-      if (e2c === "tie" && el.value.trim()) guide.textContent = `${fxTieDec(el.value)} · E2C: 9 NE · 7 NW · 3 SE · 1 SW`;
-      else if (e2c === "td" && el.value.trim()) {
+      if (fmtK === "tie" && el.value.trim()) guide.textContent = `${fxTieDec(el.value)}${srExt && srExt.tieHintShort ? " · " + srExt.tieHintShort : ""}`;
+      else if (fmtK === "td" && el.value.trim()) {
         const rows = fxTdParse(el.value), ok = rows.filter(r => r.ok).length, last = rows[rows.length - 1];
         guide.textContent = `Reference LDC TD: ${ok}/${rows.length} course${rows.length === 1 ? "" : "s"} read${last && last.ok ? ` · Last: ${last.lab} ${fxFmtB(last.b)} ${last.d.toFixed(2)} m` : ""}`;
       }
     };
     el.onblur = () => {
       let v = el.value;
-      if (e2c === "tie") v = vtTieEdit(v);
-      else if (e2c === "td") v = vtTdEdit(v);
+      if (fmtK === "tie") v = vtTieEdit(v);
+      else if (fmtK === "td") v = vtTdEdit(v);
       refLdcFieldSet(seq, k, v);
-      el.value = e2c === "tie" ? vtTieDisp(v) : e2c === "td" ? vtTdDisp(v) : v;
+      el.value = fmtK === "tie" ? vtTieDisp(v) : fmtK === "td" ? vtTdDisp(v) : v;
       syncG();
       const rm2 = refLdcMetaGet(sr(seq));
       const tpv = root.querySelector("#rl-tp-val");
@@ -11890,7 +11799,7 @@ function analysisPaneHtml(s) {
             </tr>`;
           }).join("")}</tbody>
         </table></div>
-        <div class="sub" style="font-size:12px;margin-top:6px">Click any <b>Title</b>, <b>Plan</b>, or <b>Ref LDC</b> Bearing/Distance cell to edit in <b>E2C format</b> (e.g. <code>3 1131</code> and <code>19716</code>); click out to return to standard format and sync immediately.</div>
+        <div class="sub" style="font-size:12px;margin-top:6px">Click any <b>Title</b>, <b>Plan</b>, or <b>Ref LDC</b> Bearing/Distance cell to edit; click out to save and sync immediately.</div>
         ${A.refEligible ? `<div class="va-fnc-box ${A.fncCerts.length ? "is-ready" : ""}">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <b style="font-size:13.5px">${A.fncCerts.length ? `✓ FNC Certification Guide (${A.fncCerts.length} conformed to DENR Reference LDC)` : `Plan matches DENR Reference LDC on ${A.refEligible} item${A.refEligible === 1 ? "" : "s"} where Title differs`}</b>
@@ -11980,18 +11889,15 @@ function analysisPaneBind(root, seq) {
   };
   const cfnc = root.querySelector("#va-copy-fnc"), ft = root.querySelector("#va-fnc-text");
   if (cfnc && ft) cfnc.onclick = () => { copyText(ft.value); toast("FNC Certification copied"); };
-  // Parse bearing input: accepts E2C ("3 1131", "8 0") OR standard ("S 11-31 E", "N 6°50' E")
   const parseBrg = txt => {
     const s = String(txt || "").trim(); if (!s) return null;
-    const em = s.match(/^([1-46-9])\s+(\d{1,4}(?:\.\d+)?)$/);
-    if (em) { const dr = FX_E2C_DIR[em[1]], v = +em[2], min = dr[2] !== undefined ? dr[2] : Math.floor(v / 100) * 60 + (v % 100); return { ns: dr[0], ew: dr[1], min }; }
+    if (srExt && srExt.parseBrg) { const eb = srExt.parseBrg(s); if (eb) return eb; }
     return XC._.bearing(s.toUpperCase().replace(/DEG\.?/g, "°"));
   };
-  // Parse distance input: E2C integer ("19716" -> 197.16 m) OR explicit decimal ("197.16" -> 197.16 m)
   const parseDist = txt => {
     const s = String(txt || "").replace(/,/g, "").replace(/\s*m$/i, "").trim();
     if (!s) return NaN;
-    if (/^\d+$/.test(s)) return parseInt(s, 10) / 100;
+    if (srExt && srExt.parseDist) return srExt.parseDist(s);
     return parseFloat(s);
   };
   root.querySelectorAll("[data-va-edit]").forEach(inp => {
@@ -12001,7 +11907,7 @@ function analysisPaneBind(root, seq) {
       inp.dataset.vaOrigDisp = inp.value;
       if (part === "b") {
         const b = parseBrg(inp.value);
-        if (b) inp.value = fxToE2C(b, 0).split(" ").slice(0, 2).join(" ");
+        if (b) inp.value = srExt && srExt.format ? srExt.format(b, 0).split(" ").slice(0, 2).join(" ") : fxFmtB(b);
       } else if (part === "d") {
         const raw = String(inp.value || "").replace(/,/g, "").trim();
         const mVal = parseFloat(raw);
@@ -12022,23 +11928,22 @@ function analysisPaneBind(root, seq) {
       const bEl = root.querySelector(`[data-va-edit="${side}|b|${idx}"]`), dEl = root.querySelector(`[data-va-edit="${side}|d|${idx}"]`);
       const bRaw = bEl ? bEl.value.trim() : "", dRaw = dEl ? dEl.value.trim() : "";
       let nb = null, nd = NaN;
-      // Support pasting a full 3-token E2C course ("3 1131 19716") into the bearing cell
-      const fullE2c = part === "b" ? fxE2C(bRaw) : null;
-      if (fullE2c) {
-        nb = fullE2c.b;
-        nd = fullE2c.d;
+      const fullShort = part === "b" ? fxShortParse(bRaw) : null;
+      if (fullShort) {
+        nb = fullShort.b;
+        nd = fullShort.d;
       } else {
         nb = parseBrg(bRaw);
         nd = part === "d" ? parseDist(dRaw) : (dRaw ? parseFloat(dRaw.replace(/,/g, "")) : NaN);
       }
       if (nb && !isNaN(nd) && nd > 0) {
-        rows[idx] = { raw: fxToE2C(nb, nd), b: nb, d: nd, ok: true };
+        rows[idx] = { raw: fxToShort(nb, nd), b: nb, d: nd, ok: true };
       } else if (!bRaw && !dRaw) {
         rows[idx] = { raw: "", ok: false };
       } else {
         rows[idx] = { raw: `${bRaw} ${!isNaN(nd) && nd > 0 ? nd.toFixed(2) : dRaw}`.trim(), ok: false };
       }
-      const newTd = rows.map(x => x.ok ? fxToE2C(x.b, x.d) : x.raw).filter(Boolean).join("\n");
+      const newTd = rows.map(x => x.ok ? fxToShort(x.b, x.d) : x.raw).filter(Boolean).join("\n");
       if (side === "plan") {
         planFieldSet(seq, "td", newTd);
         const pp = root.querySelector('.pane[data-pane="plan"]'), cur2 = sr(seq);
@@ -12067,7 +11972,7 @@ function analysisPaneBind(root, seq) {
       const cur = sr(seq);
       const raw = cur ? (side === "plan" ? (planMetaGet(cur).tie || "") : side === "refldc" ? (refLdcMetaGet(cur).tie || "") : (titleMetaGet(cur).tie || "")) : "";
       const p = fxTieParse(raw);
-      if (p && p.b && !isNaN(p.d) && p.d > 0) inp.value = fxToE2C(p.b, p.d);
+      if (p && p.b && !isNaN(p.d) && p.d > 0) inp.value = fxToShort(p.b, p.d);
       else if (raw) inp.value = String(raw).trim();
       inp.dataset.vaOrigEdit = inp.value;
       inp.select();
@@ -12083,7 +11988,7 @@ function analysisPaneBind(root, seq) {
       const typed = inp.value.trim();
       const tail = typed.match(/\(from [^)]*\)/i);
       const p = typed ? fxTieParse(typed) : null;
-      const newVal = !typed ? "" : (p && p.b && !isNaN(p.d) && p.d > 0 ? fxToE2C(p.b, p.d) + (tail ? " " + tail[0] : "") : typed);
+      const newVal = !typed ? "" : (p && p.b && !isNaN(p.d) && p.d > 0 ? fxToShort(p.b, p.d) + (tail ? " " + tail[0] : "") : typed);
       if (side === "plan") {
         planFieldSet(seq, "tie", newVal);
         const pp = root.querySelector('.pane[data-pane="plan"]'), cur2 = sr(seq);
@@ -12374,10 +12279,10 @@ function openSR(seq) {
     box.querySelector("[data-msave]").onclick = save; });
   root.querySelectorAll("[data-tde]").forEach(b => b.onclick = () => { let sp; try { sp = JSON.parse(b.dataset.tde); } catch (e) { return; }
     const inp = document.createElement("input"); inp.className = "ct-tdin"; inp.value = sp.cur || ""; inp.setAttribute("aria-label", "Value from the paper");
-    const e2c = sp.t === "line" || sp.t === "tie", hint = document.createElement("div"); hint.className = "ct-hint sub";
+    const isLine = sp.t === "line" || sp.t === "tie", hint = document.createElement("div"); hint.className = "ct-hint sub";
     if (sp.t === "pt") { inp.placeholder = "Northing Easting, e.g. 1332368.118 739131.926"; hint.textContent = "Northing then Easting of " + (sp.from || "the tie point"); }
-    if (e2c) { inp.placeholder = "E2C: direction DDMM distance, e.g. 3 7626 207706"; const upd = () => { hint.textContent = inp.value.trim() ? fxTieDec(inp.value) : "E2C: 9 NE, 7 NW, 3 SE, 1 SW (8 N, 2 S, 6 E, 4 W) · DDMM · distance × 100"; }; inp.addEventListener("input", upd); upd(); }
-    b.replaceWith(inp); if (e2c || sp.t === "pt") inp.after(hint); inp.focus(); inp.select(); let done = false;
+    if (isLine) { inp.placeholder = (srExt && srExt.tdLinePlaceholder) || "e.g. S 76°26' E 2077.06"; const upd = () => { hint.textContent = inp.value.trim() ? fxTieDec(inp.value) : ((srExt && srExt.tdLineHintEmpty) || "Standard bearing and distance, e.g. S 76°26' E 2077.06"); }; inp.addEventListener("input", upd); upd(); }
+    b.replaceWith(inp); if (isLine || sp.t === "pt") inp.after(hint); inp.focus(); inp.select(); let done = false;
     const commit = () => { if (done) return; done = true; const nv = inp.value.trim(); if (nv === String(sp.cur || "").trim()) { rerender(seq); return; }
       if (sp.t === "line") { const rows = (sp.rows || []).slice(); if (nv) rows[sp.i] = `${sp.lab} ${nv}`; else rows.splice(sp.i, 1);
         fxSave(sp.di, sp.key, rows.filter(Boolean).join("\n"), sp.json, "Technical description"); }
@@ -13121,7 +13026,7 @@ async function lbAdd(files) { const seq = lb.seq; let n = lb.pages.length ? Math
   if (!lb) return; lb.busy = ""; if (added) lb.cur = lb.pages.length - added; lb.ed = null; lbRender(); lbFit();
   toast(errs.length ? "Not read: " + errs.join("; ") : `${added} page${added === 1 ? "" : "s"} added. Check the document of each page on the left.`); }
 async function lbExport() { const s = sr(lb.seq), D = fxDocs(s.seq), boxes = lbBoxes(s), files = {}, enc = new TextEncoder(), pages = [], labels = [];
-  try { await e2cScript(lbVendor("fflate.js"), () => !!window.fflate); } catch (e) { toast("Export needs vendor/fflate.js, which could not be loaded"); return; }
+  try { await loadVendorScript(lbVendor("fflate.js"), () => !!window.fflate); } catch (e) { toast("Export needs vendor/fflate.js, which could not be loaded"); return; }
   const pad = i => String(i + 1).padStart(2, "0"), imgs = {};
   for (let i = 0; i < lb.pages.length; i++) { const p = lb.pages[i], file = `pages/p${pad(i)}.jpg`; files[file] = new Uint8Array(await p.blob.arrayBuffer());
     pages.push({ file, doc: p.di >= 0 ? FX_DOCS[p.di] : null, doc_index: p.di >= 0 ? p.di : null, page: p.di >= 0 ? lbPgName(p) : null, model_page: p.mp, sheet: lbSh(p), width: p.w, height: p.h, source: p.name }); }
@@ -13535,8 +13440,29 @@ renderSyncbar();
 render();
 idbHydrate();
 takeOpenRequest();
-handleReceiveMode().catch(() => false).then(rcvActive => { if (rcvActive) return; adoptSignin().catch(() => false).then(fresh => { if (fresh && ui.view === "settings") ui.view = "register"; // the first draw sent an unconnected page to Settings
-  renderSyncbar(); render(); if (state.cfg.url && state.cfg.key) syncNow(); }); });
+let srExtKey = "";
+async function loadSrExt() {
+  let aw = null; try { aw = JSON.parse(localStorage.getItem("aw.signin") || "null"); } catch (e) { aw = null; }
+  if (!aw || !aw.key || !okAddr(aw.url)) {
+    srExtKey = "";
+    if (srExt && srExt.teardown) srExt.teardown();
+    srExt = null;
+    return false;
+  }
+  if (srExtKey === aw.key && srExt) return false;
+  try {
+    const r = await fetch(aw.url, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ method: "get", app: "ext", action: "bundle", target: "srd", key: aw.key }) });
+    const j = await r.json();
+    if (!j || !j.ok || !j.srd) return false;
+    const init = new Function("return " + j.srd)();
+    srExt = init({ sr, fxDocs, FX_FIELDS, fxValues, fxTdParse, fxTieParse, fxPtParse, fxFmtB, FX_DOCS, toast });
+    srExtKey = aw.key;
+    return true;
+  } catch (e) { return false; }
+}
+window.addEventListener("storage", e => { if (e.key === "aw.signin") loadSrExt().then(ch => { if (ch || !srExt) render(); }); });
+handleReceiveMode().catch(() => false).then(rcvActive => { if (rcvActive) return; adoptSignin().catch(() => false).then(fresh => { if (fresh && ui.view === "settings") ui.view = "register";
+  renderSyncbar(); render(); loadSrExt().then(ch => { if (ch) render(); }); if (state.cfg.url && state.cfg.key) syncNow(); }); });
 
 
 /* Survey Ledger table density control (2026-12-26) — independent of global light/dark theme */

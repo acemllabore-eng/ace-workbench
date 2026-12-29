@@ -1,7 +1,7 @@
 /* ACE Workbench service worker: keeps the panel and every app page on the device so the Workbench opens with no signal.
    Only files from this site are kept. Google Sheet sync (script.google.com) and satellite tiles always go to the network.
    VERSION is stamped by build-pages.py from the files' content; a new VERSION makes phones fetch the new files. */
-const VERSION = "e1ddb94b54e8";
+const VERSION = "dfbabefb2d00";
 const CACHE = "aw-" + VERSION;
 const FILES = [
   "./", "index.html", "manifest.webmanifest",
@@ -9,7 +9,7 @@ const FILES = [
   "apps/dashboard.html", "apps/unit-desk.html", "apps/staff-guide.html", "apps/suggestions.html", "apps/scanner.html","apps/time-log.html", "apps/calendar.html", "apps/chat.html", "apps/databases.html", "apps/claim-monitor.html", "apps/fx/fx.css", "apps/fx/fx.js", "apps/fx/diagram.css", "apps/fx/diagram-srdesk.css", "apps/fx/diagram-srflow.css", "apps/fx/table-tools.js", "apps/sr-desk.html", "apps/sr-dashboard.html", "apps/rss-desk.html", "apps/nl-desk.html", "apps/change-log.html", "apps/award-limit.html", "apps/submitted-attachments.html", "apps/title-to-shapefile.html",
   "apps/vendor/leaflet.css", "apps/vendor/leaflet.js", "apps/vendor/proj4.js", "apps/vendor/fflate.js",
   "apps/vendor/pdfjs/pdf.min.mjs", "apps/vendor/pdfjs/pdf.worker.min.mjs",
-  "apps/vendor/control-points.js", "apps/vendor/e2c-template.js",
+  "apps/vendor/control-points.js",
   "apps/vendor/images/layers.png", "apps/vendor/images/layers-2x.png",
   "apps/vendor/images/marker-icon.png", "apps/vendor/images/marker-icon-2x.png", "apps/vendor/images/marker-shadow.png",
   // SR Desk document models (scans, names covered)
